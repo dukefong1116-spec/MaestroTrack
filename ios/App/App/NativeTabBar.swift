@@ -3,6 +3,7 @@ import Capacitor
 import CoreHaptics
 import Photos
 import MessageUI
+import AVFoundation
 import AuthenticationServices
 import CryptoKit
 
@@ -18,6 +19,7 @@ class MutifViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(FemataWidgetsPlugin())
         bridge?.registerPluginInstance(FemataSharePlugin())
         bridge?.registerPluginInstance(FemataSignInPlugin())
+        bridge?.registerPluginInstance(FemataRecorderPlugin())
         // Femata blue behind the page until it paints, so the launch screen
         // runs straight into the web one with no white flash. The page
         // paints its own background over it from then on.
@@ -648,5 +650,58 @@ public class FemataSignInPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCon
 private extension Data {
     var base64URL: String {
         base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+    }
+}
+
+/// Recording a take natively. The web view's recorder stops when the phone
+/// locks; this one keeps recording (the "audio" background mode in
+/// Info.plist) and asks for the microphone as Femata, not "localhost".
+/// The file is AAC in an .m4a, handed back by path (src/lib/audio/nativeRecorder.ts).
+public class FemataRecorderPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "FemataRecorderPlugin"
+    public let jsName = "FemataRecorder"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
+    ]
+    private var recorder: AVAudioRecorder?
+
+    @objc func start(_ call: CAPPluginCall) {
+        AVAudioApplication.requestRecordPermission { granted in
+            DispatchQueue.main.async {
+                guard granted else { call.resolve(["ok": false, "denied": true]); return }
+                do {
+                    let session = AVAudioSession.sharedInstance()
+                    // Plays too (the metronome), out of the speaker, alongside other audio.
+                    try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers])
+                    try session.setActive(true)
+                    let url = FileManager.default.temporaryDirectory.appendingPathComponent("take-\(Int(Date().timeIntervalSince1970 * 1000)).m4a")
+                    let settings: [String: Any] = [
+                        AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
+                        AVSampleRateKey: 44_100,
+                        AVNumberOfChannelsKey: 1,
+                        AVEncoderBitRateKey: 96_000,
+                        AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue,
+                    ]
+                    self.recorder?.stop()
+                    let r = try AVAudioRecorder(url: url, settings: settings)
+                    guard r.record() else { call.resolve(["ok": false]); return }
+                    self.recorder = r
+                    call.resolve(["ok": true])
+                } catch {
+                    call.resolve(["ok": false])
+                }
+            }
+        }
+    }
+
+    @objc func stop(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let r = self.recorder else { call.reject("Not recording"); return }
+            let seconds = r.currentTime
+            r.stop()
+            self.recorder = nil
+            call.resolve(["path": r.url.absoluteString, "seconds": seconds])
+        }
     }
 }

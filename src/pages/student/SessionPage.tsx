@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { liveDone, setLivePiece } from '@/lib/nativeWidgets'
+import { isNativeApp } from '@/lib/native'
+import { startNativeRecording, stopNativeRecording } from '@/lib/audio/nativeRecorder'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Minus, Check, Pencil, Trash2 } from 'lucide-react'
@@ -513,12 +515,67 @@ export default function SessionPage() {
 
   useEffect(() => {
     if (!recording) return
-    const id = setInterval(() => setRecSeconds((s) => s + 1), 1000)
+    // From the start time, not by counting ticks: with the phone locked
+    // the page sleeps while the (native) recording carries on.
+    const id = setInterval(() => {
+      const t = recordStartRef.current
+      if (t) setRecSeconds(Math.max(0, Math.round((Date.now() - t) / 1000)))
+    }, 1000)
     return () => clearInterval(id)
   }, [recording])
 
+  /** A finished take: listed, measured, and saved to the device at once. */
+  const addClip = useCallback((blob: Blob, seconds: number, ext: string, mimeType?: string) => {
+    const id = `clip-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    setClipsBoth((prev) => [...prev, { id, url: URL.createObjectURL(blob), blob, seconds, ext, mimeType }])
+
+    // Measured, not judged by ear. "The start is dead" and "it sounds
+    // fine now" are both unfalsifiable; a number says whether any of
+    // this worked, and which encoder produced it.
+    const measureCtx = peek()
+    if (measureCtx) {
+      void leadingSilenceSeconds(blob, measureCtx).then((lead) => {
+        if (lead === null) return
+        console.info('[take] leading silence %ss · %s', lead.toFixed(2), mimeType)
+        setClipsBoth((prev) => prev.map((c) => (c.id === id ? { ...c, leadIn: lead } : c)))
+      })
+    }
+
+    // Straight to disk. Until the upload lands this is the only copy
+    // that survives the tab closing.
+    // Piece, notes and date are only settled when the session is
+    // saved, so they are filled in then. This write exists purely so
+    // the audio itself survives the tab closing.
+    const uid = profile?.uid ?? user?.uid
+    if (uid) {
+      void putClip({
+        id, blob, seconds, ext,
+        sessionId: null,
+        date: format(new Date(), 'yyyy-MM-dd'),
+        pieceName: 'Practice session',
+        userId: uid,
+        createdAt: Date.now(),
+      })
+    }
+  }, [profile?.uid, user?.uid])
+
+  // In the app the take is recorded natively: it carries on with the
+  // phone locked, and the microphone is asked for as Femata.
+  const nativeTakeRef = useRef(false)
+
   const startRecording = useCallback(async () => {
     setMicError('')
+    if (isNativeApp) {
+      try {
+        await startNativeRecording()
+        nativeTakeRef.current = true
+        recordStartRef.current = Date.now()
+        setRecording(true)
+      } catch (e) {
+        setMicError(e instanceof Error && e.message.includes('Settings') ? e.message : 'Microphone access is needed to record.')
+      }
+      return
+    }
     try {
       const stream = await openMic(streamRef.current)
       streamRef.current = stream
@@ -555,43 +612,7 @@ export default function SessionPage() {
         const blob = new Blob(chunksRef.current, { type: rec.mimeType || 'audio/webm' })
         const startedAt = recordStartRef.current
         const seconds = startedAt ? Math.max(1, Math.round((Date.now() - startedAt) / 1000)) : 0
-        const id = `clip-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-        const ext = fmt.ext
-
-        setClipsBoth((prev) => [...prev, {
-          id, url: URL.createObjectURL(blob), blob, seconds, ext,
-          mimeType: rec.mimeType || undefined,
-        }])
-
-        // Measured, not judged by ear. "The start is dead" and "it sounds
-        // fine now" are both unfalsifiable; a number says whether any of
-        // this worked, and which encoder produced it.
-        const measureCtx = peek()
-        if (measureCtx) {
-          void leadingSilenceSeconds(blob, measureCtx).then((lead) => {
-            if (lead === null) return
-            console.info('[take] leading silence %ss · %s', lead.toFixed(2), rec.mimeType)
-            setClipsBoth((prev) => prev.map((c) => (c.id === id ? { ...c, leadIn: lead } : c)))
-          })
-        }
-
-        // Straight to disk. Until the upload lands this is the only copy
-        // that survives the tab closing.
-        // Piece, notes and date are only settled when the session is
-        // saved, so they are filled in then. This write exists purely so
-        // the audio itself survives the tab closing.
-        const uid = profile?.uid ?? user?.uid
-        if (uid) {
-          void putClip({
-            id, blob, seconds, ext,
-            sessionId: null,
-            date: format(new Date(), 'yyyy-MM-dd'),
-            pieceName: 'Practice session',
-            userId: uid,
-            createdAt: Date.now(),
-          })
-        }
-
+        addClip(blob, seconds, fmt.ext, rec.mimeType || undefined)
         recordStartRef.current = null
         setRecSeconds(0)
         const resolvers = stopResolversRef.current
@@ -606,12 +627,19 @@ export default function SessionPage() {
       setPreparing(false)
       setMicError('Microphone access is needed to record.')
     }
-  }, [profile?.uid, user?.uid])
+  }, [addClip])
 
   /** Resolves only once `onstop` has actually run and the clip is in `clipsRef`. */
   const stopRecording = useCallback((): Promise<void> => {
     const rec = recorderRef.current
     setRecording(false)
+    if (nativeTakeRef.current) {
+      nativeTakeRef.current = false
+      return stopNativeRecording()
+        .then(({ blob, seconds }) => addClip(blob, seconds, 'mp4', 'audio/mp4'))
+        .catch(() => setMicError('The recording could not be saved.'))
+        .finally(() => { recordStartRef.current = null; setRecSeconds(0) })
+    }
     if (!rec || rec.state === 'inactive') return Promise.resolve()
     return new Promise((resolve) => {
       stopResolversRef.current.push(resolve)

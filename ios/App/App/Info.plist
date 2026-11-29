@@ -41,6 +41,10 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Femata uses the camera to scan your teacher's studio invite code and to take a profile photo.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Femata listens while you practise: the tuner, the metronome check and recording your takes.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
