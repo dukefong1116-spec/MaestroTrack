@@ -15,6 +15,7 @@ import { normaliseStatus } from '@/lib/utils/assignments'
 import NudgeList from '@/components/common/NudgeList'
 import { usePracticeNudges } from '@/hooks/usePracticeNudges'
 import FreezeMoment from '@/components/celebration/FreezeMoment'
+import ThawMoment from '@/components/celebration/ThawMoment'
 import MasteryMoment from '@/components/celebration/MasteryMoment'
 import { openShare } from '@/stores/shareStore'
 import { pieceShare } from '@/lib/share/moments'
@@ -134,6 +135,17 @@ export default function StudentDashboard() {
   const dailyGoal = Math.max(1, Math.round(weeklyGoal / 7))
   const todayMinutes = sessions.filter((x) => x.date.slice(0, 10) === live.today).reduce((a, x) => a + x.durationMinutes, 0)
   const goalReached = todayMinutes >= dailyGoal
+
+  // The thaw, celebrated once: Today saw the flame frozen today, and now
+  // today is lit (by a session or a logged practice, wherever it happened).
+  const [thawing, setThawing] = useState(false)
+  useEffect(() => {
+    const KEY = 'femata_thaw_watch'
+    try {
+      if (live.flameFrozen && !live.todayLit) localStorage.setItem(KEY, live.today)
+      else if (live.todayLit && localStorage.getItem(KEY) === live.today) { localStorage.removeItem(KEY); setThawing(true) }
+    } catch { /* no storage: no thaw moment */ }
+  }, [live.flameFrozen, live.todayLit, live.today])
 
   // What Femata says: studio news once by itself, and something on every tap.
   const { items: notes } = useNotifications()
@@ -405,6 +417,11 @@ export default function StudentDashboard() {
         days={game.pendingFreeze?.days ?? []}
         remaining={game.pendingFreeze?.remaining ?? 0}
         onDismiss={game.dismissFreeze}
+      />
+      <ThawMoment
+        open={thawing && !game.pendingBadge && !game.pendingFreeze}
+        streak={live.current}
+        onDismiss={() => setThawing(false)}
       />
       <MasteryMoment
         candidate={game.pendingMastery}

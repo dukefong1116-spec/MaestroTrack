@@ -67,11 +67,28 @@ export function unlock(): AudioContext | null {
     }
   }
 
-  if (ctx.state === 'suspended') {
+  // Not only 'suspended': on an iPhone the context goes 'interrupted' when
+  // something else takes the audio session (the app's native recorder, a
+  // call, Siri), and nothing resumed that, so the metronome went silent
+  // for good the moment a recording started.
+  if (ctx.state !== 'running') {
     ctx.resume().then(notify).catch(() => {})
   }
+  watch(ctx)
   notify()
   return ctx
+}
+
+/** Back on by itself once an interruption ends, without waiting for a tap
+ *  (a metronome ticking while you play has no taps to wait for). */
+const watched = new WeakSet<AudioContext>()
+function watch(c: AudioContext) {
+  if (watched.has(c)) return
+  watched.add(c)
+  c.addEventListener?.('statechange', () => {
+    notify()
+    if ((c.state as string) === 'interrupted') setTimeout(() => { if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}) }, 300)
+  })
 }
 
 /**
@@ -129,7 +146,7 @@ export function installAudioUnlock(): void {
   document.addEventListener('touchstart', onGesture, true)
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && ctx?.state === 'suspended') {
+    if (!document.hidden && ctx && ctx.state !== 'running' && ctx.state !== 'closed') {
       ctx.resume().then(notify).catch(() => {})
     }
   })
