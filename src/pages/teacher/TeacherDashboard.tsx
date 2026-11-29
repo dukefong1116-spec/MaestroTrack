@@ -19,7 +19,7 @@ import { StudioPage, Btn, Avatar } from '@/components/teacher/studio/ui'
 import { colorFor, toneColors } from '@/components/teacher/studio/tokens'
 import type { AttendanceMark } from '@/types'
 import FemataBuddy from '@/components/femata/FemataBuddy'
-import { announce, teacherTalk, type Speech } from '@/lib/femata/talk'
+import { announce, firstLook, teacherTalk, type Speech } from '@/lib/femata/talk'
 import { useNotifications } from '@/hooks/useNotifications'
 import { lessonsNeedingNotes } from '@/lib/studio/notesDue'
 
@@ -42,7 +42,7 @@ export default function TeacherDashboard() {
   const tVars = { name: (profile?.displayName ?? '').trim().split(/\s+/)[0] || undefined }
   const [tAnnounce, setTAnnounce] = useState<Speech | null>(null)
   useEffect(() => {
-    const s = announce(tNews, tVars, true)
+    const s = announce(tNews, tVars, true) ?? (firstLook() ? teacherTalk({ vars: tVars, news: [] }, 1) : null)
     if (s) setTAnnounce(s)
   }, [tNews]) // eslint-disable-line react-hooks/exhaustive-deps
   const navigate = useNavigate()

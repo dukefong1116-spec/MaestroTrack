@@ -27,7 +27,7 @@ import { markOpen } from '@/lib/utils/openTimes'
 import { dowOf, freezesToSpend } from '@/lib/streak/engine'
 import type { FemataMood } from '@/components/femata/Femata'
 import FemataBuddy from '@/components/femata/FemataBuddy'
-import { announce, studentTalk, type Speech } from '@/lib/femata/talk'
+import { announce, firstLook, studentTalk, type Speech } from '@/lib/femata/talk'
 import { useNotifications } from '@/hooks/useNotifications'
 import { INSTRUMENT_THEMES } from '@/lib/utils/instruments'
 import type { InstrumentType, Assignment, LessonSlot } from '@/types'
@@ -145,13 +145,18 @@ export default function StudentDashboard() {
   }
   const [femataNews, setFemataNews] = useState<Speech | null>(null)
   useEffect(() => {
-    const s = announce(news, talkVars)
+    // Only when there is something to say: new studio news, or hello
+    // the first time Today opens after the app does.
+    // (The hello waits for the practice log, or it would talk about a streak of 0.)
+    const s = announce(news, talkVars) ?? (sessionsLive && firstLook() ? femataTalk(0) : null)
     if (s) setFemataNews(s)
-  }, [news]) // eslint-disable-line react-hooks/exhaustive-deps
-  const femataTalk = (tap: number) => studentTalk({
-    vars: talkVars, streak: live.current, best: live.longest, todayLit: live.todayLit, frozen: live.flameFrozen,
-    todayMinutes: Math.round(live.todayMinutes), goal: Math.max(1, min || dailyGoal), news,
-  }, tap)
+  }, [news, sessionsLive]) // eslint-disable-line react-hooks/exhaustive-deps
+  function femataTalk(tap: number) {
+    return studentTalk({
+      vars: talkVars, streak: live.current, best: live.longest, todayLit: live.todayLit, frozen: live.flameFrozen,
+      todayMinutes: Math.round(live.todayMinutes), goal: Math.max(1, min || dailyGoal), news,
+    }, tap)
+  }
 
   return (
     <div className="space-y-5">

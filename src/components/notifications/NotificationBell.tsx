@@ -24,7 +24,15 @@ export default function NotificationBell({ label, floating, rail }: {
 }) {
   const { profile } = useAuth()
   const { items, unread, markAllRead, loading } = useNotifications()
-  const [open, setOpen] = useState(false)
+  // Open on the page it was opened on, and only there. The iPhone app keeps
+  // tab pages alive in the background (<Activity> in AppLayout), where
+  // effects are paused, but this panel is portalled outside the hidden page,
+  // so it is closed the moment the page changes, in render.
+  const { pathname } = useLocation()
+  const [openAt, setOpenAt] = useState<string | null>(null)
+  if (openAt !== null && openAt !== pathname) setOpenAt(null)
+  const open = openAt === pathname
+  const setOpen = useCallback((v: boolean) => setOpenAt(v ? pathname : null), [pathname])
   const [anchor, setAnchor] = useState({ top: 0, left: 0 })
   const boxRef = useRef<HTMLDivElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
@@ -64,12 +72,6 @@ export default function NotificationBell({ label, floating, rail }: {
     setAnchor({ top: r.bottom + 8, left: Math.max(GAP, left) })
   }, [])
 
-  // Going to another page closes it, however you got there (the iPhone
-  // app's own tab bar is not a tap on this page, so the outside-tap below
-  // never hears it).
-  const { pathname } = useLocation()
-  useEffect(() => { setOpen(false) }, [pathname])
-
   useEffect(() => {
     if (!open) return
     place()
@@ -91,7 +93,7 @@ export default function NotificationBell({ label, floating, rail }: {
       document.removeEventListener('mousedown', onDown)
       document.removeEventListener('keydown', onKey)
     }
-  }, [open, place])
+  }, [open, place, setOpen])
 
   function toggle() {
     const next = !open

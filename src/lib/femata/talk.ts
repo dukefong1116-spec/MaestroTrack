@@ -47,7 +47,7 @@ export function fill(line: string, vars: Vars): string | null {
   return missing ? null : out
 }
 
-/** A line from the topic, skipping the last 20 said on this device; null if none fits. */
+/** A line from the topic, skipping the last 60 said on this device; null if none fits. */
 export function line(topic: Topic, vars: Vars, random = Math.random): string | null {
   const all = LINES[topic] as readonly string[]
   const recent = readList(RECENT_KEY)
@@ -56,7 +56,7 @@ export function line(topic: Topic, vars: Vars, random = Math.random): string | n
   const fresh = fits.filter((c) => !recent.includes(c.id))
   const pool = fresh.length ? fresh : fits
   const pick = pool[Math.floor(random() * pool.length)]
-  writeList(RECENT_KEY, [...recent.filter((r) => r !== pick.id), pick.id], 20)
+  writeList(RECENT_KEY, [...recent.filter((r) => r !== pick.id), pick.id], 60)
   return pick.text
 }
 
@@ -111,6 +111,14 @@ export function announce(items: AppNotification[], base: Vars, teacher = false, 
     if (s) return s
   }
   return null
+}
+
+/** True the first time it is asked after the app opens, then false: Femata says hello once per launch. */
+let greeted = false
+export function firstLook(): boolean {
+  if (greeted) return false
+  greeted = true
+  return true
 }
 
 /* ── a tap: the most important thing first, then something else ──── */

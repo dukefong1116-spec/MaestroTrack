@@ -64,9 +64,27 @@ export default function FemataBuddy({ mood, tone = 'sky', size = 78, spot = 'tod
     clearTimeout(hush.current)
     hush.current = setTimeout(() => setSpeech(null), ms)
   }
+  // A tap anywhere else puts the bubble away (Femata and the bubble itself
+  // handle their own taps).
+  const bubbleRef = useRef<HTMLDivElement>(null)
+  const buddyRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    if (!announce) return
-    const t = setTimeout(() => speak(announce, 9000), 900)
+    if (!speech) return
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node
+      if (bubbleRef.current?.contains(t) || buddyRef.current?.contains(t)) return
+      clearTimeout(hush.current)
+      setSpeech(null)
+    }
+    document.addEventListener('pointerdown', onDown, true)
+    return () => document.removeEventListener('pointerdown', onDown, true)
+  }, [speech])
+  // Each announcement once: the iPhone app keeps Today alive in the
+  // background and re-runs this when it comes back into view.
+  const said = useRef<Speech | null>(null)
+  useEffect(() => {
+    if (!announce || said.current === announce) return
+    const t = setTimeout(() => { said.current = announce; speak(announce, 9000) }, 900)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [announce])
@@ -118,23 +136,39 @@ export default function FemataBuddy({ mood, tone = 'sky', size = 78, spot = 'tod
   return (
     <>
       <div ref={bounds} aria-hidden className="pointer-events-none fixed inset-0" style={{ zIndex: -1 }} />
-      {/* The bubble rides along with Femata (same offsets), up and to its left. */}
+      {/* The bubble rides along with Femata (same offsets), above it and to
+          its left, or to its right when Femata has been dragged to the left
+          half of the screen, so it never runs off the edge. */}
+      <motion.div
+        aria-hidden={!speech}
+        className="pointer-events-none fixed z-20"
+        style={{
+          x, y, width: size, height: 0,
+          right: 'max(14px, env(safe-area-inset-right))',
+          bottom: `calc(${bottom ?? 'calc(var(--tab-room, 104px) - 6px)'} + ${size * 0.82}px)`,
+        }}
+      >
       <AnimatePresence>
-        {speech && !dragging && (
+        {speech && !dragging && (() => {
+          const w = window.innerWidth
+          const edge = w - 14 + x.get() // Femata's right edge
+          const flip = edge - size / 2 < w / 2
+          const room = Math.min(250, flip ? w - (edge - size + size * 0.62) - 12 : edge - size * 0.62 - 12)
+          return (
           <motion.div
             key={speech.text}
+            ref={bubbleRef}
             role="status"
             initial={reduced ? false : { opacity: 0, scale: 0.85, y: 6 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9 }}
             transition={{ type: 'spring', stiffness: 420, damping: 28 }}
             onClick={() => { clearTimeout(hush.current); setSpeech(null) }}
-            className="fixed z-20 w-max max-w-[min(250px,70vw)] rounded-[18px] rounded-br-[5px] px-3.5 py-2.5 text-[14px] font-semibold leading-snug"
+            className={`pointer-events-auto absolute bottom-0 w-max rounded-[18px] ${flip ? 'rounded-bl-[5px]' : 'rounded-br-[5px]'} px-3.5 py-2.5 text-[14px] font-semibold leading-snug`}
             style={{
-              x, y,
-              right: `calc(max(14px, env(safe-area-inset-right)) + ${size * 0.62}px)`,
-              bottom: `calc(${bottom ?? 'calc(var(--tab-room, 104px) - 6px)'} + ${size * 0.82}px)`,
-              transformOrigin: '100% 100%',
+              ...(flip ? { left: size * 0.62 } : { right: size * 0.62 }),
+              maxWidth: room,
+              transformOrigin: flip ? '0% 100%' : '100% 100%',
               background: 'var(--clay-surface)',
               color: 'var(--clay-ink)',
               border: '1px solid var(--clay-line)',
@@ -150,9 +184,12 @@ export default function FemataBuddy({ mood, tone = 'sky', size = 78, spot = 'tod
               </button>
             )}
           </motion.div>
-        )}
+          )
+        })()}
       </AnimatePresence>
+      </motion.div>
       <motion.button
+        ref={buddyRef}
         type="button"
         onTap={() => { if (!dragging) pat() }}
         aria-label="Pat Femata"
