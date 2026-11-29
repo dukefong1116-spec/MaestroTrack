@@ -10,6 +10,7 @@ import AppIntents
 private let sky = Color(red: 0.239, green: 0.710, blue: 0.961)
 private let skyDeep = Color(red: 0.122, green: 0.561, blue: 0.820)
 private let flameOrange = Color(red: 0.949, green: 0.522, blue: 0.165)
+private let ice = Color(red: 0.44, green: 0.65, blue: 0.86)
 private let ink = Color(red: 0.055, green: 0.086, blue: 0.149)
 
 @main
@@ -58,12 +59,16 @@ extension FemataSnapshot {
 
     var minutesLeft: Int { max(0, goalMinutes - todayMinutes) }
     /// Femata's face for the day so far.
+    var isFrozen: Bool { frozen == true && !todayLit }
+    var flame: String { todayLit ? "FlameLit" : isFrozen ? "FlameFrozen" : "FlameDim" }
     func mood(at date: Date) -> String {
+        if isFrozen { return "FemataCool" }
         if todayLit { return todayMinutes >= goalMinutes && goalMinutes > 0 ? "FemataCelebrate" : "FemataProud" }
         let hour = Calendar.current.component(.hour, from: date)
         return hour >= 19 ? "FemataThinking" : "FemataSleepy"
     }
     var line: String {
+        if isFrozen { return "Frozen. Practise to thaw it" }
         if todayLit { return todayMinutes >= goalMinutes ? "Goal done. See you tomorrow!" : "Today's lit!" }
         return streak > 0 ? "\(min(minutesLeft, 10) == 0 ? 10 : min(minutesLeft, 10)) min keeps it going" : "Start a streak today"
     }
@@ -72,12 +77,12 @@ extension FemataSnapshot {
 // MARK: - Pieces
 
 struct FlameNumber: View {
-    let lit: Bool
+    let flame: String
     let number: Int
     var size: CGFloat = 26
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Image(lit ? "FlameLit" : "FlameDim").resizable().scaledToFit().frame(width: size * 0.8, height: size * 0.8).alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 2 }
+            Image(flame).resizable().scaledToFit().frame(width: size * 0.8, height: size * 0.8).alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 2 }
             Text("\(number)").font(.system(size: size, weight: .black, design: .rounded)).monospacedDigit()
         }
     }
@@ -165,7 +170,7 @@ struct StreakView: View {
                 ZStack {
                     AccessoryWidgetBackground()
                     VStack(spacing: 0) {
-                        Image(s.todayLit ? "FlameLit" : "FlameDim").resizable().scaledToFit().frame(width: 20, height: 20)
+                        Image(s.flame).resizable().scaledToFit().frame(width: 20, height: 20)
                         Text("\(s.streak)").font(.system(size: 15, weight: .black, design: .rounded))
                     }
                 }
@@ -174,20 +179,20 @@ struct StreakView: View {
                     Image(s.mood(at: entry.date)).resizable().scaledToFit().frame(width: 30)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(s.streak)-day streak").font(.system(size: 13, weight: .heavy, design: .rounded))
-                        Text(s.todayLit ? "Today's lit" : "\(s.todayMinutes) of \(s.goalMinutes) min today").font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(.secondary)
+                        Text(s.todayLit ? "Today's lit" : s.isFrozen ? "Frozen · practise to thaw" : "\(s.todayMinutes) of \(s.goalMinutes) min today").font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(.secondary)
                         ProgressView(value: Double(min(s.todayMinutes, max(1, s.goalMinutes))), total: Double(max(1, s.goalMinutes)))
                     }
                 }
             case .accessoryInline:
-                Text(s.todayLit ? "🔥 \(s.streak) · today's lit" : "🔥 \(s.streak) · \(s.line)")
+                Text(s.todayLit ? "🔥 \(s.streak) · today's lit" : s.isFrozen ? "🧊 \(s.streak) · frozen" : "🔥 \(s.streak) · \(s.line)")
             default:
                 ZStack(alignment: .bottomTrailing) {
                     VStack(alignment: .leading, spacing: 2) {
-                        FlameNumber(lit: s.todayLit, number: s.streak, size: 30)
+                        FlameNumber(flame: s.flame, number: s.streak, size: 30)
                         Text("day streak").font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
                         Text(s.line)
                             .font(.system(size: 12.5, weight: .black, design: .rounded))
-                            .foregroundStyle(s.todayLit ? flameOrange : .primary)
+                            .foregroundStyle(s.todayLit ? flameOrange : s.isFrozen ? ice : .primary)
                             .frame(maxWidth: 82, alignment: .leading)
                             .padding(.top, 2)
                         Spacer(minLength: 0)
@@ -237,7 +242,7 @@ struct TodayView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("TODAY").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
-                    Text(s.todayLit ? (s.todayMinutes >= s.goalMinutes ? "Goal done. See you tomorrow!" : "Nice work today!") : "Ready to practise?")
+                    Text(s.todayLit ? (s.todayMinutes >= s.goalMinutes ? "Goal done. See you tomorrow!" : "Nice work today!") : s.isFrozen ? "Your streak is frozen. Practise to thaw it!" : "Ready to practise?")
                         .font(.system(size: 16, weight: .black, design: .rounded)).lineLimit(2)
                     WeekDots(week: s.week, todayIndex: s.todayIndex)
                     HStack(spacing: 8) {
@@ -252,7 +257,7 @@ struct TodayView: View {
                                     .background(sky, in: Capsule())
                                     .foregroundStyle(.white)
                             }
-                            Image(s.todayLit ? "FemataProud" : "FemataWink").resizable().scaledToFit().frame(width: 34)
+                            Image(s.todayLit ? "FemataProud" : s.isFrozen ? "FemataCool" : "FemataWink").resizable().scaledToFit().frame(width: 34)
                         }
                     }
                 }

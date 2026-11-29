@@ -29,6 +29,7 @@ interface NotifyPlugin {
   status(): Promise<{ status: Permission }>
   request(): Promise<{ status: Permission }>
   register(): Promise<void>
+  badge(o: { count: number }): Promise<void>
   addListener(e: 'token', fn: (d: { token: string; env: string }) => void): Promise<PluginListenerHandle>
 }
 const Native = registerPlugin<NotifyPlugin>('FemataNotify')
@@ -151,4 +152,16 @@ function urlBase64(s: string): ArrayBuffer {
   const pad = '='.repeat((4 - (s.length % 4)) % 4)
   const raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'))
   return Uint8Array.from(raw, (c) => c.charCodeAt(0)).buffer as ArrayBuffer
+}
+
+let lastBadge = -1
+/**
+ * The red number on the app's icon, in the iPhone app: what is unread in
+ * the bell. Set while the app runs, so it shows what was new when the app
+ * was last open (an update while it is closed needs server pushes).
+ */
+export function setAppBadge(count: number): void {
+  if (!isNativeApp || count === lastBadge) return
+  lastBadge = count
+  void Native.badge({ count: Math.max(0, count) }).catch(() => {})
 }

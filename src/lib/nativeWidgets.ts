@@ -19,6 +19,8 @@ export interface WidgetSnapshot {
   week: boolean[]
   todayIndex: number
   streakGoal: number
+  /** Held by a freeze: not lit today, not lost. */
+  frozen?: boolean
   nextLessonTitle?: string
   /** ms since 1970 */
   nextLessonStart?: number

@@ -1,0 +1,1 @@
+{ "images" : [ { "filename" : "FlameFrozen.png", "idiom" : "universal", "scale" : "1x" }, { "filename" : "FlameFrozen@2x.png", "idiom" : "universal", "scale" : "2x" }, { "filename" : "FlameFrozen@3x.png", "idiom" : "universal", "scale" : "3x" } ], "info" : { "author" : "xcode", "version" : 1 } }

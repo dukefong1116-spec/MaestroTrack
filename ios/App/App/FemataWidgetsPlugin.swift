@@ -184,6 +184,7 @@ public class FemataNotifyPlugin: CAPPlugin, CAPBridgedPlugin, UNUserNotification
         CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "request", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "register", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "badge", returnType: CAPPluginReturnPromise),
     ]
     static let prefix = "femata."
     static let tokenNote = Notification.Name("FemataPushToken")
@@ -233,6 +234,12 @@ public class FemataNotifyPlugin: CAPPlugin, CAPBridgedPlugin, UNUserNotification
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
             call.resolve(["status": granted ? "granted" : "denied"])
         }
+    }
+
+    /// The red number on the app icon (needs notification permission, with badges).
+    @objc func badge(_ call: CAPPluginCall) {
+        let count = max(0, call.getInt("count") ?? 0)
+        UNUserNotificationCenter.current().setBadgeCount(count) { _ in call.resolve() }
     }
 
     @objc func register(_ call: CAPPluginCall) {

@@ -46,6 +46,8 @@ struct FemataSnapshot: Codable {
     var week: [Bool]            // Monday … Sunday, practised
     var todayIndex: Int         // 0 = Monday
     var streakGoal: Int
+    /// The streak is held by a freeze: not lit today, but not lost.
+    var frozen: Bool?
     // teacher
     var nextLessonTitle: String?
     var nextLessonStart: Date?

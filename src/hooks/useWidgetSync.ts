@@ -65,6 +65,7 @@ export function useStudentWidgets(enabled: boolean) {
       week,
       todayIndex: index,
       streakGoal: profile.streakGoal ?? 0,
+      frozen: live.flameFrozen,
       toReview: 0,
       ...lessonsAhead(lessons, profile.teacherName),
     })

@@ -13,6 +13,7 @@ import {
 import { useCalendar } from '@/hooks/useStudioData'
 import { addDays, dayKey } from '@/lib/studio/dates'
 import { lessonsNeedingNotes } from '@/lib/studio/notesDue'
+import { setAppBadge } from '@/lib/notify/push'
 
 /**
  * The notification list for whoever is signed in.
@@ -118,7 +119,10 @@ export function useNotifications(): {
 
   // Saved copies already on screen count as something to show.
   const loading = !!uid && items.length === 0 && !(isTeacher ? teacherLive : studentLive)
-  return { items, unread: unreadCount(items, readAt), markAllRead, loading }
+  const unread = unreadCount(items, readAt)
+  // The app icon's red number follows the bell's.
+  useEffect(() => { if (uid && !loading) setAppBadge(unread) }, [uid, loading, unread])
+  return { items, unread, markAllRead, loading }
 }
 
 // One read per student and teacher, however many places show the bell.
