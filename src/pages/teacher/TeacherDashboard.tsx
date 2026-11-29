@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
 import { CalendarCheck, ClipboardCheck, MessageCircle, TrendingUp, Wallet } from 'lucide-react'
@@ -19,6 +19,8 @@ import { StudioPage, Btn, Avatar } from '@/components/teacher/studio/ui'
 import { colorFor, toneColors } from '@/components/teacher/studio/tokens'
 import type { AttendanceMark } from '@/types'
 import FemataBuddy from '@/components/femata/FemataBuddy'
+import { announce, teacherTalk, type Speech } from '@/lib/femata/talk'
+import { useNotifications } from '@/hooks/useNotifications'
 import { lessonsNeedingNotes } from '@/lib/studio/notesDue'
 
 /** "Ms Harper" stays whole; "Laura Harper" is Laura. */
@@ -34,6 +36,15 @@ function greeting(d: Date) {
 
 export default function TeacherDashboard() {
   const { profile } = useAuth()
+  // Femata's words: studio news once by itself, and something on every tap.
+  const { items: tItems } = useNotifications()
+  const tNews = useMemo(() => tItems.filter((n) => Date.now() - Date.parse(n.at) < 2 * 86_400_000), [tItems])
+  const tVars = { name: (profile?.displayName ?? '').trim().split(/\s+/)[0] || undefined }
+  const [tAnnounce, setTAnnounce] = useState<Speech | null>(null)
+  useEffect(() => {
+    const s = announce(tNews, tVars, true)
+    if (s) setTAnnounce(s)
+  }, [tNews]) // eslint-disable-line react-hooks/exhaustive-deps
   const navigate = useNavigate()
   const openMessages = useOpenMessages()
   const unread = useUnreadThreads()
@@ -209,7 +220,7 @@ export default function TeacherDashboard() {
       </div>
       <LessonSheet item={open} onClose={() => setOpen(null)} />
       {/* Femata, here for the teacher too: happy, and draggable anywhere. */}
-      <FemataBuddy mood="happy" spot="teacher" />
+      <FemataBuddy mood="happy" spot="teacher" talk={(tap) => teacherTalk({ vars: tVars, news: tNews }, tap)} announce={tAnnounce} />
     </StudioPage>
   )
 }

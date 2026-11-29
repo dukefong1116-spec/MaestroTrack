@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { liveDone, setLivePiece } from '@/lib/nativeWidgets'
 import { isNativeApp } from '@/lib/native'
+import { sessionTalk } from '@/lib/femata/talk'
 import { startNativeRecording, stopNativeRecording } from '@/lib/audio/nativeRecorder'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -922,7 +923,16 @@ export default function SessionPage() {
     >
       {/* Femata keeps you company: focused while the clock runs, dozing
           while it is paused. Drag it out of the way of anything. */}
-      {!inTour && <FemataBuddy mood={timerRunning ? 'focused' : 'sleepy'} spot="session" size={64} bottom="calc(112px + env(safe-area-inset-bottom))" />}
+      {!inTour && <FemataBuddy mood={timerRunning ? 'focused' : 'sleepy'} spot="session" size={64} bottom="calc(112px + env(safe-area-inset-bottom))"
+        talk={() => {
+          const day = format(new Date(), 'yyyy-MM-dd')
+          const todayBefore = usePracticeStore.getState().sessions.filter((x) => x.date.slice(0, 10) === day).reduce((a, x) => a + x.durationMinutes, 0)
+          return sessionTalk({
+            running: timerRunning, minutes: Math.floor(usePracticeStore.getState().elapsedSeconds() / 60), todayBefore,
+            goal: Math.max(1, Math.round((profile?.weeklyGoalMinutes ?? 300) / 7)),
+            name: (profile?.displayName ?? '').trim().split(/\s+/)[0] || undefined,
+          })
+        }} />}
       <div className="min-h-0 flex-1 overflow-y-auto lg:flex lg:flex-col">
       {/* One column on a phone. On an iPad or computer, two: pieces, the
           clock and the category on the left; the tools and thoughts on the

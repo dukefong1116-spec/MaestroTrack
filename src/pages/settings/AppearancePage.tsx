@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Sun, Moon, Monitor, Zap, Vibrate } from 'lucide-react'
+import { Sun, Moon, Monitor, Zap, Vibrate, MessageCircle } from 'lucide-react'
+import { femataTalks, setFemataTalks } from '@/lib/femata/talk'
 import { useAuth } from '@/hooks/useAuth'
 import { usePrefs } from '@/hooks/usePrefs'
 import { SCALES, type ThemeChoice } from '@/lib/utils/prefs'
@@ -23,6 +24,7 @@ export default function AppearancePage() {
     return () => window.removeEventListener('femata:prefs-failed', on)
   }, [])
   const back = profile?.role === 'teacher' ? '/teacher/settings' : '/student/settings'
+  const [talks, setTalks] = useState(femataTalks)
 
   return (
     <SettingsScreen title="Appearance" back={back}>
@@ -100,6 +102,13 @@ export default function AppearancePage() {
             // Felt as it switches on, so you know what you turned on.
             if (next) { setHapticsEnabled(true); haptic('success') }
           }}
+        />
+        <ToggleRow
+          icon={<MessageCircle size={19} />}
+          label="Femata talks"
+          hint="Femata says something when you tap it, after a session, and when your studio has news."
+          checked={talks}
+          onChange={(next) => { setFemataTalks(next); setTalks(next) }}
         />
       </Panel>
     </SettingsScreen>

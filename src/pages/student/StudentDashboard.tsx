@@ -27,6 +27,9 @@ import { markOpen } from '@/lib/utils/openTimes'
 import { dowOf, freezesToSpend } from '@/lib/streak/engine'
 import type { FemataMood } from '@/components/femata/Femata'
 import FemataBuddy from '@/components/femata/FemataBuddy'
+import { announce, studentTalk, type Speech } from '@/lib/femata/talk'
+import { useNotifications } from '@/hooks/useNotifications'
+import { INSTRUMENT_THEMES } from '@/lib/utils/instruments'
 import type { InstrumentType, Assignment, LessonSlot } from '@/types'
 
 function Snowflake({ size = 11 }: { size?: number }) {
@@ -132,12 +135,30 @@ export default function StudentDashboard() {
   const todayMinutes = sessions.filter((x) => x.date.slice(0, 10) === live.today).reduce((a, x) => a + x.durationMinutes, 0)
   const goalReached = todayMinutes >= dailyGoal
 
+  // What Femata says: studio news once by itself, and something on every tap.
+  const { items: notes } = useNotifications()
+  const news = useMemo(() => notes.filter((n) => Date.now() - Date.parse(n.at) < 2 * 86_400_000), [notes])
+  const talkVars = {
+    name: firstName === 'there' ? undefined : firstName,
+    instrument: (profile?.instrumentName || (profile?.instrument ? INSTRUMENT_THEMES[profile.instrument]?.label : '') || '').toLowerCase() || undefined,
+    teacher: profile?.teacherName?.trim().split(/\s+/)[0] || undefined,
+  }
+  const [femataNews, setFemataNews] = useState<Speech | null>(null)
+  useEffect(() => {
+    const s = announce(news, talkVars)
+    if (s) setFemataNews(s)
+  }, [news]) // eslint-disable-line react-hooks/exhaustive-deps
+  const femataTalk = (tap: number) => studentTalk({
+    vars: talkVars, streak: live.current, best: live.longest, todayLit: live.todayLit, frozen: live.flameFrozen,
+    todayMinutes: Math.round(live.todayMinutes), goal: Math.max(1, min || dailyGoal), news,
+  }, tap)
+
   return (
     <div className="space-y-5">
       {/* Femata floats in the corner, showing how the day is going: sleepy
           until you practise, proud once today is lit, sad when a streak has
           just been lost. Tap it to pat it. */}
-      <FemataBuddy mood={femataMood} tone={live.todayLit ? 'sunrise' : 'sky'} />
+      <FemataBuddy mood={femataMood} tone={live.todayLit ? 'sunrise' : 'sky'} talk={femataTalk} announce={femataNews} />
       {/* Hello, with your face big enough to be yours. The photo opens
           Settings — for a student in a studio, the Studio tab has
           Settings' place in the bar. */}

@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import {
   motion, useAnimationControls, useMotionValue, useReducedMotion, useSpring, useTransform, useVelocity,
 } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
+import { useNavigate } from 'react-router-dom'
 import Femata, { type FemataMood, type FemataTone } from './Femata'
 import { haptic } from '@/lib/haptics'
+import { femataTalks, type Speech } from '@/lib/femata/talk'
 
 interface Props {
   /** How Femata feels right now; a pat swaps it for a moment. */
@@ -14,6 +17,10 @@ interface Props {
   spot?: string
   /** Distance from the bottom of the screen; above the tab bar by default. */
   bottom?: string
+  /** What Femata says when tapped (tap = how many times before, on this page). */
+  talk?: (tap: number) => Speech | null
+  /** Said once, by itself, when it arrives: studio news. */
+  announce?: Speech | null
 }
 
 const SPOT_KEY = 'femata_spot_'
@@ -37,13 +44,32 @@ function readSpot(spot: string): { x: number; y: number } {
  * stretches with the speed, looks thrilled about the ride, and lands with
  * a squash and a bounce where it is let go — and stays there next time.
  */
-export default function FemataBuddy({ mood, tone = 'sky', size = 78, spot = 'today', bottom }: Props) {
+export default function FemataBuddy({ mood, tone = 'sky', size = 78, spot = 'today', bottom, talk, announce }: Props) {
   const controls = useAnimationControls()
   const reduced = useReducedMotion()
   const [patted, setPatted] = useState(false)
   const [dragging, setDragging] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
+
+  // What it is saying, if anything: a bubble beside it, for a few seconds.
+  const navigate = useNavigate()
+  const [speech, setSpeech] = useState<Speech | null>(null)
+  const taps = useRef(0)
+  const hush = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(hush.current), [])
+  function speak(s: Speech | null, ms = 6000) {
+    if (!s || !femataTalks()) return
+    setSpeech(s)
+    clearTimeout(hush.current)
+    hush.current = setTimeout(() => setSpeech(null), ms)
+  }
+  useEffect(() => {
+    if (!announce) return
+    const t = setTimeout(() => speak(announce, 9000), 900)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [announce])
 
   // Where it was left, as an offset from its corner.
   const start = useRef(readSpot(spot)).current
@@ -61,6 +87,7 @@ export default function FemataBuddy({ mood, tone = 'sky', size = 78, spot = 'tod
   const bounds = useRef<HTMLDivElement>(null)
 
   function pat() {
+    if (talk) speak(talk(taps.current++))
     setPatted(true)
     haptic('pat')
     clearTimeout(timer.current)
@@ -91,6 +118,40 @@ export default function FemataBuddy({ mood, tone = 'sky', size = 78, spot = 'tod
   return (
     <>
       <div ref={bounds} aria-hidden className="pointer-events-none fixed inset-0" style={{ zIndex: -1 }} />
+      {/* The bubble rides along with Femata (same offsets), up and to its left. */}
+      <AnimatePresence>
+        {speech && !dragging && (
+          <motion.div
+            key={speech.text}
+            role="status"
+            initial={reduced ? false : { opacity: 0, scale: 0.85, y: 6 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+            onClick={() => { clearTimeout(hush.current); setSpeech(null) }}
+            className="fixed z-20 w-max max-w-[min(250px,70vw)] rounded-[18px] rounded-br-[5px] px-3.5 py-2.5 text-[14px] font-semibold leading-snug"
+            style={{
+              x, y,
+              right: `calc(max(14px, env(safe-area-inset-right)) + ${size * 0.62}px)`,
+              bottom: `calc(${bottom ?? 'calc(var(--tab-room, 104px) - 6px)'} + ${size * 0.82}px)`,
+              transformOrigin: '100% 100%',
+              background: 'var(--clay-surface)',
+              color: 'var(--clay-ink)',
+              border: '1px solid var(--clay-line)',
+              boxShadow: '0 8px 24px rgba(20,30,60,.14)',
+            }}
+          >
+            {speech.text}
+            {speech.action && (
+              <button type="button" onClick={(e) => { e.stopPropagation(); setSpeech(null); navigate(speech.action!.to) }}
+                className="mt-1.5 block rounded-full px-3 py-1 text-[12.5px] font-bold"
+                style={{ background: 'var(--clay-accent-soft)', color: 'var(--clay-accent-ink)' }}>
+                {speech.action.label}
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
       <motion.button
         type="button"
         onTap={() => { if (!dragging) pat() }}
@@ -129,7 +190,7 @@ export default function FemataBuddy({ mood, tone = 'sky', size = 78, spot = 'tod
           >
             <motion.span className="relative block" animate={controls} style={{ transformOrigin: '30% 90%', willChange: 'transform' }}>
               <span className="block" style={{ opacity: patted || dragging ? 0 : 1 }}>
-                <Femata mood={mood} tone={tone} size={size} />
+                <Femata mood={speech?.mood ?? mood} tone={tone} size={size} />
               </span>
               <span className="absolute inset-0 block" style={{ opacity: patted && !dragging ? 1 : 0 }} aria-hidden="true">
                 <Femata mood="in-love" tone="sunrise" size={size} />

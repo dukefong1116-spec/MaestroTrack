@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Volume2, VolumeX, Check, Share2 } from 'lucide-react'
 import StreakFlame from '@/components/icons/StreakFlame'
@@ -12,6 +12,9 @@ import { lookReachedAt } from '@/lib/streak/looks'
 import { playFreezeEarned } from '@/lib/streak/sounds'
 import type { InstrumentType } from '@/types'
 import { useHoldMoment } from '@/stores/momentStore'
+import { useAuth } from '@/hooks/useAuth'
+import { afterSessionSpeech, femataTalks } from '@/lib/femata/talk'
+import { INSTRUMENT_THEMES } from '@/lib/utils/instruments'
 
 interface SessionCelebrationProps {
   reward: SessionReward | null
@@ -60,6 +63,12 @@ export default function SessionCelebration({
 }: SessionCelebrationProps) {
   const [muted, setMuted] = useState(isSoundMuted)
   useHoldMoment(!!reward)
+  // Femata's own words about the session, in a bubble over its head.
+  const { profile } = useAuth()
+  const speech = useMemo(() => (reward && femataTalks() ? afterSessionSpeech(reward, {
+    name: (profile?.displayName ?? '').trim().split(/\s+/)[0] || undefined,
+    instrument: (profile?.instrumentName || (profile?.instrument ? INSTRUMENT_THEMES[profile.instrument]?.label : '') || '').toLowerCase() || undefined,
+  }) : null), [reward]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const reduced =
     typeof window !== 'undefined' &&
@@ -166,6 +175,17 @@ export default function SessionCelebration({
             >
               <Femata mood={reward.isFirstEver ? 'excited' : 'celebrate'} tone="sunrise" size={150} />
             </motion.div>
+          )}
+          {!muted_ && speech && (
+            <motion.p
+              className="relative mx-auto -mt-1 mb-4 w-fit max-w-[280px] rounded-[16px] px-3.5 py-2 text-[14.5px] font-semibold leading-snug"
+              style={{ background: 'var(--clay-accent-soft)', color: 'var(--clay-accent-ink)' }}
+              initial={reduced ? false : { opacity: 0, scale: 0.8, y: -6 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 22, delay: 0.5 }}
+            >
+              {speech.text}
+            </motion.p>
           )}
 
           <motion.h2
