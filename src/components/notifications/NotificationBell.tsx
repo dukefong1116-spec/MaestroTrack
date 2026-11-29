@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Bell } from 'lucide-react'
@@ -36,6 +36,17 @@ export default function NotificationBell({ label, floating, rail }: {
   const [anchor, setAnchor] = useState({ top: 0, left: 0 })
   const boxRef = useRef<HTMLDivElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
+
+  // Leaving the page. The tab pages stay alive in the background (React's
+  // <Activity> in AppLayout): a hidden page is display:none, but this panel
+  // is portalled outside it, and nothing inside a hidden page runs on time
+  // (its state updates and even its effect cleanups wait for idle time,
+  // which on a busy iPhone may not come), so the panel stayed up over the
+  // next tab. The browser itself tells us instead: when the bell's box
+  // shrinks to nothing (its page hidden), the panel's wrapper is hidden on
+  // the spot, outside React. Opening it again shows it.
+  const holderId = useId()
+  const watcher = useRef<ResizeObserver | null>(null)
 
   /**
    * Where to put the panel, measured rather than assumed.
@@ -96,7 +107,23 @@ export default function NotificationBell({ label, floating, rail }: {
   }, [open, place, setOpen])
 
   function toggle() {
-    const next = !open
+    const holder = document.getElementById(holderId)
+    // Tucked away while open (see above): what was showing is gone, so a tap opens it.
+    const next = holder?.style.display === 'none' || !open
+    holder?.style.removeProperty('display')
+    if (next && boxRef.current) {
+      // Started here, not in an effect: React stops a hidden page's effects
+      // before the browser reports the size, which would cut this off.
+      const box = boxRef.current
+      const gone = new ResizeObserver(([e]) => {
+        if (e.contentRect.width > 0 || e.contentRect.height > 0) return
+        document.getElementById(holderId)?.style.setProperty('display', 'none')
+        gone.disconnect()
+      })
+      gone.observe(box)
+      watcher.current?.disconnect()
+      watcher.current = gone
+    }
     haptic(next ? 'nudge' : 'select')
     setOpen(next)
     if (next && unread > 0) markAllRead()
@@ -187,6 +214,7 @@ export default function NotificationBell({ label, floating, rail }: {
       )}
 
       {createPortal(
+        <div id={holderId}>
         <AnimatePresence>
           {open && (
             <NotificationPanel
@@ -203,7 +231,8 @@ export default function NotificationBell({ label, floating, rail }: {
               onClose={() => setOpen(false)}
             />
           )}
-        </AnimatePresence>,
+        </AnimatePresence>
+        </div>,
         document.body
       )}
     </div>
