@@ -54,7 +54,7 @@ export function onAudioChange(fn: Listener): () => void {
  */
 export function unlock(): AudioContext | null {
   const C = Ctor()
-  if (!C) return null
+  if (!C || recordingNatively) return null
 
   if (!ctx || ctx.state === 'closed') {
     try {
@@ -109,7 +109,26 @@ function putAway(): void {
  */
 export function ready(): AudioContext | null {
   if (ctx && ctx.state === 'running') return ctx
+  // The iPhone app opens audio when a sound needs it, not on every tap (see
+  // installAudioUnlock); the app's web view allows that without a gesture,
+  // and a sound queued while it resumes plays a moment later.
+  if (isNativeApp) {
+    const c = unlock()
+    return c && c.state !== 'closed' ? c : null
+  }
   return null
+}
+
+/**
+ * While the iPhone app records natively there is no web audio at all. The
+ * web view's audio is a separate session that iOS treats as another app,
+ * and every time it started during a take (a tap, a sound) iOS interrupted
+ * the recorder and the take ended there. Set by src/lib/audio/nativeRecorder.ts.
+ */
+let recordingNatively = false
+export function setRecordingNatively(on: boolean): void {
+  recordingNatively = on
+  if (on) putAway()
 }
 
 /** The context whatever its state — for the tuner, which can wait. */
@@ -147,7 +166,13 @@ export function installAudioUnlock(): void {
   if (installed || typeof document === 'undefined') return
   installed = true
 
-  const onGesture = () => { if (ctx?.state !== 'running') unlock() }
+  // Not in the iPhone app: there a running context is a second audio
+  // session (see setRecordingNatively), so it is opened only when a sound
+  // asks for it (ready()), and a tap merely wakes one that already exists.
+  const onGesture = () => {
+    if (ctx?.state === 'running') return
+    if (!isNativeApp || ctx) unlock()
+  }
 
   // Capture phase, so a handler calling stopPropagation cannot starve us.
   document.addEventListener('pointerdown', onGesture, true)

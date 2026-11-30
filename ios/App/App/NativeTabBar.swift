@@ -20,6 +20,7 @@ class MutifViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(FemataSharePlugin())
         bridge?.registerPluginInstance(FemataSignInPlugin())
         bridge?.registerPluginInstance(FemataRecorderPlugin())
+        bridge?.registerPluginInstance(FemataMetronomePlugin())
         // Femata blue behind the page until it paints, so the launch screen
         // runs straight into the web one with no white flash. The page
         // paints its own background over it from then on.
@@ -675,12 +676,7 @@ public class FemataRecorderPlugin: CAPPlugin, CAPBridgedPlugin {
         nc.addObserver(self, selector: #selector(backInFront), name: UIApplication.didBecomeActiveNotification, object: nil)
     }
 
-    private func configure() throws {
-        let session = AVAudioSession.sharedInstance()
-        // Plays too (the metronome), out of the speaker, alongside other audio.
-        try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers])
-        try session.setActive(true)
-    }
+    private func configure() throws { try FemataAudio.configure() }
 
     private func keepRecording() {
         guard let r = recorder else { return }
@@ -735,5 +731,163 @@ public class FemataRecorderPlugin: CAPPlugin, CAPBridgedPlugin {
             self.recorder = nil
             call.resolve(["path": r.url.absoluteString, "seconds": seconds])
         }
+    }
+}
+
+
+/// The one audio setup the app's native sound shares: the recorder and the
+/// metronome. Play and record, out of the speaker, mixed with other apps
+/// (so it never takes over Now Playing), the same for both, so starting one
+/// never reconfigures the other mid-take.
+enum FemataAudio {
+    static func configure() throws {
+        let session = AVAudioSession.sharedInstance()
+        if session.category != .playAndRecord || !session.categoryOptions.contains(.mixWithOthers) {
+            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers])
+        }
+        try session.setActive(true)
+    }
+}
+
+/// The metronome, natively (src/lib/audio/metronome.ts drives it in the
+/// app). In the web view it was a second, separate audio session: iOS
+/// treated it as another app, so starting it interrupted a recording, and
+/// it left a "localhost" card in Now Playing. Here it shares the recorder's
+/// session, keeps time on the audio clock (clicks are scheduled ahead at an
+/// exact sample) and keeps ticking with the phone locked.
+public class FemataMetronomePlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "FemataMetronomePlugin"
+    public let jsName = "FemataMetronome"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setBpm", returnType: CAPPluginReturnPromise),
+    ]
+    private let engine = AVAudioEngine()
+    private let player = AVAudioPlayerNode()
+    private var click: AVAudioPCMBuffer?
+    private var timer: Timer?
+    private var bpm: Double = 92
+    private var beatsPerBar = 4
+    private var beat = 0
+    private var next: AVAudioFramePosition = 0
+    private var running = false
+
+    public override func load() {
+        engine.attach(player)
+        let nc = NotificationCenter.default
+        // A route change or another session reconfigures the engine and stops it.
+        nc.addObserver(self, selector: #selector(restart), name: .AVAudioEngineConfigurationChange, object: engine)
+        nc.addObserver(self, selector: #selector(interrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
+    }
+
+    @objc func start(_ call: CAPPluginCall) {
+        bpm = min(240, max(30, call.getDouble("bpm") ?? bpm))
+        beatsPerBar = max(1, call.getInt("beatsPerBar") ?? beatsPerBar)
+        DispatchQueue.main.async {
+            do {
+                try self.begin()
+                call.resolve(["ok": true])
+            } catch {
+                self.running = false
+                call.resolve(["ok": false])
+            }
+        }
+    }
+
+    @objc func stop(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { self.end(); call.resolve() }
+    }
+
+    @objc func setBpm(_ call: CAPPluginCall) {
+        bpm = min(240, max(30, call.getDouble("bpm") ?? bpm))
+        call.resolve()
+    }
+
+    private func begin() throws {
+        try FemataAudio.configure()
+        let format = engine.outputNode.outputFormat(forBus: 0)
+        let rate = format.sampleRate > 0 ? format.sampleRate : 48_000
+        let mono = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)!
+        if click?.format.sampleRate != rate { click = Self.makeClick(mono) }
+        engine.disconnectNodeOutput(player)
+        engine.connect(player, to: engine.mainMixerNode, format: mono)
+        if !engine.isRunning { try engine.start() }
+        player.stop()
+        player.play()
+        running = true
+        beat = 0
+        next = now() + AVAudioFramePosition(0.06 * rate)
+        timer?.invalidate()
+        let t = Timer(timeInterval: 0.025, repeats: true) { [weak self] _ in self?.schedule() }
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+        schedule()
+    }
+
+    private func end() {
+        running = false
+        timer?.invalidate()
+        timer = nil
+        player.stop()
+        engine.stop()
+    }
+
+    /// The player's clock, in samples.
+    private func now() -> AVAudioFramePosition {
+        guard let node = player.lastRenderTime, let t = player.playerTime(forNodeTime: node) else { return 0 }
+        return t.sampleTime
+    }
+
+    /// Queues every click landing in the next 100 ms at its exact sample,
+    /// and tells the page when each one sounds (for the beat dots).
+    private func schedule() {
+        guard running, let click = click, engine.isRunning else { return }
+        let rate = click.format.sampleRate
+        let current = now()
+        while next < current + AVAudioFramePosition(0.1 * rate) {
+            player.scheduleBuffer(click, at: AVAudioTime(sampleTime: next, atRate: rate), options: [], completionHandler: nil)
+            let index = beat % beatsPerBar
+            let delay = max(0, Double(next - current) / rate)
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self = self, self.running else { return }
+                self.notifyListeners("beat", data: ["beat": index])
+            }
+            next += AVAudioFramePosition(60.0 / bpm * rate)
+            beat += 1
+        }
+    }
+
+    @objc private func restart() {
+        DispatchQueue.main.async {
+            guard self.running else { return }
+            let kept = self.beat
+            try? self.begin()
+            self.beat = kept
+        }
+    }
+
+    @objc private func interrupted(_ n: Notification) {
+        guard let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
+        restart()
+    }
+
+    /// The same click the web metronome made: a 1050 Hz square blip, 55 ms, fast decay.
+    private static func makeClick(_ format: AVAudioFormat) -> AVAudioPCMBuffer {
+        let rate = format.sampleRate
+        let frames = AVAudioFrameCount(0.07 * rate)
+        let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames)!
+        buf.frameLength = frames
+        let out = buf.floatChannelData![0]
+        let peak: Float = 0.19
+        for i in 0..<Int(frames) {
+            let t = Double(i) / rate
+            let square: Float = sin(2 * .pi * 1050 * t) >= 0 ? 1 : -1
+            // 1 ms up to the peak, then exponentially down to silence by 55 ms.
+            let env: Float = t < 0.001 ? Float(t / 0.001) * peak : (t < 0.055 ? peak * Float(pow(0.0001 / Double(peak), (t - 0.001) / 0.054)) : 0)
+            out[i] = square * env
+        }
+        return buf
     }
 }

@@ -9,7 +9,23 @@
  * affects when we queue, never when a click actually sounds.
  */
 
+import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import { unlock, peek } from './engine'
+import { isNativeApp } from '@/lib/native'
+
+/**
+ * In the iPhone app the clicks are played natively (FemataMetronomePlugin
+ * in ios/App/App/NativeTabBar.swift), on the same audio session as the
+ * recorder. Web Audio there runs as a separate session that iOS treats as
+ * another app: starting it interrupted a recording in progress, and it
+ * left a "localhost" card in Now Playing.
+ */
+const Native = registerPlugin<{
+  start(o: { bpm: number; beatsPerBar: number }): Promise<{ ok: boolean }>
+  stop(): Promise<void>
+  setBpm(o: { bpm: number }): Promise<void>
+  addListener(event: 'beat', fn: (e: { beat: number }) => void): Promise<PluginListenerHandle>
+}>('FemataMetronome')
 
 export interface MetronomeOptions {
   /** Fires just before each beat sounds, for visual sync. */
@@ -44,7 +60,18 @@ export class Metronome {
    * The engine owns the one context now, and never throws.
    */
   prime(): void {
-    unlock()
+    if (!isNativeApp) unlock()
+  }
+
+  private beats: PluginListenerHandle | null = null
+  private startNative(): void {
+    this.running = true
+    void Native.addListener('beat', (e) => this.onBeat?.(e.beat, false, 0)).then((h) => {
+      if (this.running) { this.beats?.remove(); this.beats = h } else void h.remove()
+    })
+    void Native.start({ bpm: this.bpm, beatsPerBar: this.beatsPerBar }).then((r) => {
+      if (!r.ok) this.stop()
+    }).catch(() => this.stop())
   }
 
   /**
@@ -63,11 +90,12 @@ export class Metronome {
   start(): void {
     // Safari and the iPhone app: play through the silent switch, like a
     // music player (where the browser supports saying so).
+    if (this.running) return
+    if (isNativeApp) { this.startNative(); return }
     try {
       const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
       if (session && session.type !== 'play-and-record') session.type = 'playback'
     } catch { /* not supported here */ }
-    if (this.running) return
     // unlock() returns the context even mid-resume, so a first tap works.
     const ctx = unlock()
     if (!ctx) return
@@ -81,6 +109,11 @@ export class Metronome {
   }
 
   stop(): void {
+    if (isNativeApp && this.running) {
+      void Native.stop().catch(() => {})
+      void this.beats?.remove()
+      this.beats = null
+    }
     this.running = false
     if (this.timer !== null) {
       clearTimeout(this.timer)
@@ -96,6 +129,7 @@ export class Metronome {
 
   setBpm(bpm: number): void {
     this.bpm = Math.min(240, Math.max(30, Math.round(bpm)))
+    if (isNativeApp && this.running) void Native.setBpm({ bpm: this.bpm }).catch(() => {})
   }
 
   /**

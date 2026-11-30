@@ -440,6 +440,11 @@ export default function SessionPage() {
 
   const startTuner = useCallback(async () => {
     setMicError('')
+    // In the app the take has the microphone; the tuner would take it away.
+    if (nativeTakeRef.current) {
+      setMicError('Stop recording to use the tuner.')
+      return
+    }
     try {
       // A click would be detected as a pitch — you can't tune against one.
       if (metroRef.current?.running) {
@@ -567,6 +572,11 @@ export default function SessionPage() {
   const startRecording = useCallback(async () => {
     setMicError('')
     if (isNativeApp) {
+      // The web view's microphone (left open by the tuner) would compete
+      // with the recorder for the mic, and iOS lets only one have it.
+      stopTuner()
+      streamRef.current?.getTracks().forEach((t) => t.stop())
+      streamRef.current = null
       try {
         await startNativeRecording()
         nativeTakeRef.current = true
