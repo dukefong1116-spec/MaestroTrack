@@ -10,7 +10,7 @@ import AppIntents
 /// both targets): where the app leaves numbers for the widgets, and what a
 /// practice session's Live Activity carries.
 enum FemataShared {
-    static let group = "group.com.mutiftrack.app"
+    static let group = "group.com.femataus.app"
     static let snapshotKey = "femata.snapshot"
     static let pendingKey = "femata.pendingSessionActions"
 

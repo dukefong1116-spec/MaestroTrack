@@ -17,7 +17,7 @@ only after `npm run ios:sync` and a new build from Xcode.
 
 ## How it is put together
 
-- `capacitor.config.ts` — app id `com.mutiftrack.app`, name "Mutif", built files from `dist/`.
+- `capacitor.config.ts` — app id `com.femataus.app`, name "Mutif", built files from `dist/`.
 - `ios/App/App.xcodeproj` — the Xcode project. Icon and launch screen are in
   `ios/App/App/Assets.xcassets`; permissions (microphone, camera, photos) in `Info.plist`.
 - `src/lib/native.ts` — inside the app the page's address is `capacitor://localhost`,

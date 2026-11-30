@@ -6,7 +6,7 @@
  *   APNS_KEY      the .p8 file's contents (the whole PEM, line breaks and all)
  *   APNS_KEY_ID   its Key ID
  *   APNS_TEAM_ID  the Apple Developer team
- *   APNS_TOPIC    the app's bundle id (default com.mutiftrack.app)
+ *   APNS_TOPIC    the app's bundle id (default com.femataus.app)
  */
 import http2 from 'node:http2'
 import { createPrivateKey, sign } from 'node:crypto'
@@ -61,7 +61,7 @@ export async function sendApns(devices, note) {
           ':method': 'POST',
           ':path': `/3/device/${d.token}`,
           authorization: `bearer ${token()}`,
-          'apns-topic': process.env.APNS_TOPIC || 'com.mutiftrack.app',
+          'apns-topic': process.env.APNS_TOPIC || 'com.femataus.app',
           'apns-push-type': 'alert',
           'apns-priority': note.passive ? '5' : '10',
           'apns-collapse-id': String(note.id).slice(0, 64),

@@ -8,7 +8,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
  * the same Firebase project and the same API (see src/lib/native.ts).
  */
 const config: CapacitorConfig = {
-  appId: 'com.mutiftrack.app',
+  appId: 'com.femataus.app',
   appName: 'Femata',
   webDir: 'dist',
   ios: {
