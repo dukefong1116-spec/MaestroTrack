@@ -53,6 +53,9 @@ export class Metronome {
    * tap do nothing on any browser that starts its context suspended.
    * Clicks scheduled during the resume sound as soon as it completes.
    */
+  /** The context the clicks are being scheduled on. */
+  private on: AudioContext | null = null
+
   private get ctx(): AudioContext | null {
     return peek()
   }
@@ -70,6 +73,7 @@ export class Metronome {
     if (!ctx) return
 
     this.running = true
+    this.on = ctx
     this.beat = 0
     // Small offset so the very first click isn't scheduled in the past.
     this.nextNoteTime = ctx.currentTime + 0.06
@@ -105,9 +109,14 @@ export class Metronome {
 
   /** Scheduler loop: queue everything landing inside the lookahead window. */
   private tick = (): void => {
-    if (!this.running || !this.ctx) return
+    if (!this.running) return
+    // The context can be replaced (the iPhone app closes it in the
+    // background); wait for the next one and carry on from its clock.
+    const ctx = this.ctx
+    if (!ctx) { this.timer = setTimeout(this.tick, 250); return }
+    if (ctx !== this.on) { this.on = ctx; this.nextNoteTime = ctx.currentTime + 0.06 }
 
-    while (this.nextNoteTime < this.ctx.currentTime + SCHEDULE_AHEAD_S) {
+    while (this.nextNoteTime < ctx.currentTime + SCHEDULE_AHEAD_S) {
       // Every click identical — no accented downbeat. The bar position is
       // still reported so the dots can light up in sequence.
       this.click(this.nextNoteTime)

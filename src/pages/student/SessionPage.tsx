@@ -648,6 +648,18 @@ export default function SessionPage() {
     })
   }, [])
 
+  // The iPhone app closes the audio context in the background (engine.ts):
+  // a tuner left open comes back on a fresh one when the app does.
+  useEffect(() => {
+    const back = () => {
+      if (document.hidden) return
+      const n = tunerNodesRef.current
+      if (n && n.src.context.state === 'closed') { stopTuner(); void startTuner() }
+    }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [stopTuner, startTuner])
+
   // Release the mic, the tuner's audio context, and any object URLs on unmount.
   useEffect(() => {
     return () => {

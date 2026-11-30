@@ -666,15 +666,47 @@ public class FemataRecorderPlugin: CAPPlugin, CAPBridgedPlugin {
     ]
     private var recorder: AVAudioRecorder?
 
+    /// While a take is running: after a call, Siri or the web view changing
+    /// the audio session (it may, when the app comes back to the front), the
+    /// session is set up again and the recorder carries on from where it was.
+    public override func load() {
+        let nc = NotificationCenter.default
+        nc.addObserver(self, selector: #selector(interrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
+        nc.addObserver(self, selector: #selector(backInFront), name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    private func configure() throws {
+        let session = AVAudioSession.sharedInstance()
+        // Plays too (the metronome), out of the speaker, alongside other audio.
+        try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers])
+        try session.setActive(true)
+    }
+
+    private func keepRecording() {
+        guard let r = recorder else { return }
+        let session = AVAudioSession.sharedInstance()
+        if session.category != .playAndRecord || !r.isRecording {
+            try? configure()
+            if !r.isRecording { r.record() }
+        }
+    }
+
+    @objc private func interrupted(_ n: Notification) {
+        guard let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
+        DispatchQueue.main.async { self.keepRecording() }
+    }
+
+    @objc private func backInFront() {
+        DispatchQueue.main.async { self.keepRecording() }
+    }
+
     @objc func start(_ call: CAPPluginCall) {
         AVAudioApplication.requestRecordPermission { granted in
             DispatchQueue.main.async {
                 guard granted else { call.resolve(["ok": false, "denied": true]); return }
                 do {
-                    let session = AVAudioSession.sharedInstance()
-                    // Plays too (the metronome), out of the speaker, alongside other audio.
-                    try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers])
-                    try session.setActive(true)
+                    try self.configure()
                     let url = FileManager.default.temporaryDirectory.appendingPathComponent("take-\(Int(Date().timeIntervalSince1970 * 1000)).m4a")
                     let settings: [String: Any] = [
                         AVFormatIDKey: Int(kAudioFormatMPEG4AAC),

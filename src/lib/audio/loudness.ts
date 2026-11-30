@@ -50,6 +50,8 @@ const measuredDb = new Map<string, number>()
 
 interface Route {
   gain: GainNode
+  /** The context it runs through; a closed one (the iPhone app closes it in the background) means routing again. */
+  ctx: AudioContext
 }
 const routes = new WeakMap<HTMLMediaElement, Route>()
 
@@ -179,6 +181,8 @@ export function boost(el: HTMLMediaElement, opts: { onlyIfRunning?: boolean } = 
   if (!canBoost(src)) return
 
   let route = routes.get(el)
+  const again = !!route && route.ctx.state === 'closed'
+  if (again) route = undefined
   if (!route) {
     const local = isLocal(src)
     // Cross-origin and already loaded without CORS: routing would taint it
@@ -204,9 +208,9 @@ export function boost(el: HTMLMediaElement, opts: { onlyIfRunning?: boolean } = 
       limiter.attack.value = 0.002
       limiter.release.value = 0.15
       source.connect(gain).connect(limiter).connect(ctx.destination)
-      route = { gain }
+      route = { gain, ctx }
       routes.set(el, route)
-      holdPlaybackSession(el)
+      if (!again) holdPlaybackSession(el)
     } catch (e) {
       console.warn('[loudness] could not route; playing unboosted', e)
       return
@@ -237,7 +241,8 @@ function holdPlaybackSession(el: HTMLMediaElement): void {
   if (!s) return
   let previous: AudioSessionType | null = null
   const take = () => {
-    if (s.type !== 'playback') { previous = s.type; s.type = 'playback' }
+    // Never while recording: 'playback' turns the microphone off.
+    if (s.type !== 'playback' && s.type !== 'play-and-record') { previous = s.type; s.type = 'playback' }
   }
   const give = () => {
     if (previous !== null) { s.type = previous; previous = null }

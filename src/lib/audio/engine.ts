@@ -18,6 +18,8 @@
  * the first one, and never allowed to throw into a caller.
  */
 
+import { isNativeApp } from '@/lib/native'
+
 type Listener = () => void
 
 let ctx: AudioContext | null = null
@@ -74,21 +76,28 @@ export function unlock(): AudioContext | null {
   if (ctx.state !== 'running') {
     ctx.resume().then(notify).catch(() => {})
   }
-  watch(ctx)
   notify()
   return ctx
 }
 
-/** Back on by itself once an interruption ends, without waiting for a tap
- *  (a metronome ticking while you play has no taps to wait for). */
-const watched = new WeakSet<AudioContext>()
-function watch(c: AudioContext) {
-  if (watched.has(c)) return
-  watched.add(c)
-  c.addEventListener?.('statechange', () => {
-    notify()
-    if ((c.state as string) === 'interrupted') setTimeout(() => { if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}) }, 300)
-  })
+/**
+ * The iPhone app, going to the background (locked, or another app).
+ *
+ * The web view pauses its own audio there, and because the app keeps
+ * running (it may be recording), iOS then lists that paused audio in Now
+ * Playing as "localhost". Nothing resumed it on the way back, so the
+ * metronome and tuner were dead, and pressing play in Now Playing woke a
+ * context built for an audio setup that had changed underneath it (the
+ * recorder's), which came out as glitching noise. So the context is
+ * closed instead, and media paused: nothing is left for Now Playing, and
+ * the next tap builds a fresh context for whatever the setup is then.
+ */
+function putAway(): void {
+  try { document.querySelectorAll('audio, video').forEach((m) => (m as HTMLMediaElement).pause()) } catch { /* none */ }
+  const c = ctx
+  ctx = null
+  c?.close().catch(() => {})
+  notify()
 }
 
 /**
@@ -146,7 +155,8 @@ export function installAudioUnlock(): void {
   document.addEventListener('touchstart', onGesture, true)
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && ctx && ctx.state !== 'running' && ctx.state !== 'closed') {
+    if (document.hidden) { if (isNativeApp) putAway(); return }
+    if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') {
       ctx.resume().then(notify).catch(() => {})
     }
   })
