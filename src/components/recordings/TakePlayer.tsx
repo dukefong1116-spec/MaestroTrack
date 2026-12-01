@@ -3,6 +3,8 @@ import { boost, wakeAudio } from '@/lib/audio/loudness'
 import { motion } from 'framer-motion'
 import { Pause, Pencil, Play, Trash2 } from 'lucide-react'
 import ConfirmSheet from '@/components/ui/ConfirmSheet'
+import { isNativeApp } from '@/lib/native'
+import { NativeAudio } from '@/lib/audio/nativePlayer'
 
 /**
  * A practice take.
@@ -49,9 +51,14 @@ export default function TakePlayer({
   onRename?: (title: string) => void
   onDelete?: () => void
 }) {
-  const ref = useRef<HTMLAudioElement | null>(null)
+  // In the iPhone app the take plays natively (lib/audio/nativePlayer),
+  // through an object shaped like the <audio> element used on the web.
+  const [native] = useState(() => (isNativeApp ? new NativeAudio() : null))
+  const ref = useRef<HTMLAudioElement | null>(native as unknown as HTMLAudioElement | null)
   const [resolved, setResolved] = useState<string | null>(null)
   const audioSrc = src ?? resolved ?? undefined
+  useEffect(() => { if (native) native.src = audioSrc ?? '' }, [native, audioSrc])
+  useEffect(() => () => native?.release(), [native])
   const [playing, setPlaying] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const [loaded, setLoaded] = useState<number | null>(null)
@@ -110,6 +117,8 @@ export default function TakePlayer({
     void (async () => {
       let url: string
       try { url = await loadRef.current!() } catch { if (live) setError(true); return }
+      // The app downloads it natively, louder (lib/audio/nativePlayer).
+      if (isNativeApp) { if (live) setResolved(url); return }
       try {
         const res = await fetch(url)
         if (!res.ok) throw new Error(`download ${res.status}`)
@@ -184,12 +193,13 @@ export default function TakePlayer({
     if (CURRENT.el && CURRENT.el !== el) CURRENT.el.pause()
     CURRENT.el = el
     // Before anything is awaited: Safari only resumes audio inside the tap.
-    wakeAudio()
+    if (!native) wakeAudio()
     setBusy(true)
     try {
       // Louder, the way Voice Memos is (lib/audio/loudness) — but only a file
       // on the device: a stream through Web Audio is what iPhones refuse.
-      if (audioSrc.startsWith('blob:')) boost(el)
+      // (The app's native player makes it louder itself.)
+      if (!native && audioSrc.startsWith('blob:')) boost(el)
       await el.play()
       setPlaying(true)
     } catch {
@@ -213,7 +223,7 @@ export default function TakePlayer({
   return (
     <>
     <div className="px-3.5 py-3" style={{ background: 'var(--clay-bg)', borderRadius: 'var(--clay-r-sm)' }}>
-      <audio ref={ref} src={audioSrc} preload="none" />
+      {!native && <audio ref={ref} src={audioSrc} preload="none" />}
 
       <div className="flex items-center gap-3">
         <motion.button

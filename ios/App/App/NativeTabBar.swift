@@ -4,6 +4,7 @@ import CoreHaptics
 import Photos
 import MessageUI
 import AVFoundation
+import Accelerate
 import AuthenticationServices
 import CryptoKit
 
@@ -21,6 +22,9 @@ class MutifViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(FemataSignInPlugin())
         bridge?.registerPluginInstance(FemataRecorderPlugin())
         bridge?.registerPluginInstance(FemataMetronomePlugin())
+        bridge?.registerPluginInstance(FemataTunerPlugin())
+        bridge?.registerPluginInstance(FemataPlayerPlugin())
+        bridge?.registerPluginInstance(FemataSoundPlugin())
         // Femata blue behind the page until it paints, so the launch screen
         // runs straight into the web one with no white flash. The page
         // paints its own background over it from then on.
@@ -889,5 +893,361 @@ public class FemataMetronomePlugin: CAPPlugin, CAPBridgedPlugin {
             out[i] = square * env
         }
         return buf
+    }
+}
+
+
+/// The tuner, natively: the microphone through the app's own audio session
+/// (src/lib/audio/nativeTuner.ts). Detection is the same normalised
+/// autocorrelation as src/lib/audio/pitch.ts, over the same 4096-sample
+/// window; only the frequency (or 0 for none) goes to the page.
+public class FemataTunerPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "FemataTunerPlugin"
+    public let jsName = "FemataTuner"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
+    ]
+    private var engine: AVAudioEngine?
+    private var window = [Float](repeating: 0, count: 4096)
+    private let work = DispatchQueue(label: "femata.tuner")
+
+    @objc func start(_ call: CAPPluginCall) {
+        AVAudioApplication.requestRecordPermission { granted in
+            DispatchQueue.main.async {
+                guard granted else { call.resolve(["ok": false, "denied": true]); return }
+                do {
+                    self.halt()
+                    try FemataAudio.configure()
+                    let e = AVAudioEngine()
+                    let input = e.inputNode
+                    let format = input.outputFormat(forBus: 0)
+                    guard format.sampleRate > 0, format.channelCount > 0 else { call.resolve(["ok": false]); return }
+                    let rate = format.sampleRate
+                    input.installTap(onBus: 0, bufferSize: 2048, format: format) { [weak self] buf, _ in
+                        guard let self = self, let ch = buf.floatChannelData?[0] else { return }
+                        let n = Int(buf.frameLength)
+                        let fresh = Array(UnsafeBufferPointer(start: ch, count: n))
+                        self.work.async {
+                            let keep = max(0, self.window.count - fresh.count)
+                            self.window = Array(self.window.suffix(keep)) + fresh.suffix(self.window.count)
+                            let f = Pitch.detect(self.window, rate) ?? 0
+                            DispatchQueue.main.async { self.notifyListeners("pitch", data: ["f": f]) }
+                        }
+                    }
+                    try e.start()
+                    self.engine = e
+                    call.resolve(["ok": true])
+                } catch {
+                    self.halt()
+                    call.resolve(["ok": false])
+                }
+            }
+        }
+    }
+
+    @objc func stop(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { self.halt(); call.resolve() }
+    }
+
+    private func halt() {
+        guard let e = engine else { return }
+        e.inputNode.removeTap(onBus: 0)
+        e.stop()
+        engine = nil
+        work.async { self.window = [Float](repeating: 0, count: 4096) }
+    }
+}
+
+/// src/lib/audio/pitch.ts detectPitch, line for line (vDSP for the sums).
+enum Pitch {
+    static func detect(_ buf: [Float], _ rate: Double) -> Double? {
+        let size = buf.count
+        var sq: Float = 0
+        vDSP_svesq(buf, 1, &sq, vDSP_Length(size))
+        if sqrt(sq / Float(size)) < 0.006 { return nil }
+        var peak: Float = 0
+        vDSP_maxmgv(buf, 1, &peak, vDSP_Length(size))
+        let threshold = 0.2 * peak
+        var start = 0, end = size - 1
+        while start < size / 2 && abs(buf[start]) < threshold { start += 1 }
+        while end > size / 2 && abs(buf[end]) < threshold { end -= 1 }
+        let trimmed = Array(buf[start..<end])
+        let n = trimmed.count
+        if n < 512 { return nil }
+        let maxLag = min(n, Int(ceil(rate / 40)) + 2)
+        var c = [Float](repeating: 0, count: maxLag)
+        trimmed.withUnsafeBufferPointer { p in
+            for lag in 0..<maxLag {
+                var s: Float = 0
+                vDSP_dotpr(p.baseAddress!, 1, p.baseAddress! + lag, 1, &s, vDSP_Length(n - lag))
+                c[lag] = s
+            }
+        }
+        var d = 0
+        while d < maxLag - 1 && c[d] > c[d + 1] { d += 1 }
+        var maxVal: Float = -1, maxPos = -1
+        for i in d..<maxLag where c[i] > maxVal { maxVal = c[i]; maxPos = i }
+        if maxPos <= 0 { return nil }
+        var t0 = Double(maxPos)
+        if maxPos + 1 < maxLag {
+            let y1 = Double(c[maxPos - 1]), y2 = Double(c[maxPos]), y3 = Double(c[maxPos + 1])
+            let a = (y1 + y3 - 2 * y2) / 2, b = (y3 - y1) / 2
+            if a != 0 { t0 -= b / (2 * a) }
+        }
+        let f = rate / t0
+        if f < 55 || f > 2100 { return nil }
+        if c[0] <= 0 || maxVal / c[0] < 0.35 { return nil }
+        return f
+    }
+}
+
+/// Plays takes, natively (src/lib/audio/nativePlayer.ts), louder the way
+/// src/lib/audio/loudness.ts makes them on the web: the whole take is
+/// measured once (BS.1770 gating, no K-weighting), one gain brings it to
+/// -16 LUFS (0 to +24 dB), and a soft limiter keeps peaks from clipping.
+/// The louder copy is written once to a temporary file and played from there.
+public class FemataPlayerPlugin: CAPPlugin, CAPBridgedPlugin, AVAudioPlayerDelegate {
+    public let identifier = "FemataPlayerPlugin"
+    public let jsName = "FemataPlayer"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "load", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "play", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pause", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "seek", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "unload", returnType: CAPPluginReturnPromise),
+    ]
+    private var players: [String: AVAudioPlayer] = [:]
+    private var files: [String: [URL]] = [:]
+    private var timer: Timer?
+    private let work = DispatchQueue(label: "femata.player", qos: .userInitiated)
+
+    @objc func load(_ call: CAPPluginCall) {
+        guard let id = call.getString("id") else { call.reject("id"); return }
+        let ext = call.getString("ext") ?? "m4a"
+        let tmp = FileManager.default.temporaryDirectory
+        let made = { (data: Data) in
+            let url = tmp.appendingPathComponent("play-\(id)-\(UUID().uuidString).\(ext)")
+            do { try data.write(to: url) } catch { call.reject("write", "download"); return }
+            self.prepare(id, url, call)
+        }
+        if let b64 = call.getString("data") {
+            guard let data = Data(base64Encoded: b64) else { call.reject("data", "download"); return }
+            work.async { made(data) }
+        } else if let s = call.getString("url"), let url = URL(string: s) {
+            if url.isFileURL { work.async { self.prepare(id, url, call, owned: false) }; return }
+            URLSession.shared.dataTask(with: url) { data, res, _ in
+                guard let data = data, (res as? HTTPURLResponse)?.statusCode ?? 200 < 400 else { call.reject("download", "download"); return }
+                self.work.async { made(data) }
+            }.resume()
+        } else {
+            call.reject("source", "download")
+        }
+    }
+
+    private func prepare(_ id: String, _ url: URL, _ call: CAPPluginCall, owned: Bool = true) {
+        var made: [URL] = owned ? [url] : []
+        let playable: URL
+        do {
+            let file = try AVAudioFile(forReading: url)
+            let db = Self.boost(file)
+            if db >= 0.5, let louder = try? Self.louder(file, db: db) { playable = louder; made.append(louder) }
+            else { playable = url }
+        } catch {
+            made.forEach { try? FileManager.default.removeItem(at: $0) }
+            call.reject("undecodable", "undecodable")
+            return
+        }
+        DispatchQueue.main.async {
+            guard let p = try? AVAudioPlayer(contentsOf: playable) else {
+                made.forEach { try? FileManager.default.removeItem(at: $0) }
+                call.reject("undecodable", "undecodable"); return
+            }
+            p.delegate = self
+            p.prepareToPlay()
+            self.drop(id)
+            self.players[id] = p
+            self.files[id] = made
+            call.resolve(["duration": p.duration])
+        }
+    }
+
+    @objc func play(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let id = call.getString("id"), let p = self.players[id] else { call.reject("not loaded"); return }
+            try? FemataAudio.configure()
+            // One take at a time.
+            for (other, q) in self.players where other != id && q.isPlaying {
+                q.pause()
+                self.notifyListeners("state", data: ["id": other, "time": q.currentTime, "playing": false])
+            }
+            p.play()
+            self.tick()
+            call.resolve()
+        }
+    }
+
+    @objc func pause(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if let id = call.getString("id"), let p = self.players[id] {
+                p.pause()
+                self.notifyListeners("state", data: ["id": id, "time": p.currentTime, "playing": false])
+            }
+            call.resolve()
+        }
+    }
+
+    @objc func seek(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if let id = call.getString("id"), let p = self.players[id] {
+                p.currentTime = max(0, min(p.duration, call.getDouble("time") ?? 0))
+                self.notifyListeners("state", data: ["id": id, "time": p.currentTime, "playing": p.isPlaying])
+            }
+            call.resolve()
+        }
+    }
+
+    @objc func unload(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if let id = call.getString("id") { self.drop(id) }
+            call.resolve()
+        }
+    }
+
+    private func drop(_ id: String) {
+        players[id]?.stop()
+        players[id] = nil
+        files[id]?.forEach { try? FileManager.default.removeItem(at: $0) }
+        files[id] = nil
+    }
+
+    /// Where the playing take is, four times a second.
+    private func tick() {
+        guard timer == nil else { return }
+        let t = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+            guard let self = self else { return }
+            var any = false
+            for (id, p) in self.players where p.isPlaying {
+                any = true
+                self.notifyListeners("state", data: ["id": id, "time": p.currentTime, "playing": true])
+            }
+            if !any { self.timer?.invalidate(); self.timer = nil }
+        }
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+
+    public func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        guard let id = players.first(where: { $0.value === player })?.key else { return }
+        player.currentTime = 0
+        notifyListeners("state", data: ["id": id, "time": 0, "playing": false, "ended": true])
+    }
+
+    /// How many dB to add (loudness.ts boostFor): to -16 LUFS, within 0...24.
+    static func boost(_ file: AVAudioFile) -> Double {
+        let rate = file.processingFormat.sampleRate
+        let sub = max(1, Int((rate * 0.1).rounded()))
+        let chunk = AVAudioFrameCount(sub * 50)
+        guard let buf = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: chunk) else { return 0 }
+        var energy: [Double] = []
+        file.framePosition = 0
+        while file.framePosition < file.length {
+            do { try file.read(into: buf, frameCount: chunk) } catch { break }
+            let frames = Int(buf.frameLength)
+            if frames == 0 { break }
+            let blocks = frames / sub
+            for b in 0..<blocks {
+                var e = 0.0
+                for c in 0..<Int(file.processingFormat.channelCount) {
+                    guard let data = buf.floatChannelData?[c] else { continue }
+                    var s: Float = 0
+                    vDSP_svesq(data + b * sub, 1, &s, vDSP_Length(sub))
+                    e += Double(s) / Double(sub)
+                }
+                energy.append(e)
+            }
+        }
+        file.framePosition = 0
+        if energy.isEmpty { return 0 }
+        var blocks: [Double] = []
+        if energy.count < 4 { blocks = [energy.reduce(0, +) / Double(energy.count)] }
+        else { for b in 0...(energy.count - 4) { blocks.append((energy[b] + energy[b + 1] + energy[b + 2] + energy[b + 3]) / 4) } }
+        let lufs = { (ms: Double) in -0.691 + 10 * log10(ms) }
+        let audible = blocks.filter { $0 > 0 && lufs($0) > -70 }
+        if audible.isEmpty { return 0 }
+        let floor = lufs(audible.reduce(0, +) / Double(audible.count)) - 10
+        let gated = audible.filter { lufs($0) > floor }
+        let loud = lufs(gated.reduce(0, +) / Double(gated.count))
+        return min(24, max(0, -16 - loud))
+    }
+
+    /// The take, db louder, peaks softly limited, as 16-bit PCM in a .caf.
+    static func louder(_ file: AVAudioFile, db: Double) throws -> URL {
+        let format = file.processingFormat
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("louder-\(UUID().uuidString).caf")
+        let settings: [String: Any] = [
+            AVFormatIDKey: Int(kAudioFormatLinearPCM),
+            AVSampleRateKey: format.sampleRate,
+            AVNumberOfChannelsKey: format.channelCount,
+            AVLinearPCMBitDepthKey: 16,
+            AVLinearPCMIsFloatKey: false,
+            AVLinearPCMIsBigEndianKey: false,
+        ]
+        let out = try AVAudioFile(forWriting: url, settings: settings, commonFormat: .pcmFormatFloat32, interleaved: false)
+        let gain = Float(pow(10, db / 20))
+        let knee: Float = 0.89
+        let chunk: AVAudioFrameCount = 48_000
+        guard let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: chunk) else { throw NSError(domain: "femata", code: 1) }
+        file.framePosition = 0
+        while file.framePosition < file.length {
+            try file.read(into: buf, frameCount: chunk)
+            let frames = Int(buf.frameLength)
+            if frames == 0 { break }
+            for c in 0..<Int(format.channelCount) {
+                guard let d = buf.floatChannelData?[c] else { continue }
+                for i in 0..<frames {
+                    var y = d[i] * gain
+                    let m = abs(y)
+                    if m > knee { y = (y < 0 ? -1 : 1) * (knee + (1 - knee) * tanh((m - knee) / (1 - knee))) }
+                    d[i] = y
+                }
+            }
+            try out.write(from: buf)
+        }
+        file.framePosition = 0
+        return url
+    }
+}
+
+/// The app's sound effects (chimes, the streak and league sounds), played
+/// natively. They are still composed by the page's own code, but rendered
+/// offline (no audio session) into a short WAV that is played here, on the
+/// app's one session (src/lib/audio/engine.ts, nativeSound).
+public class FemataSoundPlugin: CAPPlugin, CAPBridgedPlugin, AVAudioPlayerDelegate {
+    public let identifier = "FemataSoundPlugin"
+    public let jsName = "FemataSound"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "play", returnType: CAPPluginReturnPromise),
+    ]
+    private var playing: [AVAudioPlayer] = []
+
+    @objc func play(_ call: CAPPluginCall) {
+        guard let b64 = call.getString("wav"), let data = Data(base64Encoded: b64) else { call.reject("wav"); return }
+        DispatchQueue.main.async {
+            do {
+                try FemataAudio.configure()
+                let p = try AVAudioPlayer(data: data)
+                p.delegate = self
+                p.play()
+                self.playing.append(p)
+                call.resolve()
+            } catch {
+                call.reject("play")
+            }
+        }
+    }
+
+    public func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        playing.removeAll { $0 === player }
     }
 }

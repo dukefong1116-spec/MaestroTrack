@@ -3,6 +3,8 @@ import { liveDone, setLivePiece } from '@/lib/nativeWidgets'
 import { isNativeApp } from '@/lib/native'
 import { sessionTalk } from '@/lib/femata/talk'
 import { startNativeRecording, stopNativeRecording } from '@/lib/audio/nativeRecorder'
+import { startNativeTuner, stopNativeTuner } from '@/lib/audio/nativeTuner'
+import TakePlayer from '@/components/recordings/TakePlayer'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Minus, Check, Pencil, Trash2 } from 'lucide-react'
@@ -428,6 +430,7 @@ export default function SessionPage() {
   const tunerNodesRef = useRef<{ src: MediaStreamAudioSourceNode; analyser: AnalyserNode } | null>(null)
 
   const stopTuner = useCallback(() => {
+    if (isNativeApp) void stopNativeTuner()
     if (tunerRafRef.current !== null) cancelAnimationFrame(tunerRafRef.current)
     tunerRafRef.current = null
     setReading(null)
@@ -454,6 +457,16 @@ export default function SessionPage() {
       }
       // Guard against a stray double-open leaving two analysers attached.
       stopTuner()
+
+      // The app listens natively, on its own audio session (lib/audio/nativeTuner).
+      if (isNativeApp) {
+        try {
+          await startNativeTuner((f) => setReading(f ? toNote(f) : null))
+        } catch (e) {
+          setMicError(e instanceof Error && e.message.includes('Settings') ? e.message : 'Microphone access is needed for the tuner.')
+        }
+        return
+      }
 
       const stream = await openMic(streamRef.current)
       streamRef.current = stream
@@ -662,17 +675,26 @@ export default function SessionPage() {
   // a tuner left open comes back on a fresh one when the app does.
   useEffect(() => {
     const back = () => {
+      // The app's tuner is native and would keep the microphone on in the
+      // background: it rests while the app is away and resumes on return.
+      if (isNativeApp) {
+        if (tool !== 'tuner') return
+        if (document.hidden) stopTuner()
+        else void startTuner()
+        return
+      }
       if (document.hidden) return
       const n = tunerNodesRef.current
       if (n && n.src.context.state === 'closed') { stopTuner(); void startTuner() }
     }
     document.addEventListener('visibilitychange', back)
     return () => document.removeEventListener('visibilitychange', back)
-  }, [stopTuner, startTuner])
+  }, [stopTuner, startTuner, tool])
 
   // Release the mic, the tuner's audio context, and any object URLs on unmount.
   useEffect(() => {
     return () => {
+      if (isNativeApp) void stopNativeTuner()
       if (tunerRafRef.current !== null) cancelAnimationFrame(tunerRafRef.current)
       // The shared context is deliberately not closed here.
       streamRef.current?.getTracks().forEach((t) => t.stop())
@@ -1291,6 +1313,17 @@ export default function SessionPage() {
                             session is over means doing it from memory. */}
                         {clips.map((c, i) => (
                           <div key={c.id}>
+                            {/* In the app a take plays natively, louder, in the
+                                app's own player (name and delete included). */}
+                            {isNativeApp ? (
+                              <TakePlayer
+                                src={c.url}
+                                label={c.title?.trim() || clipName(i)}
+                                storedDuration={c.seconds}
+                                onRename={(t) => nameClip(c.id, t)}
+                                onDelete={() => removeClip(c)}
+                              />
+                            ) : (<>
                             <div className="mb-1 flex items-center gap-2">
                               {renamingClip === c.id ? (
                                 <input
@@ -1341,6 +1374,7 @@ export default function SessionPage() {
                               style={{ height: 34 }}
                               onPlay={(e) => boost(e.currentTarget, { onlyIfRunning: true })}
                             />
+                            </>)}
                             {/* Shown only when there is something to report, so
                                 it disappears the moment this is fixed rather
                                 than becoming another number nobody reads. */}

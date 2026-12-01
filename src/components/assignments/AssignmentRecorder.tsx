@@ -8,6 +8,8 @@ import { unlock } from '@/lib/audio/engine'
 import { uploadRecording } from '@/lib/firebase/recordings'
 import { putClip, deleteClip } from '@/lib/storage/pendingClips'
 import { useAuth } from '@/hooks/useAuth'
+import { isNativeApp } from '@/lib/native'
+import { startNativeRecording, stopNativeRecording } from '@/lib/audio/nativeRecorder'
 
 /**
  * Record a take for an assignment, here and now.
@@ -58,13 +60,43 @@ export default function AssignmentRecorder({
 
   // Release the microphone and the preview URL on the way out.
   useEffect(() => () => {
+    if (nativeTakeRef.current) void stopNativeRecording().catch(() => {})
     streamRef.current?.getTracks().forEach((t) => t.stop())
     if (preview) URL.revokeObjectURL(preview.url)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  /** A finished take: previewed, and kept on the device before anything else. */
+  const keep = useCallback((blob: Blob, secs: number, ext: string) => {
+    setSeconds(0)
+    setPreview({ url: URL.createObjectURL(blob), blob, secs, ext })
+    // On disk before it goes anywhere, so a closed tab or a failed
+    // upload does not destroy the take.
+    const id = `assign-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    clipIdRef.current = id
+    if (uid) {
+      void putClip({
+        id, blob, seconds: secs, ext, sessionId: null,
+        date, pieceName, userId: uid, createdAt: Date.now(),
+      })
+    }
+  }, [uid, date, pieceName])
+  const nativeTakeRef = useRef(false)
+
   const start = useCallback(async () => {
     setError('')
+    // In the iPhone app: the native recorder, as in a practice session
+    // (lib/audio/nativeRecorder) — no web microphone or Web Audio there.
+    if (isNativeApp) {
+      try {
+        await startNativeRecording()
+        nativeTakeRef.current = true
+        setRecording(true)
+      } catch (e) {
+        setError(e instanceof Error && e.message.includes('Settings') ? e.message : 'Microphone access is needed to record.')
+      }
+      return
+    }
     try {
       const stream = await openMic(streamRef.current)
       streamRef.current = stream
@@ -89,19 +121,7 @@ export default function AssignmentRecorder({
         const startedAt = startedAtRef.current
         const secs = startedAt ? Math.max(1, Math.round((Date.now() - startedAt) / 1000)) : 0
         startedAtRef.current = null
-        setSeconds(0)
-        setPreview({ url: URL.createObjectURL(blob), blob, secs, ext: fmt.ext })
-
-        // On disk before it goes anywhere, so a closed tab or a failed
-        // upload does not destroy the take.
-        const id = `assign-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-        clipIdRef.current = id
-        if (uid) {
-          void putClip({
-            id, blob, seconds: secs, ext: fmt.ext, sessionId: null,
-            date, pieceName, userId: uid, createdAt: Date.now(),
-          })
-        }
+        keep(blob, secs, fmt.ext)
       }
       recRef.current = rec
       startedAtRef.current = Date.now()
@@ -111,13 +131,20 @@ export default function AssignmentRecorder({
       setPreparing(false)
       setError('Microphone access is needed to record.')
     }
-  }, [uid, date, pieceName])
+  }, [keep])
 
   const stop = useCallback(() => {
     const rec = recRef.current
     setRecording(false)
+    if (nativeTakeRef.current) {
+      nativeTakeRef.current = false
+      void stopNativeRecording()
+        .then(({ blob, seconds: secs }) => keep(blob, secs, 'mp4'))
+        .catch(() => { setSeconds(0); setError('The recording could not be saved.') })
+      return
+    }
     if (rec && rec.state !== 'inactive') rec.stop()
-  }, [])
+  }, [keep])
 
   async function upload() {
     if (!preview || !uid) return

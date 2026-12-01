@@ -75,13 +75,17 @@ function sweep(audio: AudioContext, out: AudioNode, at: number, dur: number, fro
   src.stop(at + dur + 0.05)
 }
 
-let lastTick = 0
+let lastTick = -1
 /** One soft tick of XP counting up. Throttled, so a fast count is a patter, not a buzz. */
 export function playXpTick(instrument?: InstrumentType) {
   haptic('select')
+  // Wall-clock, not the audio clock: in the iPhone app each sound is
+  // rendered on its own (engine.ts), where the clock always starts at 0.
+  const now = performance.now() / 1000
+  if (lastTick >= 0 && now - lastTick < 0.06) return
   const audio = ctx()
-  if (!audio || audio.currentTime - lastTick < 0.06) return
-  lastTick = audio.currentTime
+  if (!audio) return
+  lastTick = now
   tone(audio, bus(audio, 0.5), semi(rootFor(instrument), 24), audio.currentTime, 0.05, 0.05, 'sine')
 }
 

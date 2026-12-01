@@ -18,6 +18,7 @@
  * the first one, and never allowed to throw into a caller.
  */
 
+import { registerPlugin } from '@capacitor/core'
 import { isNativeApp } from '@/lib/native'
 
 type Listener = () => void
@@ -54,7 +55,8 @@ export function onAudioChange(fn: Listener): () => void {
  */
 export function unlock(): AudioContext | null {
   const C = Ctor()
-  if (!C || recordingNatively) return null
+  // The iPhone app plays everything natively (see nativeSound below).
+  if (!C || recordingNatively || isNativeApp) return null
 
   if (!ctx || ctx.state === 'closed') {
     try {
@@ -109,14 +111,59 @@ function putAway(): void {
  */
 export function ready(): AudioContext | null {
   if (ctx && ctx.state === 'running') return ctx
-  // The iPhone app opens audio when a sound needs it, not on every tap (see
-  // installAudioUnlock); the app's web view allows that without a gesture,
-  // and a sound queued while it resumes plays a moment later.
-  if (isNativeApp) {
-    const c = unlock()
-    return c && c.state !== 'closed' ? c : null
-  }
+  if (isNativeApp) return nativeSound()
   return null
+}
+
+/**
+ * Sound effects in the iPhone app.
+ *
+ * A live AudioContext there is a second audio session, which iOS treats
+ * as another app: it interrupted recordings and left a card in Now
+ * Playing. So the app has none. The effects are still composed by the
+ * same code, on an OfflineAudioContext, which only renders and never
+ * touches the phone's audio; everything scheduled in one turn of the event
+ * loop is rendered together, trimmed, and played by FemataSoundPlugin on
+ * the app's own session.
+ */
+const NativeSound = registerPlugin<{ play(o: { wav: string }): Promise<void> }>('FemataSound')
+let pending: OfflineAudioContext | null = null
+const SOUND_RATE = 44_100
+const SOUND_SECONDS = 6
+
+function nativeSound(): AudioContext | null {
+  if (recordingNatively || typeof OfflineAudioContext === 'undefined') return null
+  if (!pending) {
+    const mine = new OfflineAudioContext(1, SOUND_RATE * SOUND_SECONDS, SOUND_RATE)
+    pending = mine
+    setTimeout(() => {
+      if (pending === mine) pending = null
+      void mine.startRendering().then((buf) => {
+        const wav = toWav(buf.getChannelData(0), SOUND_RATE)
+        if (wav) void NativeSound.play({ wav }).catch(() => {})
+      }).catch(() => {})
+    }, 0)
+  }
+  return pending as unknown as AudioContext
+}
+
+/** 16-bit mono WAV, base64, with the silence at the end cut off; null if all silent. */
+function toWav(data: Float32Array, rate: number): string | null {
+  let end = data.length
+  while (end > 0 && Math.abs(data[end - 1]) < 1e-4) end--
+  if (end === 0) return null
+  end = Math.min(data.length, end + Math.round(rate * 0.02))
+  const bytes = new Uint8Array(44 + end * 2)
+  const v = new DataView(bytes.buffer)
+  const str = (o: number, t: string) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)) }
+  str(0, 'RIFF'); v.setUint32(4, 36 + end * 2, true); str(8, 'WAVE'); str(12, 'fmt ')
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true)
+  str(36, 'data'); v.setUint32(40, end * 2, true)
+  for (let i = 0; i < end; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i])) * 0x7fff, true)
+  let bin = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(bin)
 }
 
 /**
@@ -166,13 +213,8 @@ export function installAudioUnlock(): void {
   if (installed || typeof document === 'undefined') return
   installed = true
 
-  // Not in the iPhone app: there a running context is a second audio
-  // session (see setRecordingNatively), so it is opened only when a sound
-  // asks for it (ready()), and a tap merely wakes one that already exists.
-  const onGesture = () => {
-    if (ctx?.state === 'running') return
-    if (!isNativeApp || ctx) unlock()
-  }
+  // (A no-op in the iPhone app, where unlock() never opens one.)
+  const onGesture = () => { if (ctx?.state !== 'running') unlock() }
 
   // Capture phase, so a handler calling stopPropagation cannot starve us.
   document.addEventListener('pointerdown', onGesture, true)
