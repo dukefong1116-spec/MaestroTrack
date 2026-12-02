@@ -101,6 +101,7 @@ const AppearancePage = lazy(() => import('@/pages/settings/AppearancePage'))
 const PrivacyPage = lazy(() => import('@/pages/settings/PrivacyPage'))
 const SharedLinksPage = lazy(() => import('@/pages/settings/SharedLinksPage'))
 const AboutPage = lazy(() => import('@/pages/settings/AboutPage'))
+const AdminPage = lazy(() => import('@/pages/admin/AdminPage'))
 
 const loadTeacherDashboardPage = lazyPage(() => import('@/pages/teacher/TeacherDashboard'))
 const loadTeacherDashboard = loadTeacherDashboardPage.load
@@ -322,6 +323,8 @@ function AppRoutes() {
         session tore the data down and built it again — re-downloading
         everything, and wiping the session's clock just after it started.
       */}
+      {/* The owner's overview (api/admin/stats.js decides who may see it). */}
+      <Route path="/admin" element={<ProtectedRoute><Suspense fallback={null}><AdminPage /></Suspense></ProtectedRoute>} />
       <Route element={
         <ProtectedRoute role="student">
           <DataProvider>

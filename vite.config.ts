@@ -36,6 +36,14 @@ function leagueApiUnderEmulator(): Plugin {
           next(e)
         }
       })
+      server.middlewares.use('/api/admin/stats', async (req, res, next) => {
+        try {
+          const mod = await server.ssrLoadModule('/api/admin/stats.js')
+          await mod.default(req, res)
+        } catch (e) {
+          next(e)
+        }
+      })
       server.middlewares.use('/api/feedback', async (req, res, next) => {
         try {
           const mod = await server.ssrLoadModule('/api/feedback.js')
