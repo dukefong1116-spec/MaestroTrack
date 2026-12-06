@@ -1,22 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Camera, Eye, EyeOff } from 'lucide-react'
 import Femata from '@/components/femata/Femata'
 import QRCode from '@/components/ui/QRCode'
-import ImageCropper from '@/components/profile/ImageCropper'
 import { Ask, BigButton, Choice, HoldToCommit, STAGE, Stage, TopBar } from '@/components/onboarding/stage'
 import { InstrumentStep, WelcomeBurst, WidgetStep } from '@/pages/onboarding/SetupPage'
 import { instrumentFields } from '@/lib/onboarding/catalog'
 import { signUp, socialSignUp, type SocialProvider } from '@/lib/firebase/auth'
-import SocialButtons from '@/components/auth/SocialButtons'
+import { CodeStep, EmailStep, PasswordStep, PhotoStep } from '@/components/onboarding/AccountSteps'
 import { saveStudioSettings } from '@/lib/firebase/studio'
-import { checkAvatarFile, uploadAvatar } from '@/lib/firebase/avatar'
 import { createInvite, type NewInvite } from '@/lib/firebase/invites'
 import { DEFAULT_LESSON_TYPES } from '@/lib/studio/settings'
 import { enableNotifications } from '@/lib/notify/push'
 import { isNativeApp } from '@/lib/native'
-import { haptic } from '@/lib/haptics'
 import { useAuth } from '@/hooks/useAuth'
 
 /**
@@ -32,11 +28,15 @@ import { useAuth } from '@/hooks/useAuth'
  * Answers are kept for the visit (sessionStorage), so a reload mid-way
  * does not start over.
  */
-type Step = 'name' | 'studio' | 'teach' | 'lesson' | 'account' | 'photo' | 'commit' | 'welcome' | 'invite' | 'notify' | 'widget'
-const ORDER: Step[] = ['name', 'studio', 'teach', 'lesson', 'account', 'photo', 'commit', 'welcome', 'invite', 'notify', ...(isNativeApp ? ['widget' as const] : [])]
+type Step = 'name' | 'studio' | 'teach' | 'lesson' | 'email' | 'code' | 'password' | 'photo' | 'commit' | 'welcome' | 'invite' | 'notify' | 'widget'
+const ORDER: Step[] = ['name', 'studio', 'teach', 'lesson', 'email', 'code', 'password', 'photo', 'commit', 'welcome', 'invite', 'notify', ...(isNativeApp ? ['widget' as const] : [])]
 
-interface Answers { name: string; studio: string; picked: string[]; other: string; minutes: number; price: string }
-const START: Answers = { name: '', studio: '', picked: [], other: '', minutes: 30, price: '' }
+interface Answers {
+  name: string; studio: string; picked: string[]; other: string; minutes: number; price: string
+  /** The account: its email, the Terms ticked, and the ticket its code earned. */
+  email: string; legal: boolean; ticket: string; devCode?: string
+}
+const START: Answers = { name: '', studio: '', picked: [], other: '', minutes: 30, price: '', email: '', legal: false, ticket: '' }
 const KEY = 'femata_studio_setup'
 const LENGTHS = [30, 45, 60]
 
@@ -78,7 +78,7 @@ export default function TeacherSetupPage() {
 
   // Someone already signed in has nothing to set up here — unless they
   // are partway through the screens after the account (photo onwards).
-  const accountMade = ORDER.indexOf(step) > ORDER.indexOf('account')
+  const accountMade = ORDER.indexOf(step) > ORDER.indexOf('password')
   useEffect(() => {
     if (user && !accountMade) navigate(profile?.role === 'student' ? '/student' : '/teacher', { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -102,6 +102,39 @@ export default function TeacherSetupPage() {
   function finish() {
     try { sessionStorage.removeItem(KEY) } catch { /* fine */ }
     navigate('/teacher', { replace: true })
+  }
+
+  /** The setup's answers, for whichever way the account is made. */
+  function newAccount(legalAccepted: boolean) {
+    const fields = instrumentFields(picks)
+    return {
+      studioName: studio,
+      instrument: fields.instrument,
+      legalAccepted,
+      extra: { instruments: fields.instruments, ...(fields.instrumentName ? { instrumentName: fields.instrumentName } : {}) },
+    }
+  }
+
+  async function opened(uid: string) {
+    localStorage.setItem(`maestro_role_${uid}`, 'teacher')
+    // The usual lesson and its price: the other lengths priced in
+    // proportion, so Billing has a price for whichever one a student has.
+    const price = Number(a.price)
+    await saveStudioSettings(uid, {
+      defaultLessonMinutes: a.minutes,
+      ...(price > 0 ? {
+        lessonTypes: DEFAULT_LESSON_TYPES.map((t) => ({ ...t, priceCents: Math.round((price * t.minutes) / a.minutes) * 100 })),
+      } : {}),
+    }).catch((err) => console.warn('[setup] could not save the lesson settings', err))
+  }
+
+  /** Google or Apple: no code or password. One that already has an account just goes home. */
+  async function social(p: SocialProvider, legal: boolean) {
+    if (!legal) throw new Error('Please agree to the Terms and acknowledge the Privacy Notice first.')
+    const { user, existing } = await socialSignUp(p, a.name, 'teacher', newAccount(legal))
+    if (existing) { navigate('/', { replace: true }); return }
+    await opened(user.uid)
+    go('photo')
   }
 
   const full = step === 'welcome'
@@ -182,9 +215,21 @@ export default function TeacherSetupPage() {
             </form>
           )}
 
-          {step === 'account' && <AccountStep a={a} studio={studio} picks={picks} onDone={() => go('photo')} />}
+          {step === 'email' && (
+            <EmailStep ask={`Last thing${a.name.trim() ? `, ${callName(a.name)}` : ''}: let's save your studio!`} email={a.email} legal={a.legal}
+              onSocial={social} onDone={(email, legal, devCode) => { set({ email, legal, devCode, ticket: '' }); next() }} />
+          )}
+          {step === 'code' && <CodeStep email={a.email} devCode={a.devCode} onDone={(ticket) => { set({ ticket, devCode: undefined }); next() }} />}
+          {step === 'password' && (
+            <PasswordStep email={a.email} ticket={a.ticket} button="CREATE STUDIO" onDone={next}
+              create={async (password) => {
+                const u = await signUp(a.email, password, a.name.trim(), 'teacher', newAccount(a.legal))
+                await opened(u.uid)
+                return u
+              }} />
+          )}
 
-          {step === 'photo' && <PhotoStep name={a.name} onDone={next} />}
+          {step === 'photo' && <PhotoStep ask="Add a photo so your students recognise you 📸" initial={studioWord(a.name)} onDone={next} />}
 
           {step === 'commit' && (
             <div className="flex flex-1 flex-col items-center justify-center text-center">
@@ -240,158 +285,6 @@ export default function TeacherSetupPage() {
         </motion.div>
       </AnimatePresence>
     </Stage>
-  )
-}
-
-/* ── The account ──────────────────────────────────────────── */
-function AccountStep({ a, studio, picks, onDone }: { a: Answers; studio: string; picks: string[]; onDone: () => void }) {
-  const navigate = useNavigate()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [again, setAgain] = useState('')
-  const [show, setShow] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [legalAccepted, setLegalAccepted] = useState(false)
-  const mismatch = again.length > 0 && again !== password
-  const ok = /\S+@\S+\.\S+/.test(email) && password.length >= 8 && again === password && legalAccepted
-
-  /** The setup's answers, for whichever way the account is made. */
-  function newAccount() {
-    const fields = instrumentFields(picks)
-    return {
-      studioName: studio,
-      instrument: fields.instrument,
-      legalAccepted,
-      extra: { instruments: fields.instruments, ...(fields.instrumentName ? { instrumentName: fields.instrumentName } : {}) },
-    }
-  }
-
-  async function opened(uid: string) {
-    localStorage.setItem(`maestro_role_${uid}`, 'teacher')
-    // The usual lesson and its price: the other lengths priced in
-    // proportion, so Billing has a price for whichever one a student has.
-    const price = Number(a.price)
-    await saveStudioSettings(uid, {
-      defaultLessonMinutes: a.minutes,
-      ...(price > 0 ? {
-        lessonTypes: DEFAULT_LESSON_TYPES.map((t) => ({ ...t, priceCents: Math.round((price * t.minutes) / a.minutes) * 100 })),
-      } : {}),
-    }).catch((err) => console.warn('[setup] could not save the lesson settings', err))
-  }
-
-  /** Google or Apple: one that already has an account just goes home. */
-  async function social(p: SocialProvider) {
-    const { user, existing } = await socialSignUp(p, a.name, 'teacher', newAccount())
-    if (existing) { navigate('/', { replace: true }); return }
-    await opened(user.uid)
-    onDone()
-  }
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!ok || busy) return
-    setBusy(true)
-    setError('')
-    try {
-      const user = await signUp(email.trim(), password, a.name.trim(), 'teacher', newAccount())
-      await opened(user.uid)
-      onDone()
-    } catch (err: unknown) {
-      const ex = err as { code?: string; message?: string }
-      setError(ex.code === 'auth/email-already-in-use' ? 'That email already has an account. Log in instead.'
-        : ex.code === 'auth/invalid-email' ? 'That email address doesn’t look right.'
-          : ex.code === 'auth/weak-password' ? 'Pick a stronger password: at least 8 characters.'
-            : ex.message ?? 'Something went wrong. Try again.')
-      setBusy(false)
-    }
-  }
-
-  return (
-    <form className="flex flex-1 flex-col" onSubmit={submit}>
-      <Ask mood="excited">Last thing{a.name.trim() ? `, ${callName(a.name)}` : ''}: let's save your studio!</Ask>
-      <h2 className="mb-3 text-[26px] font-black">Create your account</h2>
-      <div className="flex flex-col gap-2.5">
-        <input type="email" autoComplete="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-[16px] px-4 py-3.5 text-[16px] font-bold outline-none" style={input(!!email)} />
-        <div className="relative">
-          <input type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="Password (8+ characters)" value={password} onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-[16px] py-3.5 pl-4 pr-12 text-[16px] font-bold outline-none" style={input(!!password)} />
-          <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'}
-            className="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center" style={{ color: STAGE.muted }}>
-            {show ? <EyeOff size={20} /> : <Eye size={20} />}
-          </button>
-        </div>
-        <input type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="Re-enter password" value={again} onChange={(e) => setAgain(e.target.value)}
-          aria-invalid={mismatch || undefined}
-          className="w-full rounded-[16px] px-4 py-3.5 text-[16px] font-bold outline-none" style={{ ...input(!!again), ...(mismatch ? { borderColor: '#FF8FA3' } : {}) }} />
-      </div>
-      {mismatch && <p className="mt-2 text-[13px] font-bold" style={{ color: '#FF8FA3' }}>The passwords don't match yet.</p>}
-      <label className="mt-3 flex items-start gap-2 text-[12px] font-semibold leading-relaxed" style={{ color: STAGE.muted }}><input type="checkbox" checked={legalAccepted} onChange={(e) => setLegalAccepted(e.target.checked)} className="mt-0.5" /><span>I agree to the <a className="underline" href="https://femataus.com/terms" target="_blank" rel="noreferrer">Terms</a> and acknowledge the <a className="underline" href="https://femataus.com/privacy" target="_blank" rel="noreferrer">Privacy Notice</a>.</span></label>
-      {error && <p className="mt-3 text-[13.5px] font-bold" style={{ color: '#FF8FA3' }}>{error}</p>}
-      <SocialButtons dark run={social} />
-      <p className="mt-3 text-[13px] font-semibold" style={{ color: STAGE.muted }}>
-        Already have an account? <Link to="/login" className="font-extrabold" style={{ color: STAGE.sky }}>Log in</Link>
-      </p>
-      <div className="mt-auto pt-4"><BigButton type="submit" disabled={!ok || busy}>{busy ? 'CREATING…' : 'CREATE STUDIO'}</BigButton></div>
-    </form>
-  )
-}
-
-/* ── A photo, so students know whose studio it is ────────── */
-function PhotoStep({ name, onDone }: { name: string; onDone: () => void }) {
-  const pick = useRef<HTMLInputElement>(null)
-  const [cropping, setCropping] = useState<File | null>(null)
-  const [shown, setShown] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  useEffect(() => () => { if (shown) URL.revokeObjectURL(shown) }, [shown])
-
-  async function save(file: File) {
-    setBusy(true)
-    setError('')
-    setShown(URL.createObjectURL(file))
-    try {
-      await uploadAvatar(file)
-      haptic('success')
-    } catch {
-      setShown(null)
-      setError('That photo did not upload. Try another, or skip for now.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div className="flex flex-1 flex-col">
-      <Ask mood="happy">Add a photo so your students recognise you 📸</Ask>
-      <button type="button" onClick={() => pick.current?.click()} aria-label="Choose a photo"
-        className="mx-auto mt-6 grid h-[150px] w-[150px] place-items-center overflow-hidden rounded-full"
-        style={{ background: STAGE.ink2, border: `3px dashed ${shown ? STAGE.sky : STAGE.ink3}` }}>
-        {shown
-          ? <img src={shown} alt="" className="h-full w-full object-cover" />
-          : <span className="flex flex-col items-center gap-1.5 text-[13px] font-extrabold" style={{ color: STAGE.muted }}><Camera size={30} />{(studioWord(name) || 'Photo').charAt(0).toUpperCase()}</span>}
-      </button>
-      <input ref={pick} type="file" accept="image/*" className="hidden" onChange={(e) => {
-        const f = e.target.files?.[0]
-        e.target.value = ''
-        if (!f) return
-        const problem = checkAvatarFile(f)
-        if (problem) { setError(problem); return }
-        setCropping(f)
-      }} />
-      {error && <p className="mt-3 text-center text-[13.5px] font-bold" style={{ color: '#FF8FA3' }}>{error}</p>}
-      <div className="mt-auto flex flex-col gap-1 pt-4">
-        {shown
-          ? <BigButton disabled={busy} onClick={onDone}>{busy ? 'SAVING…' : 'CONTINUE'}</BigButton>
-          : <BigButton onClick={() => pick.current?.click()}>CHOOSE A PHOTO</BigButton>}
-        {!shown && <BigButton kind="ghost" onClick={onDone}>SKIP FOR NOW</BigButton>}
-      </div>
-      {cropping && (
-        <ImageCropper file={cropping} aspect={1} round outputWidth={800} title="Move and zoom your photo"
-          onCancel={() => setCropping(null)} onDone={(f) => { setCropping(null); void save(f) }} />
-      )}
-    </div>
   )
 }
 

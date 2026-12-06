@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { isNativeApp } from '@/lib/native'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Eye, EyeOff, Medal, Music2, Sprout, Trophy } from 'lucide-react'
+import { Medal, Music2, Sprout, Trophy } from 'lucide-react'
 import Femata from '@/components/femata/Femata'
 import InstrumentIcon from '@/components/icons/InstrumentIcon'
 import { Ask, BigButton, Choice, HoldToCommit, STAGE, Stage, TopBar } from '@/components/onboarding/stage'
 import { EXPERIENCE, INSTRUMENT_GROUPS, MINUTES, MINUTE_LINES, instrumentFields } from '@/lib/onboarding/catalog'
 import { signUp, socialSignUp, type SocialProvider } from '@/lib/firebase/auth'
-import SocialButtons from '@/components/auth/SocialButtons'
+import { CodeStep, EmailStep, PasswordStep, PhotoStep } from '@/components/onboarding/AccountSteps'
 import { updateUserProfile } from '@/lib/firebase/teacher'
 import { takePendingInvite } from '@/lib/utils/pendingInvite'
 import { useAuth } from '@/hooks/useAuth'
@@ -24,11 +24,15 @@ import { enableNotifications } from '@/lib/notify/push'
  * Answers are kept for the visit (sessionStorage), so a reload mid-way
  * does not start over.
  */
-type Step = 'instrument' | 'name' | 'experience' | 'days' | 'minutes' | 'account' | 'commit' | 'welcome' | 'notify' | 'widget'
-const ORDER: Step[] = ['instrument', 'name', 'experience', 'days', 'minutes', 'account', 'commit', 'welcome', 'notify', 'widget']
+type Step = 'instrument' | 'name' | 'experience' | 'days' | 'minutes' | 'email' | 'code' | 'password' | 'photo' | 'commit' | 'welcome' | 'notify' | 'widget'
+const ORDER: Step[] = ['instrument', 'name', 'experience', 'days', 'minutes', 'email', 'code', 'password', 'photo', 'commit', 'welcome', 'notify', 'widget']
 
-interface Answers { picked: string[]; other: string; name: string; level: ExperienceLevel | null; days: number | null; minutes: number }
-const START: Answers = { picked: [], other: '', name: '', level: null, days: null, minutes: 30 }
+interface Answers {
+  picked: string[]; other: string; name: string; level: ExperienceLevel | null; days: number | null; minutes: number
+  /** The account: its email, the Terms ticked, and the ticket its code earned. */
+  email: string; legal: boolean; ticket: string; devCode?: string
+}
+const START: Answers = { picked: [], other: '', name: '', level: null, days: null, minutes: 30, email: '', legal: false, ticket: '' }
 const KEY = 'femata_setup'
 
 function load(): { step: Step; a: Answers } {
@@ -55,8 +59,8 @@ export default function SetupPage() {
   }, [step, a])
 
   // Someone already signed in has nothing to set up here — unless they
-  // are partway through the screens after the account (commit onwards).
-  const accountMade = ORDER.indexOf(step) > ORDER.indexOf('account')
+  // are partway through the screens after the account (photo onwards).
+  const accountMade = ORDER.indexOf(step) > ORDER.indexOf('password')
   useEffect(() => {
     if (user && !accountMade) navigate('/student', { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -66,7 +70,7 @@ export default function SetupPage() {
   const next = () => go(ORDER[ORDER.indexOf(step) + 1])
   const back = step === 'instrument' ? () => navigate('/start') : accountMade ? undefined
     // With 0 days, "how long a day" was skipped, so back goes past it too.
-    : step === 'account' && a.days === 0 ? () => go('days')
+    : step === 'email' && a.days === 0 ? () => go('days')
       : () => go(ORDER[ORDER.indexOf(step) - 1])
   const progress = (ORDER.indexOf(step) + 1) / ORDER.length
 
@@ -81,6 +85,30 @@ export default function SetupPage() {
     try { sessionStorage.removeItem(KEY) } catch { /* fine */ }
     const invited = takePendingInvite()
     navigate(invited ? `/join/${invited}` : '/student', { replace: true })
+  }
+
+  /** The setup's answers, for whichever way the account is made. */
+  function newAccount(legalAccepted: boolean) {
+    const fields = instrumentFields(picks)
+    return {
+      instrument: fields.instrument,
+      experienceLevel: a.level ?? 'beginner',
+      dailyGoalMinutes: a.minutes,
+      // The app reads the day's goal as a seventh of the week's, so the
+      // week's is seven of the minutes they chose.
+      weeklyGoalMinutes: Math.max(30, a.minutes * 7),
+      legalAccepted,
+      extra: { instruments: fields.instruments, practiceDaysPerWeek: a.days ?? 5, ...(fields.instrumentName ? { instrumentName: fields.instrumentName } : {}) },
+    }
+  }
+
+  /** Google or Apple: no code or password. One that already has an account just goes home. */
+  async function social(p: SocialProvider, legal: boolean) {
+    if (!legal) throw new Error('Please agree to the Terms and acknowledge the Privacy Notice first.')
+    const { user, existing } = await socialSignUp(p, a.name, 'student', newAccount(legal))
+    if (existing) { navigate('/', { replace: true }); return }
+    localStorage.setItem(`maestro_role_${user.uid}`, 'student')
+    go('photo')
   }
 
   const full = step === 'welcome'
@@ -156,7 +184,7 @@ export default function SetupPage() {
                   </Choice>
                 ))}
               </div>
-              <div className="mt-auto pt-3"><BigButton disabled={a.days === null} onClick={() => (a.days === 0 ? go(user ? 'commit' : 'account') : next())}>CONTINUE</BigButton></div>
+              <div className="mt-auto pt-3"><BigButton disabled={a.days === null} onClick={() => (a.days === 0 ? go(user ? 'commit' : 'email') : next())}>CONTINUE</BigButton></div>
             </div>
           )}
           {step === 'minutes' && (
@@ -166,9 +194,20 @@ export default function SetupPage() {
               <div className="mt-3"><BigButton onClick={() => (user ? go('commit') : next())}>CONTINUE</BigButton></div>
             </div>
           )}
-          {step === 'account' && (
-            <AccountStep a={a} picks={picks} onDone={() => go('commit')} />
+          {step === 'email' && (
+            <EmailStep ask={`Last thing${first ? `, ${first}` : ''}: let's save your spot!`} email={a.email} legal={a.legal}
+              onSocial={social} onDone={(email, legal, devCode) => { set({ email, legal, devCode, ticket: '' }); next() }} />
           )}
+          {step === 'code' && <CodeStep email={a.email} devCode={a.devCode} onDone={(ticket) => { set({ ticket, devCode: undefined }); next() }} />}
+          {step === 'password' && (
+            <PasswordStep email={a.email} ticket={a.ticket} button="CREATE ACCOUNT" onDone={next}
+              create={async (password) => {
+                const u = await signUp(a.email, password, a.name.trim(), 'student', newAccount(a.legal))
+                localStorage.setItem(`maestro_role_${u.uid}`, 'student')
+                return u
+              }} />
+          )}
+          {step === 'photo' && <PhotoStep ask="Add a photo for your profile 📸" initial={a.name.trim()} onDone={next} />}
           {step === 'commit' && (
             <div className="flex flex-1 flex-col items-center justify-center text-center">
               <h2 className="text-[26px] font-black">I'll use Femata to…</h2>
@@ -345,93 +384,6 @@ function MinutePicker({ value, onChange }: { value: number; onChange: (m: number
       </div>
       <p className="mt-3 text-center text-[14px] font-extrabold" style={{ color: STAGE.sky }}>{MINUTE_LINES[MINUTES[i]]}</p>
     </>
-  )
-}
-
-/* ── The account ──────────────────────────────────────────── */
-function AccountStep({ a, picks, onDone }: { a: Answers; picks: string[]; onDone: () => void }) {
-  const navigate = useNavigate()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [again, setAgain] = useState('')
-  const [show, setShow] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [legalAccepted, setLegalAccepted] = useState(false)
-  const mismatch = again.length > 0 && again !== password
-  const ok = /\S+@\S+\.\S+/.test(email) && password.length >= 8 && again === password && legalAccepted
-
-  /** The setup's answers, for whichever way the account is made. */
-  function newAccount() {
-    const fields = instrumentFields(picks)
-    return {
-      instrument: fields.instrument,
-      experienceLevel: a.level ?? 'beginner',
-      dailyGoalMinutes: a.minutes,
-      // The app reads the day's goal as a seventh of the week's, so the
-      // week's is seven of the minutes they chose.
-      weeklyGoalMinutes: Math.max(30, a.minutes * 7),
-      legalAccepted,
-      extra: { instruments: fields.instruments, practiceDaysPerWeek: a.days ?? 5, ...(fields.instrumentName ? { instrumentName: fields.instrumentName } : {}) },
-    }
-  }
-
-  /** Google or Apple: one that already has an account just goes home. */
-  async function social(p: SocialProvider) {
-    const { user, existing } = await socialSignUp(p, a.name, 'student', newAccount())
-    if (existing) { navigate('/', { replace: true }); return }
-    localStorage.setItem(`maestro_role_${user.uid}`, 'student')
-    onDone()
-  }
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!ok || busy) return
-    setBusy(true)
-    setError('')
-    try {
-      const user = await signUp(email.trim(), password, a.name.trim(), 'student', newAccount())
-      localStorage.setItem(`maestro_role_${user.uid}`, 'student')
-      onDone()
-    } catch (err: unknown) {
-      const ex = err as { code?: string; message?: string }
-      setError(ex.code === 'auth/email-already-in-use' ? 'That email already has an account. Log in instead.'
-        : ex.code === 'auth/invalid-email' ? 'That email address doesn’t look right.'
-          : ex.code === 'auth/weak-password' ? 'Pick a stronger password: at least 8 characters.'
-            : ex.message ?? 'Something went wrong. Try again.')
-      setBusy(false)
-    }
-  }
-
-  const field = (on: boolean) => ({ background: 'rgba(14,22,38,.55)', border: `2px solid ${on ? STAGE.sky : STAGE.ink3}`, color: STAGE.cream })
-  return (
-    <form className="flex flex-1 flex-col" onSubmit={submit}>
-      <Ask mood="excited">Last thing{a.name ? `, ${a.name.trim().split(/\s+/)[0]}` : ''}: let's save your spot!</Ask>
-      <h2 className="mb-3 text-[26px] font-black">Create your account</h2>
-      <div className="flex flex-col gap-2.5">
-        <input type="email" autoComplete="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-[16px] px-4 py-3.5 text-[16px] font-bold outline-none" style={field(!!email)} />
-        <div className="relative">
-          <input type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="Password (8+ characters)" value={password} onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-[16px] py-3.5 pl-4 pr-12 text-[16px] font-bold outline-none" style={field(!!password)} />
-          <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'}
-            className="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center" style={{ color: STAGE.muted }}>
-            {show ? <EyeOff size={20} /> : <Eye size={20} />}
-          </button>
-        </div>
-        <input type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="Re-enter password" value={again} onChange={(e) => setAgain(e.target.value)}
-          aria-invalid={mismatch || undefined}
-          className="w-full rounded-[16px] px-4 py-3.5 text-[16px] font-bold outline-none" style={{ ...field(!!again), ...(mismatch ? { borderColor: '#FF8FA3' } : {}) }} />
-      </div>
-      {mismatch && <p className="mt-2 text-[13px] font-bold" style={{ color: '#FF8FA3' }}>The passwords don't match yet.</p>}
-      <label className="mt-3 flex items-start gap-2 text-[12px] font-semibold leading-relaxed" style={{ color: STAGE.muted }}><input type="checkbox" checked={legalAccepted} onChange={(e) => setLegalAccepted(e.target.checked)} className="mt-0.5" /><span>I agree to the <a className="underline" href="https://femataus.com/terms" target="_blank" rel="noreferrer">Terms</a> and acknowledge the <a className="underline" href="https://femataus.com/privacy" target="_blank" rel="noreferrer">Privacy Notice</a>.</span></label>
-      {error && <p className="mt-3 text-[13.5px] font-bold" style={{ color: '#FF8FA3' }}>{error}</p>}
-      <SocialButtons dark run={social} />
-      <p className="mt-3 text-[13px] font-semibold" style={{ color: STAGE.muted }}>
-        Already have an account? <Link to="/login" className="font-extrabold" style={{ color: STAGE.sky }}>Log in</Link>
-      </p>
-      <div className="mt-auto pt-4"><BigButton type="submit" disabled={!ok || busy}>{busy ? 'CREATING…' : 'CREATE ACCOUNT'}</BigButton></div>
-    </form>
   )
 }
 
