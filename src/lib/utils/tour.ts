@@ -135,11 +135,11 @@ export function whatToShow(i: TourInput): Decision {
       const sub = i.sub ?? 'category'
       if (sub === 'category') return step({
         id: 'category', target: 'session-categories', mustTap: true, block: true,
-        text: 'What are you practicing? 🎯 Tap a category.',
+        text: 'What are you practicing? 🎯 Tap Category and pick one.',
       })
       if (sub === 'tools') return step({
         id: 'tools', target: 'session-tools', button: 'Got it', block: true,
-        text: 'Nice! ✨ Add notes anytime, and try the metronome, tuner or recorder.',
+        text: 'Nice! ✨ Pat me anytime for the metronome, tuner, recorder, notes and more.',
       })
       if (sub === 'finish') return step({
         // Not blocking: they should be free to actually practise.
@@ -193,7 +193,7 @@ export function whatToShow(i: TourInput): Decision {
   })
   if (path === SESSION && i.hasPieces && !seen.has('piece-prompt')) return show({
     id: 'piece-prompt', target: 'session-pieces', mustTap: true, block: true,
-    text: "You've got pieces now! 🎼 Pick what you're working on — you can choose more than one.",
+    text: "You've got pieces now! 🎼 Tap Piece to pick what you're working on — you can choose more than one.",
   })
   return NONE
 }

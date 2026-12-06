@@ -307,6 +307,29 @@ export interface PracticeSession {
   timedMinutes?: number
   /** The league server's signed ticket from when the timer started. */
   ticket?: string
+  /** Set only when the session was renamed ("Sat, Dec 6" is shown otherwise). */
+  title?: string
+  /** The student's own plan for this session, as it stood when saved. Private: never shown to a teacher. */
+  plan?: { items: { text: string; done: boolean }[] }
+}
+
+/** One step of a practice plan. */
+export interface PlanItem {
+  id: string
+  text: string
+  /** Where it came from: typed, or picked from a suggestion. */
+  source: 'own' | 'piece' | 'category' | 'assignment'
+  /** The piece or assignment id it was suggested from. */
+  ref?: string
+}
+
+/** practicePlans/{uid}: the plan waiting for the next session. Only the student can read it. */
+export interface NextPlan {
+  userId: string
+  items: PlanItem[]
+  /** Steps left unticked last time, waiting for "Add them?". */
+  leftover: PlanItem[]
+  updatedAt: string
 }
 
 export interface Piece {

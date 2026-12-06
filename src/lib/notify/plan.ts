@@ -34,6 +34,8 @@ export interface StudentPlanInput {
   assignments: { title: string; due: string }[]
   lessons: { at: number; minutes: number }[]
   leagueEndsAt?: number
+  /** The plan waiting for the next session: its first step, and how many more. */
+  plan?: { first: string; more: number }
 }
 
 export interface TeacherPlanInput {
@@ -120,8 +122,10 @@ export function planStudent(i: StudentPlanInput): LocalItem[] {
     if (d === 0 && i.todayLit) continue
     const today = d === 0
     const streakVars = today ? { streak: i.streak || undefined, next: i.streak + 1, left: Math.max(1, i.goalMinutes - i.todayMinutes) } : {}
-    const daily = i.streak > 0 || !today ? 'streak-daily' : 'streak-start'
-    drafts.push({ kind: daily, at: at(i.now, d, hour, minute), vars: { ...base, ...streakVars }, priority: 90 })
+    // With a plan waiting, the daily reminder says what it is.
+    const daily = i.plan ? 'plan-ready' : i.streak > 0 || !today ? 'streak-daily' : 'streak-start'
+    const planVars = i.plan ? { step: i.plan.first.slice(0, 60), more: i.plan.more > 0 ? ` + ${i.plan.more} more` : undefined } : {}
+    drafts.push({ kind: daily, at: at(i.now, d, hour, minute), vars: { ...base, ...streakVars, ...planVars }, priority: 90 })
     // A nudge at another time of day too — it moves around (late morning
     // to mid-afternoon, a different hour each day) so it never feels like
     // a second alarm, and keeps clear of the set time.

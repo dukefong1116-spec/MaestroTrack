@@ -32,6 +32,7 @@ import FemataBuddy from '@/components/femata/FemataBuddy'
 import { announce, firstLook, studentTalk, type Speech } from '@/lib/femata/talk'
 import { useNotifications } from '@/hooks/useNotifications'
 import { INSTRUMENT_THEMES } from '@/lib/utils/instruments'
+import NextPlanCard from '@/components/session/NextPlanCard'
 import type { InstrumentType, Assignment, LessonSlot } from '@/types'
 
 function Snowflake({ size = 11 }: { size?: number }) {
@@ -314,6 +315,7 @@ export default function StudentDashboard() {
             <Sticker name="note" size={20} tone="onAccent" />
             {live.current > 0 ? 'Keep it going' : 'Start practising'}
           </button>
+          <NextPlanCard />
         </Block>
 
         {/* Today's goal, as a bar that fills. */}

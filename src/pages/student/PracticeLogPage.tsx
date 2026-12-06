@@ -115,7 +115,7 @@ function SessionDetailSheet({
   ]
 
   return (
-    <Modal open onClose={onClose} title={format(parseISO(session.date), 'EEEE, MMM d')}>
+    <Modal open onClose={onClose} title={session.title || format(parseISO(session.date), 'EEEE, MMM d')}>
       <div style={{ fontFamily: 'var(--clay-font)', color: 'var(--clay-ink)' }}>
 
         <div className="mb-4 flex items-center gap-3">
@@ -144,6 +144,25 @@ function SessionDetailSheet({
             </div>
           )}
         </div>
+
+        {/* the plan the session was played to — the student's own, never shown to a teacher */}
+        {session.plan && session.plan.items.length > 0 && (
+          <>
+            <p className="mb-1.5 flex justify-between text-[10px] font-semibold uppercase tracking-[.12em]" style={{ color: 'var(--clay-dim)' }}>
+              <span>My plan</span>
+              <span style={{ color: 'var(--clay-accent-ink)' }}>{session.plan.items.filter((i) => i.done).length} of {session.plan.items.length} done</span>
+            </p>
+            <div className="mb-5 px-3.5 py-2.5" style={{ background: 'var(--clay-bg)', borderRadius: 'var(--clay-r-sm)' }}>
+              {session.plan.items.map((i, n) => (
+                <p key={n} className="flex items-center gap-2 py-0.5 text-[13.5px]" style={i.done ? { color: 'var(--clay-ink)' } : { color: 'var(--clay-faint)' }}>
+                  <span className="w-4 shrink-0 text-center font-bold" style={{ color: i.done ? 'var(--clay-success-fg)' : 'var(--clay-faint)' }}>{i.done ? '✓' : '○'}</span>
+                  <span className={i.done ? 'font-semibold' : ''}>{i.text}</span>
+                </p>
+              ))}
+              <p className="mt-1.5 text-[11.5px]" style={{ color: 'var(--clay-dim)' }}>🔒 Only you can see your plan</p>
+            </div>
+          </>
+        )}
 
         {/* notes, in the same hand as the session's thoughts pad */}
         <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[.12em]" style={{ color: 'var(--clay-dim)' }}>
@@ -569,7 +588,7 @@ export default function PracticeLogPage() {
                           )}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[13.5px] font-semibold capitalize">{title || categoryLabel(s)}</p>
+                          <p className="truncate text-[13.5px] font-semibold capitalize">{s.title || title || categoryLabel(s)}</p>
                           <p className="flex items-center gap-1.5 text-[11.5px]" style={{ color: 'var(--clay-dim)' }}>
                             {clipCount > 0 && (
                               <span className="inline-flex shrink-0 items-center gap-1">

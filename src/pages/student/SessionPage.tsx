@@ -1,13 +1,12 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { liveDone, setLivePiece } from '@/lib/nativeWidgets'
 import { isNativeApp } from '@/lib/native'
-import { sessionTalk } from '@/lib/femata/talk'
 import { startNativeRecording, stopNativeRecording } from '@/lib/audio/nativeRecorder'
 import { startNativeTuner, stopNativeTuner } from '@/lib/audio/nativeTuner'
 import TakePlayer from '@/components/recordings/TakePlayer'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Minus, Check, Pencil, Trash2 } from 'lucide-react'
+import { X, Minus, Check, Pencil } from 'lucide-react'
 import { format, parseISO, subDays } from 'date-fns'
 import { useAuth } from '@/hooks/useAuth'
 import { usePracticeStore } from '@/stores/practiceStore'
@@ -16,9 +15,6 @@ import { pickRecorderFormat, recorderOptions } from '@/lib/audio/recorderFormat'
 import { openMic, micProcessingWarning, waitForSignal, leadingSilenceSeconds } from '@/lib/audio/mic'
 import { putClip, assignSession, deleteClip } from '@/lib/storage/pendingClips'
 import { addPiece } from '@/lib/firebase/pieces'
-import Modal from '@/components/ui/Modal'
-import Input from '@/components/ui/Input'
-import Button from '@/components/ui/Button'
 import { useUploadStore } from '@/stores/uploadStore'
 import { computeSessionReward, type SessionReward } from '@/lib/utils/gamification'
 import { playSessionChime, primeAudioContext } from '@/lib/utils/sound'
@@ -47,16 +43,25 @@ import DailyToday from '@/components/assignments/DailyToday'
 import { useAssignments } from '@/hooks/useAssignments'
 import { isDaily, awaitingStudent, sessionCounts } from '@/lib/utils/assignments'
 import { CONFIDENCE_CHOICES } from '@/lib/utils/confidence'
-import { boost } from '@/lib/audio/loudness'
 import { takeLabel } from '@/lib/utils/takeNames'
 import { useCategoryTimer } from '@/stores/categoryTimerStore'
 import { apportion, categoryFields, type CategoryMinutes } from '@/lib/utils/categories'
-import { pieceFields } from '@/lib/utils/sessionPieces'
+import { pieceFieldsTimed } from '@/lib/utils/sessionPieces'
 import type { InstrumentType, PracticeCategory, PracticeSession } from '@/types'
 import { haptic } from '@/lib/haptics'
 import FemataBuddy from '@/components/femata/FemataBuddy'
-
-type Tool = 'metro' | 'tuner' | 'mic' | null
+import { useSessionPlan, type ToolId } from '@/stores/sessionPlanStore'
+import { usePieceTimer } from '@/stores/pieceTimerStore'
+import { usePlanStore } from '@/stores/planStore'
+import { saveNextPlan } from '@/lib/firebase/plans'
+import type { PlanItem } from '@/types'
+import PrepScreen, { type PrepResult } from '@/components/session/PrepScreen'
+import SessionClock from '@/components/session/SessionClock'
+import Pickers from '@/components/session/Pickers'
+import PlanList from '@/components/session/PlanList'
+import ToolFan, { TOOL_ICONS } from '@/components/session/ToolFan'
+import { SmallTimer, Counter } from '@/components/session/MiniTools'
+import { FinishPieceSheet, PlanNextSheet } from '@/components/session/AfterSave'
 
 type Clip = {
   /** Also the IndexedDB key, so the durable copy and this one stay paired. */
@@ -114,21 +119,15 @@ export default function SessionPage() {
   const inTour = profile?.onboarding?.tour === 'start'
   const { setTour } = useTour()
 
-  /** Adding a piece without leaving the session. */
-  const [addingPiece, setAddingPiece] = useState(false)
-  const [newPieceTitle, setNewPieceTitle] = useState('')
-  const [addingBusy, setAddingBusy] = useState(false)
-
-  async function createPiece() {
+  /** Adding a piece by name without leaving the session; the rest is asked after saving. */
+  async function createPiece(title: string): Promise<boolean> {
     const uid = profile?.uid ?? user?.uid
-    const title = newPieceTitle.trim()
-    if (!uid || !title || addingBusy) return
-    setAddingBusy(true)
+    if (!uid || !title.trim()) return false
     try {
       // The same shape PiecesPanel writes, field for field. The cast this
       // used to carry hid the fact that it was missing two required ones.
       const pieceData = {
-        title,
+        title: title.trim().slice(0, 120),
         difficulty: 3,
         status: 'active' as const,
         totalMinutes: 0,
@@ -144,21 +143,31 @@ export default function SessionPage() {
       addPieceToStore({ id, userId: uid, ...pieceData })
       // Selected straight away: adding one mid-session means you are
       // playing it now.
-      setPieceIds((ids) => (ids.includes(id) ? ids : [...ids, id]))
-      setAddingPiece(false)
-      setNewPieceTitle('')
+      pickPieces(pieceIdsRef.current.includes(id) ? pieceIdsRef.current : [...pieceIdsRef.current, id])
+      useSessionPlan.getState().addNewPiece(id)
+      return true
     } catch {
       // Left open with the text still in it, so nothing is retyped.
-    } finally {
-      setAddingBusy(false)
+      return false
     }
   }
 
-  const [tool, setTool] = useState<Tool>(null)
+  /** The session's own extras: timed or free, the plan, its name, the open tools. */
+  const sp = useSessionPlan()
+  const tools = sp.tools
+  const nextPlan = usePlanStore((s) => s.next)
+  const planLoaded = usePlanStore((s) => s.loaded)
 
   const [thoughts, setThoughts] = useState('')
-  /** Pieces this session is on. More than one shares the minutes evenly. */
+  /** Pieces this session is on now. Switching counts from the moment of the switch. */
   const [pieceIds, setPieceIds] = useState<string[]>([])
+  const pieceIdsRef = useRef<string[]>([])
+  pieceIdsRef.current = pieceIds
+  function pickPieces(ids: string[]) {
+    usePieceTimer.getState().switchTo(ids, usePracticeStore.getState().elapsedSeconds())
+    pieceIdsRef.current = ids
+    setPieceIds(ids)
+  }
   // Started from a scoped daily assignment, the category comes with it —
   // the surest way to stop a session quietly not counting is for it never
   // to have the wrong category in the first place.
@@ -169,11 +178,20 @@ export default function SessionPage() {
       ? (fromAssignment as PracticeCategory)
       : 'Repertoire'
   )
+  /** Whether a category was chosen: until then the button says "Category" (and Repertoire is saved). */
+  const [categoryChosen, setCategoryChosen] = useState(CATEGORIES.includes(fromAssignment as PracticeCategory))
   const [reward, setReward] = useState<SessionReward | null>(null)
   /** Full-screen moments that play before the summary card, in order. */
   const [intro, setIntro] = useState<('streak' | 'goal')[]>([])
   const [goalMinutes, setGoalMinutes] = useState(0)
   const [justSaved, setJustSaved] = useState<PracticeSession | null>(null)
+  /**
+   * After the celebration: finish any piece added by name, then "Plan your
+   * next practice?". Each step is skippable; the last one goes home.
+   */
+  const [after, setAfter] = useState<{ pieces: string[]; done: number; total: number; leftover: PlanItem[] } | null>(null)
+  const [afterStep, setAfterStep] = useState<'pieces' | 'plan' | null>(null)
+  const [afterPiece, setAfterPiece] = useState(0)
   /** The league's word on the session just saved, for the celebration. */
   const [league, setLeague] = useState<{ result: SyncResult; climb: Climb | null } | null>(null)
   const [sharing, setSharing] = useState<PracticeSession | null>(null)
@@ -185,7 +203,10 @@ export default function SessionPage() {
    * the same log every other screen reads — so a posted card can never
    * disagree with the streak shown a moment earlier.
    */
-  const shareStreak = useStreak().current
+  const streakNow = useStreak()
+  const shareStreak = streakNow.current
+  /** Today's goal and what's done, for the prep page's suggestion. */
+  const todayGoal = { min: streakNow.todayRule.min, done: streakNow.todayMinutes }
   const shareWeek = useMemo(() => {
     if (!sharing) return undefined
     const end = parseISO(sharing.date)
@@ -226,9 +247,7 @@ export default function SessionPage() {
   const [discarded, setDiscarded] = useState<Set<string>>(new Set())
   const discardedRef = useRef<Set<string>>(new Set())
 
-  /** The take being renamed in the list, and the one being deleted. */
-  const [renamingClip, setRenamingClip] = useState<string | null>(null)
-  const [clipDraft, setClipDraft] = useState('')
+  /** The take being deleted (names are edited in the take's own player). */
   const [deletingClip, setDeletingClip] = useState<Clip | null>(null)
 
   /**
@@ -281,11 +300,35 @@ export default function SessionPage() {
     return () => clearInterval(id)
   }, [timerRunning])
 
-  // Start automatically on arrival so the page is live the moment it opens.
+  /**
+   * A fresh session begins on the prep page — free or timed, and the plan —
+   * and the clock starts from there. A session already under way (back
+   * from Minimise, or a reload) goes straight to the clock. The first-run
+   * tour skips it: its steps expect the clock already running.
+   */
+  const freshRef = useRef(!timerRunning && !timerStartedAt && timerAccumulatedSec === 0)
+  const [prepping, setPrepping] = useState(() => freshRef.current && !inTour && params.get('finish') !== '1')
   useEffect(() => {
-    if (!timerRunning && !timerStartedAt && timerAccumulatedSec === 0) { startTimer(); haptic('start') }
+    if (!freshRef.current) return
+    // Nothing from an earlier session that never finished saving.
+    useSessionPlan.getState().reset()
+    usePieceTimer.getState().reset()
+    if (!prepping) { startTimer(); haptic('start') }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  function startFromPrep(r: PrepResult) {
+    primeAudioContext() // inside the gesture
+    useSessionPlan.getState().setUp({ mode: r.mode, goalMin: r.goalMin, steps: r.steps })
+    const uid = profile?.uid ?? user?.uid
+    // Edits made on the prep page are kept even if this session is discarded.
+    if (r.keep && uid) void saveNextPlan(uid, r.keep).catch(() => {})
+    usePieceTimer.getState().begin(pieceIdsRef.current, 0)
+    useCategoryTimer.getState().begin(category, 0)
+    startTimer()
+    haptic('start')
+    setPrepping(false)
+  }
 
   // The weekly league's practice ticket: asked for as the timer starts,
   // and again each minute until one arrives if the network was down. The
@@ -295,7 +338,7 @@ export default function SessionPage() {
   const ticketAskingRef = useRef(false)
   const isStudent = profile?.role === 'student'
   useEffect(() => {
-    if (!isStudent) return
+    if (!isStudent || prepping) return
     let stopped = false
     const fetchTicket = async () => {
       if (ticketRef.current || ticketAskingRef.current || stopped) return
@@ -306,7 +349,7 @@ export default function SessionPage() {
     void fetchTicket()
     const id = setInterval(fetchTicket, 60_000)
     return () => { stopped = true; clearInterval(id) }
-  }, [isStudent])
+  }, [isStudent, prepping])
 
   /* ── which category the clock is running in ───────────── */
   // Subscribed, so tapping a chip re-renders even while paused.
@@ -320,8 +363,11 @@ export default function SessionPage() {
   useEffect(() => {
     const c = useCategoryTimer.getState()
     const elapsed = usePracticeStore.getState().elapsedSeconds()
-    if (c.current && elapsed > 0) setCategory(c.current)
+    if (c.current && elapsed > 0) { setCategory(c.current); setCategoryChosen(true) }
     else c.begin(category, elapsed)
+    const pt = usePieceTimer.getState()
+    if (elapsed > 0 && pt.current.length) { pieceIdsRef.current = pt.current; setPieceIds(pt.current) }
+    else if (elapsed === 0) pt.begin([], 0)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -329,12 +375,14 @@ export default function SessionPage() {
   function pickCategory(next: PracticeCategory) {
     useCategoryTimer.getState().switchTo(next, usePracticeStore.getState().elapsedSeconds())
     setCategory(next)
+    setCategoryChosen(true)
   }
 
   /** "It was Scales" — the whole session, not just from here on. */
   function relabelSession(to: PracticeCategory) {
     useCategoryTimer.getState().relabelAll(to)
     setCategory(to)
+    setCategoryChosen(true)
   }
 
   const elapsedSec = measuredSecRef.current ?? Math.floor(
@@ -678,7 +726,7 @@ export default function SessionPage() {
       // The app's tuner is native and would keep the microphone on in the
       // background: it rests while the app is away and resumes on return.
       if (isNativeApp) {
-        if (tool !== 'tuner') return
+        if (!listeningRef.current) return
         if (document.hidden) stopTuner()
         else void startTuner()
         return
@@ -689,7 +737,7 @@ export default function SessionPage() {
     }
     document.addEventListener('visibilitychange', back)
     return () => document.removeEventListener('visibilitychange', back)
-  }, [stopTuner, startTuner, tool])
+  }, [stopTuner, startTuner])
 
   // Release the mic, the tuner's audio context, and any object URLs on unmount.
   useEffect(() => {
@@ -715,15 +763,34 @@ export default function SessionPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [askingConfidence])
 
-  /* ── tool switching ────────────────────────────────────── */
-  function pickTool(next: Tool) {
-
-    const closing = tool === next
-    const target = closing ? null : next
-    if (tool === 'tuner' && target !== 'tuner') stopTuner()
-    setTool(target)
-    if (target === 'tuner') void startTuner()
+  /* ── tools ─────────────────────────────────────────────── */
+  /**
+   * Any number of tools can be open. Closing one stops what it was doing.
+   * The tuner listens only while nothing else is making or taking sound:
+   * it rests while the metronome plays (a click reads as a pitch) and while
+   * a take is recording (iOS lets one thing have the microphone).
+   */
+  function toggleTool(id: ToolId) {
+    const opening = !useSessionPlan.getState().tools.includes(id)
+    haptic('select')
+    if (!opening) {
+      if (id === 'metronome' && metroRef.current?.running) { metroRef.current.stop(); setMetroOn(false); setBeat(-1) }
+      if (id === 'recordings' && recording) void stopRecording()
+    } else if (id === 'tuner' && metroRef.current?.running) {
+      // As before: opening the tuner stops the click.
+      metroRef.current.stop(); setMetroOn(false); setBeat(-1)
+    }
+    useSessionPlan.getState().toggleTool(id)
   }
+  const tunerOpen = tools.includes('tuner')
+  const shouldListen = tunerOpen && !metroOn && !recording && !askingConfidence && !prepping
+  const listeningRef = useRef(false)
+  useEffect(() => {
+    if (shouldListen === listeningRef.current) return
+    listeningRef.current = shouldListen
+    if (shouldListen) void startTuner()
+    else stopTuner()
+  }, [shouldListen, startTuner, stopTuner])
 
   /**
    * Scoped daily assignments this session is about to not count toward.
@@ -775,7 +842,6 @@ export default function SessionPage() {
     setMetroOn(false)
     if (recording) void stopRecording()
     stopTuner()
-    setTool(null)
 
     if (measuredSecRef.current === null) measuredSecRef.current = stopTimer()
     askingRef.current = true
@@ -831,6 +897,7 @@ export default function SessionPage() {
     const minutes = Math.max(1, Math.round(measuredSecRef.current / 60))
     const sessionsBefore = sessions
     const date = format(new Date(), 'yyyy-MM-dd')
+    const plan = useSessionPlan.getState()
 
     // Whole minutes per category, summing exactly to the session.
     const split = apportion(useCategoryTimer.getState().secondsAt(measuredSecRef.current), minutes)
@@ -838,7 +905,7 @@ export default function SessionPage() {
       date,
       durationMinutes: minutes,
       ...categoryFields(split, category),
-      ...pieceFields(pieceIds, minutes),
+      ...pieceFieldsTimed(usePieceTimer.getState().secondsAt(measuredSecRef.current), minutes),
       difficultyRating: 3,
       confidenceRating,
       notes: thoughts.trim() || undefined,
@@ -847,6 +914,9 @@ export default function SessionPage() {
       source: 'timer' as const,
       timedMinutes: minutes,
       ticket: ticketRef.current ?? undefined,
+      // Renamed, and the plan as it stood: both private to the student.
+      title: plan.title ?? undefined,
+      plan: plan.steps.length ? { items: plan.steps.map((x) => ({ text: x.text, done: x.done })) } : undefined,
     }
 
     setSaving(true)
@@ -902,9 +972,24 @@ export default function SessionPage() {
       plan: planOf(useAuthStore.getState().profile ?? profile),
     })
 
+    // The plan moves on: steps left unticked wait for "Add them?" next
+    // time (with any still undecided from before), and what comes next is
+    // asked after the celebration.
+    const unticked: PlanItem[] = plan.steps.filter((x) => !x.done).map(({ id, text, source, ref }) => ({ id, text, source, ...(ref ? { ref } : {}) }))
+    const leftover = [...unticked, ...(nextPlan?.leftover ?? []).filter((l) => !unticked.some((u) => u.text === l.text))].slice(0, 20)
+    if (plan.steps.length) void saveNextPlan(uid, { items: [], leftover }).catch(() => {})
+    setAfter({
+      pieces: plan.newPieces,
+      done: plan.steps.filter((x) => x.done).length,
+      total: plan.steps.length,
+      leftover: plan.steps.length ? leftover : (nextPlan?.leftover ?? []),
+    })
+
     setSaving(false)
     resetTimer()
     useCategoryTimer.getState().reset()
+    usePieceTimer.getState().reset()
+    useSessionPlan.getState().reset()
     // The gesture that started all this is long gone by now — several
     // awaits back — so the context must already be running. It is, because
     // beginFinish() and this handler both unlocked it at tap time, and
@@ -953,43 +1038,105 @@ export default function SessionPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params])
 
+  /* ── the session's name, the goal chime, the layout ───── */
+  // "Sat, Dec 6", and "(2)" for a second session the same day.
+  const sessionsToday = useMemo(() => sessions.filter((x) => x.date.slice(0, 10) === todayISO).length, [sessions, todayISO])
+  const defaultTitle = `${format(new Date(), 'EEE, MMM d')}${sessionsToday > 0 ? ` (${sessionsToday + 1})` : ''}`
+  const [renaming, setRenaming] = useState(false)
+  const [titleDraft, setTitleDraft] = useState('')
+
+  // Timed practice: at the goal, a chime and a buzz, once — then it carries on as overtime.
+  useEffect(() => {
+    if (prepping || sp.mode !== 'timed' || sp.rung || !timerRunning || sp.goalMin <= 0) return
+    if (elapsedSec < sp.goalMin * 60) return
+    useSessionPlan.getState().ring()
+    playSessionChime(profile?.instrument as InstrumentType | undefined, sp.goalMin)
+    haptic('success')
+    try { navigator.vibrate?.([250, 120, 250]) } catch { /* no vibration */ }
+  }, [elapsedSec, prepping, sp.mode, sp.rung, sp.goalMin, timerRunning, profile?.instrument])
+
+  /** Where Femata was patted: the fan opens around it. */
+  const [fan, setFan] = useState<{ x: number; y: number } | null>(null)
+
+  // How much room the clock gets: smaller as the bigger tools open. The
+  // small timer and counter ride above Finish and take none.
+  const big = (['metronome', 'tuner', 'recordings', 'notes'] as ToolId[]).filter((t) => tools.includes(t)).length
+  const hasPlan = sp.steps.length > 0
+  const fit = typeof window !== 'undefined' ? Math.max(0.74, Math.min(1, window.innerHeight / 844)) : 1
+  const ringSize = Math.round((big === 0 ? (hasPlan ? 232 : 270) : big === 1 ? (hasPlan ? 176 : 214) : 150) * fit)
+  const compact = big >= 3
+
+  function discard() {
+    resetTimer()
+    useCategoryTimer.getState().reset()
+    usePieceTimer.getState().reset()
+    useSessionPlan.getState().reset()
+    navigate('/student/practice')
+  }
+
+  function leaveAfterSave() {
+    const tour = useAuthStore.getState().profile?.onboarding?.tour
+    if (!tour || tour === 'done') {
+      const pending = (after?.pieces ?? []).filter((id) => pieces.some((p) => p.id === id))
+      if (pending.length && afterStep === null) { setReward(null); setSharing(null); setAfterPiece(0); setAfterStep('pieces'); return }
+      if (afterStep !== 'plan' && (profile?.uid ?? user?.uid)) { setReward(null); setSharing(null); setAfterStep('plan'); return }
+    }
+    navigate(tour === 'streak' ? '/student' : '/student/practice')
+  }
+
+  const panel = 'rounded-[18px] px-3 py-2.5'
+  const panelStyle: React.CSSProperties = { background: 'var(--clay-surface)', boxShadow: 'inset 0 0 0 1px var(--clay-line)' }
+  const PanelHead = ({ id, title, children }: { id: ToolId; title: string; children?: React.ReactNode }) => (
+    <div className="flex items-center gap-1.5 text-[11.5px] font-extrabold uppercase tracking-[.05em]" style={{ color: 'var(--clay-dim)' }}>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={TOOL_ICONS[id]} /></svg>
+      {title}
+      {children}
+      <button type="button" onClick={() => toggleTool(id)} aria-label={`Close ${title.toLowerCase()}`} className="ml-auto grid h-7 w-7 place-items-center rounded-full">
+        <X size={14} />
+      </button>
+    </div>
+  )
+
   /* ── render ────────────────────────────────────────────── */
+  if (prepping) {
+    return (
+      <PrepScreen
+        // Opens again with the saved plan once it arrives (after a cold start).
+        key={planLoaded ? 'plan' : 'wait'}
+        dateLabel={defaultTitle}
+        planned={nextPlan?.items ?? []}
+        leftover={nextPlan?.leftover ?? []}
+        suggestMin={Math.max(0, todayGoal.min - Math.round(todayGoal.done))}
+        onBack={() => navigate(-1)}
+        onStart={startFromPrep}
+      />
+    )
+  }
+
   return (
     <motion.div
       initial={{ y: '100%' }}
       animate={{ y: 0 }}
       transition={{ type: 'spring', stiffness: 260, damping: 30 }}
-      // One screen: the session in the middle, Finish fixed at the bottom.
-      // Only the middle scrolls (when a tool's drawer is open), so Finish is
-      // never below the fold. The top keeps clear of the status bar.
+      // One screen: the title, the plan, the clock, the pickers and the open
+      // tools, with Finish fixed at the bottom and Femata beside it.
       className="fixed inset-0 z-50 flex flex-col"
       style={{ background: 'var(--clay-page)', fontFamily: 'var(--clay-font)', color: 'var(--clay-ink)', paddingTop: 'env(safe-area-inset-top)' }}
     >
-      {/* Femata keeps you company: focused while the clock runs, dozing
-          while it is paused. Drag it out of the way of anything. */}
-      {!inTour && <FemataBuddy mood={timerRunning ? 'focused' : 'sleepy'} spot="session" size={64} bottom="calc(112px + env(safe-area-inset-bottom))"
-        talk={() => {
-          const day = format(new Date(), 'yyyy-MM-dd')
-          const todayBefore = usePracticeStore.getState().sessions.filter((x) => x.date.slice(0, 10) === day).reduce((a, x) => a + x.durationMinutes, 0)
-          return sessionTalk({
-            running: timerRunning, minutes: Math.floor(usePracticeStore.getState().elapsedSeconds() / 60), todayBefore,
-            goal: Math.max(1, Math.round((profile?.weeklyGoalMinutes ?? 300) / 7)),
-            name: (profile?.displayName ?? '').trim().split(/\s+/)[0] || undefined,
-          })
-        }} />}
-      <div className="min-h-0 flex-1 overflow-y-auto lg:flex lg:flex-col">
-      {/* One column on a phone. On an iPad or computer, two: pieces, the
-          clock and the category on the left; the tools and thoughts on the
-          right. The wrappers vanish on a phone (display: contents), and the
-          order numbers keep its single column exactly as it was. */}
-      <div className="mx-auto flex w-full max-w-md flex-col px-5 pb-4 pt-3 lg:grid lg:flex-1 lg:max-w-5xl lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr_auto] lg:items-stretch lg:gap-x-8">
-        <div className="order-0 lg:order-0 lg:col-span-2">
+      {/* Femata: a pat opens the tools (no talking on this page). Drag it anywhere. */}
+      <FemataBuddy mood={timerRunning ? 'focused' : 'sleepy'} spot="session2" size={64} coach="session-tools"
+        bottom="calc(4px + env(safe-area-inset-bottom))"
+        onPat={(at) => setFan((f) => (f ? null : at))}
+        onPick={() => setFan(null)} />
+      {fan && <ToolFan cx={fan.x} cy={fan.y} open={tools} onToggle={toggleTool} onClose={() => setFan(null)} />}
+
+      <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col px-[18px] pt-3">
         {/* header */}
-        <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-3">
           {inTour ? <span className="h-10 w-10 shrink-0" aria-hidden /> : (
           <button
             onClick={() => navigate('/student/practice')}
-            className="flex h-10 w-10 items-center justify-center rounded-full transition-transform active:scale-90"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90"
             style={{ ...surface, borderRadius: 999 }}
             aria-label="Minimise session — the timer keeps running"
             title="Minimise — timer keeps running"
@@ -997,18 +1144,26 @@ export default function SessionPage() {
             <Minus size={18} />
           </button>
           )}
-
-          <p
-            className="min-w-0 flex-1 truncate text-center text-sm font-semibold"
-            style={{ color: pickedTitles ? 'var(--clay-accent-ink)' : 'var(--clay-dim)' }}
-          >
-            {pickedTitles || 'Practice session'}
-          </p>
-
+          {renaming ? (
+            <input
+              autoFocus value={titleDraft} maxLength={60} aria-label="Name this session"
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onBlur={() => { sp.setTitle(titleDraft === defaultTitle ? null : titleDraft); setRenaming(false) }}
+              onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
+              className="min-w-0 flex-1 bg-transparent text-center text-[19px] font-extrabold outline-none"
+              style={{ borderBottom: '2px solid var(--clay-accent)', color: 'var(--clay-ink)' }}
+            />
+          ) : (
+            <button type="button" onClick={() => { setTitleDraft(sp.title ?? defaultTitle); setRenaming(true) }} aria-label="Rename this session"
+              className="flex min-w-0 flex-1 items-center justify-center gap-1.5 text-[19px] font-extrabold">
+              <span className="truncate">{sp.title ?? defaultTitle}</span>
+              <Pencil size={14} className="shrink-0" style={{ color: 'var(--clay-faint)' }} />
+            </button>
+          )}
           {inTour ? <span className="h-10 w-10 shrink-0" aria-hidden /> : (
           <button
-            onClick={() => { resetTimer(); useCategoryTimer.getState().reset(); navigate('/student/practice') }}
-            className="flex h-10 w-10 items-center justify-center rounded-full transition-transform active:scale-90"
+            onClick={discard}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90"
             style={{ ...surface, borderRadius: 999, color: 'var(--clay-dim)' }}
             aria-label="Discard session"
             title="Discard session"
@@ -1018,466 +1173,203 @@ export default function SessionPage() {
           )}
         </div>
 
-        </div>
-        <div className="order-1 lg:order-1 lg:col-span-2">
-        {/* Pieces: tap any you are working on. More than one shares the
-            session's minutes evenly. A row of chips rather than a dropdown,
-            because a dropdown picks one. */}
-        <div className="mb-3 flex gap-2 overflow-x-auto pb-1 lg:justify-center-safe" style={{ scrollbarWidth: 'none' }}>
-          {activePieces.length > 0 && (
-            <div className="flex shrink-0 gap-2" data-coach="session-pieces">
-              {activePieces.map((p) => {
-                const on = pieceIds.includes(p.id)
-                return (
-                  <button
-                    key={p.id}
-                    onClick={() => setPieceIds((ids) => (on ? ids.filter((x) => x !== p.id) : [...ids, p.id]))}
-                    aria-pressed={on}
-                    className="shrink-0 whitespace-nowrap px-3.5 py-2 text-[12px] font-semibold transition-transform active:scale-95"
-                    style={{
-                      borderRadius: 999,
-                      background: on ? 'var(--clay-accent-soft)' : 'var(--clay-surface)',
-                      color: on ? 'var(--clay-accent-ink)' : 'var(--clay-dim)',
-                      boxShadow: on ? 'none' : 'var(--clay-raised)',
-                    }}
-                  >
-                    {p.title}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-          {/* A new account has no pieces, and adding one should not mean
-              abandoning the session for the Library and coming back. */}
-          <button
-            onClick={() => setAddingPiece(true)}
-            className="shrink-0 whitespace-nowrap px-3.5 py-2 text-[12px] font-semibold transition-transform active:scale-95"
-            style={{ borderRadius: 999, color: 'var(--clay-dim)', border: '1.5px dashed var(--clay-line)' }}
-          >
-            + New piece
-          </button>
-        </div>
+        <PlanList steps={sp.steps} folded={big >= 2} onToggle={sp.toggleStep} />
 
-        </div>
-      <div className="contents lg:order-2 lg:flex lg:flex-col lg:justify-center">
-        <div className="order-3 lg:origin-center lg:scale-125">
-        {/*
-          Pendulum + dial. The arm is anchored below the dial and runs taller
-          than it, so the top third — and the weight — stays visible above the
-          face while it swings. It doubles as the metronome's visual beat.
-        */}
-        <div className="relative mb-3 flex h-[214px] items-end justify-center">
-          <motion.div
-            className="absolute bottom-[34px] left-1/2 origin-bottom rounded-full"
-            style={{ width: 5, height: 180, marginLeft: -2.5, background: 'var(--clay-bg-deep)' }}
-            animate={{ rotate: metroOn ? [-16, 16] : [-4, 4] }}
-            transition={{
-              duration: metroOn ? 60 / bpm : 3.2,
-              repeat: Infinity,
-              repeatType: 'reverse',
-              ease: 'easeInOut',
-            }}
-          >
-            {/* weight sits in the exposed section above the dial */}
-            <span
-              className="absolute left-1/2 block"
-              style={{
-                top: 16, width: 26, height: 17, marginLeft: -13,
-                borderRadius: 6,
-                background: 'var(--clay-accent)',
-                boxShadow: '0 4px 10px -2px color-mix(in srgb, var(--clay-accent) 50%, transparent)',
-              }}
-            />
-          </motion.div>
-
-          <motion.button
-            onClick={() => { if (timerRunning) { pauseTimer(); haptic('pause') } else { startTimer(); haptic('start') } }}
-            className="relative z-10 mb-3 flex h-[150px] w-[150px] flex-col items-center justify-center rounded-full"
-            style={{ background: 'var(--clay-surface)', boxShadow: 'var(--clay-deep)' }}
-            whileTap={{ scale: 0.94 }}
-          >
-            <span className="text-[38px] font-semibold leading-none tabular-nums" style={{ letterSpacing: '-.02em' }}>
-              {mm}:{ss}
-            </span>
-            <span className="mt-1.5 text-[10px] font-semibold uppercase tracking-[.12em]" style={{ color: 'var(--clay-dim)' }}>
-              {timerRunning ? 'tap to pause' : 'tap to resume'}
-            </span>
-          </motion.button>
-        </div>
-        </div>
-        <div className="order-6">
-        {/* Today's assignment target, counting the session in progress —
-            without the live figure it would sit frozen for exactly as long
-            as someone is practising and looking at it. */}
-        <div className="mb-5">
-          <DailyToday liveMinutes={Math.floor(elapsedSec / 60)} liveByCategory={liveSplit} livePieceIds={pieceIds} compact />
-        </div>
-        </div>
-      </div>
-      <div className="contents lg:order-3 lg:flex lg:min-h-[min(56vh,480px)] lg:flex-col lg:pt-1">
-        <div className="order-4">
-        {/* tool dock */}
-        <div className="mb-3 grid grid-cols-3 gap-3" data-coach="session-tools">
-          {([
-            { id: 'metro', label: 'Metronome', on: metroOn },
-            { id: 'tuner', label: 'Tuner', on: tool === 'tuner' },
-            { id: 'mic', label: 'Record', on: recording },
-          ] as const).map((t) => {
-            const open = tool === t.id
-            return (
-              <motion.button
-                key={t.id}
-                onClick={() => pickTool(t.id)}
-                whileTap={{ scale: 0.93 }}
-                className="flex flex-col items-center gap-1 py-2.5"
-                style={{
-                  ...surface,
-                  background: t.on ? 'var(--clay-accent)' : 'var(--clay-surface)',
-                  boxShadow: t.on ? 'var(--clay-accent-shadow)' : 'var(--clay-raised)',
-                  color: t.on ? 'var(--clay-on-accent)' : 'var(--clay-ink)',
-                  outline: open && !t.on ? '2px solid var(--clay-accent)' : 'none',
-                  outlineOffset: -2,
-                }}
-              >
-                <Sticker name={t.id} size={22} tone={t.on ? 'onAccent' : 'ink'} />
-                <span className="text-[10px] font-semibold">{t.label}</span>
-              </motion.button>
-            )
-          })}
-        </div>
-        </div>
-        <div className="order-5">
-        {/* drawers */}
-        <AnimatePresence mode="wait">
-          {tool === 'metro' && (
-            <motion.div
-              key="metro"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="mb-4 overflow-hidden"
-            >
-              <div className="p-4" style={surface}>
-                <div className="mb-3 flex items-end justify-between">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="text-[34px] font-semibold leading-none tabular-nums">{bpm}</span>
-                    <span className="text-[10px] font-semibold uppercase tracking-[.1em]" style={{ color: 'var(--clay-dim)' }}>
-                      bpm
-                    </span>
-                  </div>
-                  <div className="flex gap-1.5">
-                    {Array.from({ length: 4 }).map((_, i) => (
-                      <span
-                        key={i}
-                        className="block rounded-full transition-transform"
-                        style={{
-                          width: 9, height: 9,
-                          background: beat === i ? 'var(--clay-accent)' : 'var(--clay-line)',
-                          transform: beat === i ? 'scale(1.5)' : 'scale(1)',
-                        }}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                <input
-                  type="range" min={40} max={208} value={bpm}
-                  onChange={(e) => setBpm(Number(e.target.value))}
-                  className="mb-3 w-full"
-                  style={{ accentColor: 'var(--clay-accent)' }}
-                />
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  <motion.button
-                    onClick={handleTap}
-                    whileTap={{ scale: 0.94 }}
-                    className="py-3 text-[13px] font-semibold"
-                    style={{ ...surface, background: 'var(--clay-bg-deep)', boxShadow: 'none' }}
-                  >
-                    Tap tempo
-                  </motion.button>
-                  <motion.button
-                    onClick={toggleMetro}
-                    whileTap={{ scale: 0.94 }}
-                    className="py-3 text-[13px] font-semibold"
-                    style={{
-                      ...surface,
-                      // Start in the app's blue; Stop in the deeper blue.
-                      background: metroOn ? 'var(--clay-accent-ink)' : 'var(--clay-accent)',
-                      color: metroOn ? 'var(--clay-page)' : 'var(--clay-on-accent)',
-                      boxShadow: 'none',
-                    }}
-                  >
-                    {metroOn ? 'Stop' : 'Start'}
-                  </motion.button>
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {tool === 'tuner' && (
-            <motion.div
-              key="tuner"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="mb-4 overflow-hidden"
-            >
-              <div className="p-5 text-center" style={surface}>
-                {micError ? (
-                  <p className="text-[13px]" style={{ color: 'var(--clay-danger)' }}>{micError}</p>
-                ) : (
-                  <>
-                    <div className="mb-1 text-[44px] font-semibold leading-none">
-                      {reading ? `${reading.note}${reading.octave}` : '—'}
-                    </div>
-                    <div className="mb-4 text-[11px] font-semibold uppercase tracking-[.12em]" style={{ color: 'var(--clay-dim)' }}>
-                      {reading ? `${reading.cents > 0 ? '+' : ''}${reading.cents} cents` : 'play a note'}
-                    </div>
-                    {/* needle gauge */}
-                    <div className="relative mx-auto h-2.5 w-full max-w-[240px] rounded-full" style={{ background: 'var(--clay-bg-deep)' }}>
-                      <span className="absolute left-1/2 top-1/2 block h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded" style={{ background: 'var(--clay-faint)' }} />
-                      <motion.span
-                        className="absolute top-1/2 block h-5 w-1.5 rounded-full"
-                        style={{
-                          background: reading && Math.abs(reading.cents) <= 5 ? 'var(--clay-mint)' : 'var(--clay-accent)',
-                          marginTop: -10,
-                        }}
-                        animate={{ left: `calc(${50 + (reading ? Math.max(-50, Math.min(50, reading.cents)) : 0)}% - 3px)` }}
-                        transition={{ type: 'spring', stiffness: 220, damping: 22 }}
-                      />
-                    </div>
-                    <p className="mt-3 text-[11px]" style={{ color: 'var(--clay-faint)' }}>
-                      Metronome pauses while tuning
-                    </p>
-                  </>
-                )}
-              </div>
-            </motion.div>
-          )}
-
-          {tool === 'mic' && (
-            <motion.div
-              key="mic"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="mb-4 overflow-hidden"
-            >
-              <div className="p-4" style={surface}>
-                {micError ? (
-                  <p className="text-[13px]" style={{ color: 'var(--clay-danger)' }}>{micError}</p>
-                ) : (
-                  <>
-                    <div className="mb-3 flex items-center justify-between">
-                      <span className="text-[13px] font-semibold">
-                        {preparing
-                          ? 'Waiting for the mic…'
-                          : recording
-                            ? 'Recording…'
-                            : clips.length ? `${clips.length} clip${clips.length > 1 ? 's' : ''} ready` : 'Capture a take'}
-                      </span>
-                      <span className="text-[22px] font-semibold tabular-nums" style={{ color: recording ? 'var(--clay-accent)' : 'var(--clay-faint)' }}>
-                        {String(Math.floor(recSeconds / 60)).padStart(2, '0')}:{String(recSeconds % 60).padStart(2, '0')}
-                      </span>
-                    </div>
-
-                    <motion.button
-                      onClick={recording ? stopRecording : startRecording}
-                      disabled={preparing}
-                      whileTap={{ scale: preparing ? 1 : 0.94 }}
-                      className="w-full py-3 text-[13px] font-semibold disabled:opacity-80"
-                      style={{
-                        ...surface,
-                        background: recording ? 'var(--clay-danger)' : 'var(--clay-accent)',
-                        color: '#fff', boxShadow: 'none',
-                      }}
-                    >
-                      {preparing
-                        ? 'Getting ready…'
-                        : recording ? 'Stop recording' : 'Start recording'}
-                    </motion.button>
-
-                    {/* Said plainly, because a processed recording otherwise
-                        sounds like the instrument, the room, or the player. */}
-                    {micWarning && (
-                      <p className="mt-2.5 text-[11.5px] leading-snug" style={{ color: 'var(--clay-dim)' }}>
-                        {micWarning}
-                      </p>
-                    )}
-
-                    {clips.length > 0 && (
-                      <div className="mt-3 space-y-2">
-                        {/* Named and dropped here, while you can still hear
-                            what you are deciding about. Waiting until the
-                            session is over means doing it from memory. */}
-                        {clips.map((c, i) => (
-                          <div key={c.id}>
-                            {/* In the app a take plays natively, louder, in the
-                                app's own player (name and delete included). */}
-                            {isNativeApp ? (
-                              <TakePlayer
-                                src={c.url}
-                                label={c.title?.trim() || clipName(i)}
-                                storedDuration={c.seconds}
-                                onRename={(t) => nameClip(c.id, t)}
-                                onDelete={() => removeClip(c)}
-                              />
-                            ) : (<>
-                            <div className="mb-1 flex items-center gap-2">
-                              {renamingClip === c.id ? (
-                                <input
-                                  autoFocus
-                                  value={clipDraft}
-                                  aria-label="Name this take"
-                                  maxLength={80}
-                                  onChange={(e) => setClipDraft(e.target.value)}
-                                  onBlur={() => { nameClip(c.id, clipDraft); setRenamingClip(null) }}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter') { e.preventDefault(); nameClip(c.id, clipDraft); setRenamingClip(null) }
-                                    if (e.key === 'Escape') setRenamingClip(null)
-                                  }}
-                                  className="min-w-0 flex-1 bg-transparent text-[12px] font-semibold outline-none"
-                                  style={{ color: 'var(--clay-ink)', borderBottom: '1px solid var(--clay-accent)' }}
-                                />
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => { setClipDraft(c.title ?? ''); setRenamingClip(c.id) }}
-                                  className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-                                  title="Name this take"
-                                >
-                                  <span className="truncate text-[12px] font-semibold" style={{ color: 'var(--clay-ink)' }}>
-                                    {c.title?.trim() || clipName(i)}
-                                  </span>
-                                  <Pencil size={10} className="shrink-0" style={{ color: 'var(--clay-faint)' }} />
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                aria-label={`Delete ${c.title?.trim() || clipName(i)}`}
-                                onClick={() => setDeletingClip(c)}
-                                className="shrink-0"
-                                style={{ color: 'var(--clay-faint)' }}
-                              >
-                                <Trash2 size={12} />
-                              </button>
-                            </div>
-                            {/* Native controls, so no tap of ours to wake audio in —
-                                but a session has already woken it to record, so
-                                boost only if it is running and otherwise play as
-                                before. */}
-                            <audio
-                              src={c.url}
-                              controls
-                              className="w-full"
-                              style={{ height: 34 }}
-                              onPlay={(e) => boost(e.currentTarget, { onlyIfRunning: true })}
-                            />
-                            </>)}
-                            {/* Shown only when there is something to report, so
-                                it disappears the moment this is fixed rather
-                                than becoming another number nobody reads. */}
-                            {typeof c.leadIn === 'number' && c.leadIn > 0.25 && (
-                              <p className="mt-1 text-[10.5px]" style={{ color: 'var(--clay-danger)' }}>
-                                Starts with {c.leadIn.toFixed(1)}s of silence
-                                {c.mimeType ? ` · ${c.mimeType}` : ''}
-                              </p>
-                            )}
-                          </div>
-                        ))}
-                        <p className="text-[11px]" style={{ color: 'var(--clay-faint)' }}>
-                          Saved to your recordings when you finish.
-                        </p>
-                      </div>
-                    )}
-                    {metroOn && (
-                      <p className="mt-3 text-[11px]" style={{ color: 'var(--clay-faint)' }}>
-                        The metronome click will be picked up by the mic.
-                      </p>
-                    )}
-                  </>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-        </div>
-        {/* On a wide screen the notes fill whatever the right column has
-            left — more lines with the tools closed, fewer with one open. */}
-        <div className="order-2 lg:order-9 lg:flex lg:flex-1 lg:flex-col">
-        {/* thoughts */}
-        <div className="mb-3 px-4 py-3 lg:flex lg:flex-1 lg:flex-col" style={{ ...surface, boxShadow: 'none' }}>
-          <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[.12em]" style={{ color: 'var(--clay-dim)' }}>
-            Thoughts
-          </p>
-          <textarea
-            value={thoughts}
-            onChange={(e) => setThoughts(e.target.value)}
-            rows={2}
-            placeholder="what's working? what isn't?"
-            className="w-full resize-none bg-transparent outline-none lg:min-h-[78px] lg:flex-1"
-            style={{
-              fontFamily: 'var(--clay-hand)',
-              fontSize: 19,
-              lineHeight: '26px',
-              color: 'var(--clay-ink)',
-              backgroundImage:
-                'repeating-linear-gradient(transparent, transparent 25px, var(--clay-line) 25px, var(--clay-line) 26px)',
-            }}
+        {/* the clock, and below it what you're playing; centred while no tool is open */}
+        <div className={big === 0 ? 'flex flex-1 flex-col justify-center pb-6' : 'mt-3'}>
+          <SessionClock
+            elapsedSec={elapsedSec} mode={sp.mode} goalMin={sp.goalMin} running={timerRunning}
+            size={ringSize} compact={compact}
+            onToggle={() => { if (timerRunning) { pauseTimer(); haptic('pause') } else { startTimer(); haptic('start') } }}
           />
+          <div className={compact ? 'mt-2.5' : 'mt-4'}>
+            <Pickers
+              pieces={activePieces}
+              pieceIds={pieceIds}
+              onPieces={pickPieces}
+              onAddPiece={createPiece}
+              category={categoryChosen ? category : null}
+              onCategory={pickCategory}
+              categories={CATEGORIES}
+              minutesIn={(c) => Math.floor((liveSecByCategory[c] ?? 0) / 60)}
+            />
+          </div>
+          {/* Today's assignment target, counting the session in progress. */}
+          <div className="mt-3">
+            <DailyToday liveMinutes={Math.floor(elapsedSec / 60)} liveByCategory={liveSplit} livePieceIds={pieceIds} compact />
+          </div>
         </div>
-        </div>
-      </div>
-        <div className="order-7 lg:order-4 lg:col-span-2">
-        {/* category */}
-        <div className="mb-4 flex gap-2 overflow-x-auto pb-1 lg:justify-center-safe" style={{ scrollbarWidth: 'none' }} data-coach="session-categories">
-          {CATEGORIES.map((c) => {
-            const spent = Math.floor((liveSecByCategory[c] ?? 0) / 60)
-            return (
-              <button
-                key={c}
-                onClick={() => pickCategory(c)}
-                aria-pressed={category === c}
-                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3.5 py-2 text-[12px] font-semibold transition-transform active:scale-95"
-                style={{
-                  borderRadius: 999,
-                  background: category === c ? 'var(--clay-accent-soft)' : 'var(--clay-surface)',
-                  color: category === c ? 'var(--clay-accent-ink)' : 'var(--clay-dim)',
-                  boxShadow: category === c ? 'none' : 'var(--clay-raised)',
-                }}
-              >
-                {c}
-                {/* The split as it forms: every category with a minute in it
-                    says how many, so moving on is visibly not losing time. */}
-                {spent > 0 && (
-                  <span className="tabular-nums" style={{ opacity: 0.75 }}>{spent}m</span>
+
+        {/* the open tools */}
+        {big > 0 && (
+        <div className="relative mt-1 min-h-0 flex-1">
+          <div className="h-full space-y-2.5 overflow-y-auto pb-6">
+            {tools.includes('metronome') && (
+              <div className={panel} style={panelStyle}>
+                <PanelHead id="metronome" title="Metronome">
+                  <span className="ml-2 flex gap-1" aria-hidden>
+                    {Array.from({ length: 4 }).map((_, i) => (
+                      <span key={i} className="block h-[9px] w-[9px] rounded-full" style={{ background: beat === i ? 'var(--clay-accent)' : 'var(--clay-line)' }} />
+                    ))}
+                  </span>
+                </PanelHead>
+                <div className="mt-1 flex items-center gap-2">
+                  <motion.button type="button" whileTap={{ scale: 0.92 }} onClick={toggleMetro} aria-label={metroOn ? 'Stop the metronome' : 'Start the metronome'}
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full" style={{ background: metroOn ? 'var(--clay-accent-ink)' : 'var(--clay-accent)' }}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>{metroOn ? <rect x="6" y="6" width="12" height="12" rx="2" fill="#fff" /> : <path d="M8 5v14l11-7z" fill="#fff" />}</svg>
+                  </motion.button>
+                  <button type="button" aria-label="Slower" onClick={() => setBpm(Math.max(30, bpm - 1))} className="h-[34px] w-[34px] shrink-0 rounded-full text-[20px] font-extrabold" style={{ background: 'var(--clay-bg-deep)' }}>−</button>
+                  <div className="flex min-w-[70px] flex-col items-center">
+                    <span className="text-[26px] font-extrabold leading-none tabular-nums">{bpm}</span>
+                    <span className="text-[11px] font-semibold" style={{ color: 'var(--clay-dim)' }}>{tempoName(bpm)}</span>
+                  </div>
+                  <button type="button" aria-label="Faster" onClick={() => setBpm(Math.min(240, bpm + 1))} className="h-[34px] w-[34px] shrink-0 rounded-full text-[20px] font-extrabold" style={{ background: 'var(--clay-bg-deep)' }}>+</button>
+                  <motion.button type="button" whileTap={{ scale: 0.92 }} onClick={handleTap} aria-label="Tap the beat to set the tempo"
+                    className="ml-auto h-11 shrink-0 rounded-full px-4 text-[14px] font-extrabold" style={{ background: 'var(--clay-accent-soft)', color: 'var(--clay-accent-ink)' }}>
+                    TAP
+                  </motion.button>
+                </div>
+                {!compact && (
+                  <input type="range" min={30} max={240} value={bpm} onChange={(e) => setBpm(Number(e.target.value))} aria-label="Tempo"
+                    className="mt-2 w-full" style={{ accentColor: 'var(--clay-accent)' }} />
                 )}
-              </button>
-            )
-          })}
-        </div>
+              </div>
+            )}
 
+            {tunerOpen && (
+              <div className={panel} style={panelStyle}>
+                <PanelHead id="tuner" title="Tuner" />
+                {micError && !recording ? (
+                  <p className="py-2 text-[13px]" style={{ color: 'var(--clay-danger)' }}>{micError}</p>
+                ) : (
+                  <div className={`flex items-center gap-3.5 ${compact ? '' : 'mt-1.5'}`}>
+                    <div className="flex min-w-[62px] items-baseline gap-0.5">
+                      <span className="font-black leading-none" style={{ fontSize: compact ? 34 : 46 }}>{reading ? reading.note : '—'}</span>
+                      {reading && <span className="text-[16px] font-extrabold" style={{ color: 'var(--clay-dim)' }}>{reading.octave}</span>}
+                    </div>
+                    <div className="flex-1">
+                      <div className="relative h-[26px]">
+                        <div className="absolute left-0 right-0 top-3 h-[3px] rounded" style={{ background: 'var(--clay-line)' }} />
+                        <div className="absolute left-1/2 top-0.5 h-[22px] w-0.5" style={{ background: 'var(--clay-faint)' }} />
+                        <motion.div className="absolute top-1 h-[18px] w-[18px] rounded-full"
+                          style={{ marginLeft: -9, background: reading && Math.abs(reading.cents) <= 5 ? 'var(--clay-success-fg)' : 'var(--clay-accent)', opacity: reading ? 1 : 0.3 }}
+                          animate={{ left: `${50 + (reading ? Math.max(-50, Math.min(50, reading.cents)) : 0)}%` }}
+                          transition={{ type: 'spring', stiffness: 220, damping: 22 }} />
+                      </div>
+                      <p className="text-center text-[11px] font-semibold" style={{ color: 'var(--clay-dim)' }}>
+                        {recording ? 'Paused while recording'
+                          : metroOn ? 'Paused while the metronome plays'
+                          : reading ? `${reading.cents > 0 ? '+' : ''}${reading.cents}¢${Math.abs(reading.cents) <= 5 ? ' · in tune' : ''}` : 'Play a note'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {tools.includes('recordings') && (
+              <div className={panel} style={panelStyle}>
+                <PanelHead id="recordings" title="Recordings" />
+                {micError && !tunerOpen ? <p className="mt-1 text-[13px]" style={{ color: 'var(--clay-danger)' }}>{micError}</p> : null}
+                <div className="mt-1.5 flex items-center gap-3">
+                  <motion.button type="button" whileTap={{ scale: preparing ? 1 : 0.92 }} disabled={preparing}
+                    onClick={recording ? () => void stopRecording() : () => void startRecording()}
+                    aria-label={recording ? 'Stop recording' : 'Record a take'}
+                    className="grid h-12 w-12 shrink-0 place-items-center rounded-full"
+                    style={recording
+                      ? { background: 'var(--clay-surface)', boxShadow: '0 0 0 3px var(--clay-danger), 0 0 0 9px color-mix(in srgb, var(--clay-danger) 18%, transparent)' }
+                      : { boxShadow: 'inset 0 0 0 3px var(--clay-line)' }}>
+                    {recording
+                      ? <span className="block h-[18px] w-[18px] rounded" style={{ background: 'var(--clay-danger)' }} />
+                      : <span className="block h-[28px] w-[28px] rounded-full" style={{ background: 'var(--clay-danger)' }} />}
+                  </motion.button>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 text-[14px] font-extrabold" style={{ color: recording ? 'var(--clay-danger)' : 'var(--clay-ink)' }}>
+                      {recording && <motion.span className="block h-2 w-2 rounded-full" style={{ background: 'var(--clay-danger)' }} animate={{ opacity: [1, 0.25, 1] }} transition={{ duration: 1.2, repeat: Infinity }} />}
+                      {preparing ? 'Waiting for the mic…' : recording ? 'Recording' : clips.length ? `${clips.length} take${clips.length > 1 ? 's' : ''} so far` : 'Record a take'}
+                      {recording && <span className="ml-auto tabular-nums" style={{ color: 'var(--clay-ink)' }}>{Math.floor(recSeconds / 60)}:{String(recSeconds % 60).padStart(2, '0')}</span>}
+                    </p>
+                    {!recording && !preparing && (
+                      <p className="text-[12px]" style={{ color: 'var(--clay-dim)' }}>{clips.length ? 'Tap a name to rename it.' : 'Saved to your recordings when you finish.'}</p>
+                    )}
+                  </div>
+                </div>
+                {micWarning && <p className="mt-2 text-[11.5px] leading-snug" style={{ color: 'var(--clay-dim)' }}>{micWarning}</p>}
+                {clips.length > 0 && (
+                  <div className="mt-2 space-y-2">
+                    {(compact ? clips.slice(-1) : clips).map((c) => {
+                      const i = clips.indexOf(c)
+                      return (
+                        <div key={c.id}>
+                          <TakePlayer
+                            src={c.url}
+                            label={c.title?.trim() || clipName(i)}
+                            storedDuration={c.seconds}
+                            onRename={(t) => nameClip(c.id, t)}
+                            onDelete={() => setDeletingClip(c)}
+                          />
+                          {typeof c.leadIn === 'number' && c.leadIn > 0.25 && (
+                            <p className="mt-1 text-[10.5px]" style={{ color: 'var(--clay-danger)' }}>
+                              Starts with {c.leadIn.toFixed(1)}s of silence{c.mimeType ? ` · ${c.mimeType}` : ''}
+                            </p>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+                {metroOn && recording && (
+                  <p className="mt-2 text-[11px]" style={{ color: 'var(--clay-faint)' }}>The metronome click will be picked up by the mic.</p>
+                )}
+              </div>
+            )}
+
+            {tools.includes('notes') && (
+              <div className={panel} style={panelStyle}>
+                <PanelHead id="notes" title="Notes" />
+                <textarea
+                  value={thoughts}
+                  onChange={(e) => setThoughts(e.target.value)}
+                  rows={compact ? 2 : 3}
+                  placeholder="what's working? what isn't?"
+                  aria-label="Notes for this session"
+                  className="mt-1 w-full resize-none bg-transparent outline-none"
+                  style={{
+                    fontFamily: 'var(--clay-hand)', fontSize: 19, lineHeight: '26px', color: 'var(--clay-ink)',
+                    backgroundImage: 'repeating-linear-gradient(transparent, transparent 25px, var(--clay-line) 25px, var(--clay-line) 26px)',
+                  }}
+                />
+              </div>
+            )}
+          </div>
+          {big >= 4 && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12" style={{ background: 'linear-gradient(transparent, var(--clay-page))' }} />}
         </div>
-      </div>
+        )}
+
+        {/* small timer (left) and counter (right): no card, no title */}
+        {(tools.includes('timer') || tools.includes('counter')) && (
+          <div className="flex h-[70px] shrink-0 items-center px-1">
+            {tools.includes('timer') && <SmallTimer />}
+            {tools.includes('counter') && <span className="ml-auto"><Counter /></span>}
+          </div>
+        )}
       </div>
 
-      {/* Finish, always on screen. */}
-      <div className="mx-auto w-full max-w-md shrink-0 px-5 pt-2 lg:max-w-3xl" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
+      {/* Finish, always on screen, with Femata docked beside it. */}
+      <div className="mx-auto w-full max-w-md shrink-0 px-[18px] pt-2" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
         {saveError && (
           <p className="mb-3 rounded-2xl px-4 py-3 text-[13px] leading-relaxed" style={{ background: 'var(--clay-danger-bg)', color: 'var(--clay-danger)' }}>
             {saveError}
           </p>
         )}
-
-        {/* finish — becomes a retry/continue pair if takes failed to upload */}
           <motion.button
             onClick={beginFinish}
             disabled={saving}
             data-coach="session-finish"
             whileTap={{ scale: 0.96 }}
-            className="w-full py-4 text-[16px] font-semibold disabled:opacity-60"
+            className="py-4 text-[16px] font-semibold disabled:opacity-60"
             style={{
+              width: 'calc(100% - 78px)',
               borderRadius: 'var(--clay-r-lg)',
               background: 'var(--clay-accent)',
               color: 'var(--clay-on-accent)',
@@ -1659,28 +1551,6 @@ export default function SessionPage() {
         )}
       </AnimatePresence>
 
-      {/* Asked here rather than sending you to Library: the whole point
-          is not to leave a running session to answer it. */}
-      <Modal open={addingPiece} onClose={() => setAddingPiece(false)} title="What are you playing?" size="sm">
-        <Input
-          label="Piece"
-          placeholder="Ballade No. 1"
-          value={newPieceTitle}
-          autoFocus
-          onChange={(e) => setNewPieceTitle(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void createPiece() } }}
-          hint="You can add the composer and a target date later, in Library."
-        />
-        <div className="mt-5 flex gap-3">
-          <Button variant="outline" className="flex-1" onClick={() => setAddingPiece(false)}>
-            Cancel
-          </Button>
-          <Button className="flex-1" loading={addingBusy} disabled={!newPieceTitle.trim()} onClick={() => void createPiece()}>
-            Add it
-          </Button>
-        </div>
-      </Modal>
-
       <ConfirmSheet
         open={!!deletingClip}
         title="Delete this take?"
@@ -1723,11 +1593,25 @@ export default function SessionPage() {
         ) : undefined}
         // Straight on to the next page, with the celebration still up: clearing
         // it first showed the finished session page for a moment underneath.
-        onDismiss={() => {
-          navigate(useAuthStore.getState().profile?.onboarding?.tour === 'streak' ? '/student' : '/student/practice')
-        }}
+        onDismiss={leaveAfterSave}
         onShare={justSaved ? () => { setReward(null); setSharing(justSaved) } : undefined}
       />
+
+      {afterStep === 'pieces' && (() => {
+        const list = (after?.pieces ?? []).map((id) => pieces.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p)
+        const piece = list[afterPiece]
+        if (!piece) { queueMicrotask(() => setAfterStep('plan')); return null }
+        return <FinishPieceSheet key={piece.id} piece={piece} onDone={() => (afterPiece + 1 < list.length ? setAfterPiece(afterPiece + 1) : setAfterStep('plan'))} />
+      })()}
+      {afterStep === 'plan' && (profile?.uid ?? user?.uid) && (
+        <PlanNextSheet
+          uid={(profile?.uid ?? user?.uid)!}
+          done={after?.done ?? 0}
+          total={after?.total ?? 0}
+          leftover={after?.leftover ?? []}
+          onDone={() => navigate(useAuthStore.getState().profile?.onboarding?.tour === 'streak' ? '/student' : '/student/practice')}
+        />
+      )}
 
       <AnimatePresence>
         {sharing && (
@@ -1738,12 +1622,25 @@ export default function SessionPage() {
             pieceTitle={pieces.find((p) => p.id === sharing.pieceName)?.title}
             week={shareWeek}
             // Closing the card is the end of the session either way.
-            onClose={() => navigate('/student/practice')}
+            onClose={leaveAfterSave}
           />
         )}
       </AnimatePresence>
     </motion.div>
   )
+}
+
+/** The usual Italian name for a tempo. */
+function tempoName(bpm: number): string {
+  if (bpm < 60) return 'Largo'
+  if (bpm < 66) return 'Larghetto'
+  if (bpm < 76) return 'Adagio'
+  if (bpm < 108) return 'Andante'
+  if (bpm < 120) return 'Moderato'
+  if (bpm < 156) return 'Allegro'
+  if (bpm < 176) return 'Vivace'
+  if (bpm < 200) return 'Presto'
+  return 'Prestissimo'
 }
 
 /** A tempo the metronome can play, or null. */

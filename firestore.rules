@@ -439,6 +439,24 @@ service cloud.firestore {
     }
 
     /**
+     * The plan waiting for a student's next session, one document per
+     * student under their own uid. Private: only the student reads or
+     * writes it — there is deliberately no teacher rule. The plan a session
+     * was played to is copied onto that (owner-only) session when saved.
+     */
+    match /practicePlans/{userId} {
+      allow read, delete: if isMe(userId);
+      allow create, update: if isMe(userId)
+                            && request.resource.data.userId == userId
+                            && request.resource.data.keys().hasOnly(['userId', 'items', 'leftover', 'updatedAt'])
+                            && request.resource.data.items is list
+                            && request.resource.data.items.size() <= 20
+                            && request.resource.data.leftover is list
+                            && request.resource.data.leftover.size() <= 20
+                            && request.resource.data.updatedAt is string;
+    }
+
+    /**
      * What the practice timer stamps on a session, for the weekly league:
      * `source: 'timer'`, the minutes it measured, and the server's signed
      * ticket. Well-formed when written, and never changed afterwards — so

@@ -41,12 +41,14 @@ describe('buildSummaries', () => {
 
   it('carries nothing private into either document', () => {
     const withSecrets = [sess('2026-10-05', 30, 'Scales', {
-      notes: 'this is awful and I hate it', pieceName: 'piece-abc',
+      notes: 'this is awful and I hate it', pieceName: 'piece-abc', title: 'secret-title', plan: { items: [{ text: 'secret-step', done: false }] },
     })]
     const { studio, summary } = buildSummaries(withSecrets, profile, now)
     const serialised = JSON.stringify({ studio, summary })
     expect(serialised).not.toContain('awful')
     expect(serialised).not.toContain('piece-abc')
+    expect(serialised).not.toContain('secret-step')
+    expect(serialised).not.toContain('secret-title')
   })
 
   it('drops history past the retention window, so the document stays bounded', () => {

@@ -6,6 +6,7 @@ import { useCalendar, useMembers } from '@/hooks/useStudioData'
 import { usePracticeStore } from '@/stores/practiceStore'
 import { useTeacherStore } from '@/stores/teacherStore'
 import { useLeagueStore } from '@/stores/leagueStore'
+import { usePlanStore } from '@/stores/planStore'
 import { isNativeApp } from '@/lib/native'
 import { addDays, dayKey } from '@/lib/studio/dates'
 import { awaitingStudent } from '@/lib/utils/assignments'
@@ -84,6 +85,7 @@ export function useStudentReminders(enabled: boolean) {
   const lessons = usePracticeStore((s) => s.lessons)
   const loaded = usePracticeStore((s) => s.sessionsLoaded)
   const room = useLeagueStore((s) => s.room)
+  const nextPlan = usePlanStore((s) => s.next)
   useWake()
 
   const items = useMemo(() => {
@@ -136,8 +138,9 @@ export function useStudentReminders(enabled: boolean) {
       assignments: assignments.filter((a) => awaitingStudent(a) && a.dueDate).map((a) => ({ title: a.title, due: a.dueDate! })),
       lessons: lessonTimes,
       leagueEndsAt: room?.status === 'open' && !profile.leagueOptOut ? room.endsAt : undefined,
+      plan: nextPlan?.items.length ? { first: nextPlan.items[0].text, more: nextPlan.items.length - 1 } : undefined,
     })
-  }, [enabled, profile, loaded, live, sessions, pieces, performances, assignments, lessons, room, prefs])
+  }, [enabled, profile, loaded, live, sessions, pieces, performances, assignments, lessons, room, prefs, nextPlan])
 
   useSchedule(items)
 }

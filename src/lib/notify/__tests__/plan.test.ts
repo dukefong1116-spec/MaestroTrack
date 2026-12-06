@@ -20,6 +20,15 @@ describe('the student’s week of reminders', () => {
     expect(new Date(today.find((i) => i.kind === 'streak-daily')!.at).getHours()).toBe(17)
   })
 
+  it('a waiting plan turns the daily reminder into “your plan’s ready”', () => {
+    const one = planStudent(student({ plan: { first: 'Minuet, bars 17–32', more: 0 } })).find((i) => sameDay(i.at, NOW) && i.kind === 'plan-ready')!
+    expect(one).toBeTruthy()
+    expect(`${one.title} ${one.body}`).toContain('Minuet')
+    expect(`${one.title} ${one.body}`).not.toMatch(/undefined|\{/)
+    const many = planStudent(student({ plan: { first: 'Minuet', more: 2 } })).filter((i) => i.kind === 'plan-ready')
+    expect(many.length).toBeGreaterThan(0)
+  })
+
   it('practising today removes today’s reminders (the replan simply has none)', () => {
     const items = planStudent(student({ todayLit: true }))
     expect(items.filter((i) => sameDay(i.at, NOW) && i.kind.startsWith('streak-'))).toHaveLength(0)
@@ -113,7 +122,7 @@ describe('the teacher’s', () => {
 
 describe('the words', () => {
   it('every wording of every kind fills in when its fields are known', () => {
-    const vars = { name: 'Ana', streak: 5, next: 6, left: 10, piece: 'Minuet', days: 3, performance: 'Recital', month: 'March', instrument: 'piano', teacher: 'Chen', title: 'Scales', when: 'today', note: 'Slower', time: '4 PM', preview: 'Hi', studio: 'Chen Music', rival: 'Ben', rank: 4, student: 'Kai', minutes: 30, count: 2 }
+    const vars = { name: 'Ana', streak: 5, next: 6, left: 10, piece: 'Minuet', days: 3, performance: 'Recital', month: 'March', instrument: 'piano', teacher: 'Chen', title: 'Scales', when: 'today', note: 'Slower', time: '4 PM', preview: 'Hi', studio: 'Chen Music', rival: 'Ben', rank: 4, student: 'Kai', minutes: 30, count: 2, step: 'Minuet', more: ' + 2 more' }
     for (const kind of Object.keys(COPY)) {
       for (let seed = 0; seed < COPY[kind].lines.length; seed++) {
         const c = compose(kind, vars, [], seed)!

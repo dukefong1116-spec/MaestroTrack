@@ -21,6 +21,12 @@ interface Props {
   talk?: (tap: number) => Speech | null
   /** Said once, by itself, when it arrives: studio news. */
   announce?: Speech | null
+  /** Patted: where Femata's middle is on screen (the session opens its tools there). */
+  onPat?: (at: { x: number; y: number }) => void
+  /** Picked up to be moved. */
+  onPick?: () => void
+  /** A tour target, as data-coach. */
+  coach?: string
 }
 
 const SPOT_KEY = 'femata_spot_'
@@ -44,7 +50,7 @@ function readSpot(spot: string): { x: number; y: number } {
  * stretches with the speed, looks thrilled about the ride, and lands with
  * a squash and a bounce where it is let go — and stays there next time.
  */
-export default function FemataBuddy({ mood, tone = 'sky', size = 78, spot = 'today', bottom, talk, announce }: Props) {
+export default function FemataBuddy({ mood, tone = 'sky', size = 78, spot = 'today', bottom, talk, announce, onPat, onPick, coach }: Props) {
   const controls = useAnimationControls()
   const reduced = useReducedMotion()
   const [patted, setPatted] = useState(false)
@@ -106,6 +112,8 @@ export default function FemataBuddy({ mood, tone = 'sky', size = 78, spot = 'tod
 
   function pat() {
     if (talk) speak(talk(taps.current++))
+    const r = buddyRef.current?.getBoundingClientRect()
+    if (onPat && r) onPat({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
     setPatted(true)
     haptic('pat')
     clearTimeout(timer.current)
@@ -197,7 +205,8 @@ export default function FemataBuddy({ mood, tone = 'sky', size = 78, spot = 'tod
         dragConstraints={bounds}
         dragElastic={0.12}
         dragMomentum={false}
-        onDragStart={() => { setDragging(true); haptic('pick') }}
+        onDragStart={() => { setDragging(true); haptic('pick'); onPick?.() }}
+        data-coach={coach}
         onDragEnd={land}
         whileDrag={reduced ? undefined : { scale: 1.14 }}
         className="fixed z-20 touch-none rounded-full p-1"

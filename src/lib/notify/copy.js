@@ -23,6 +23,13 @@ export const COPY = {
     ['Five minutes still counts', 'Scales, a passage, anything. Keep the flame going 🔥'],
     ['Practice o’clock, {name}', 'Your flame is ready when you are.'],
   ] },
+  // The daily reminder when a plan is waiting for the next session.
+  'plan-ready': { cat: 'streak', mood: 'Focused', to: '/student/session', lines: [
+    ["Your plan's ready, {name}", 'First up: {step} 🎵'],
+    ['Next up: {step}', 'Your plan is waiting. Ready when you are.'],
+    ['Practice plan ✔︎', 'Start with {step}{more}.'],
+    ["Your plan's ready, {name}", '{step}{more} 🎵'],
+  ] },
   // A friendly nudge at another time of day, as well as the set one.
   'practice-nudge': { cat: 'streak', mood: 'Excited', to: '/student/session', lines: [
     ['Got 10 minutes, {name}?', 'A quick practice now makes tonight easier 🎶'],

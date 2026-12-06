@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { piecesOf, onPiece, minutesOnPiece, pieceFields, pieceLabel } from '../sessionPieces'
+import { piecesOf, onPiece, minutesOnPiece, pieceFields, pieceFieldsTimed, pieceLabel } from '../sessionPieces'
 import { derivePieceStats } from '../pieces'
 import type { Piece, PracticeSession } from '@/types'
 
@@ -59,5 +59,22 @@ describe('labels and Library totals', () => {
       { ...one, id: 's2', pieceName: 'p2', date: '2026-11-02', confidenceRating: 7 },
     ] as PracticeSession[]
     expect(derivePieceStats(piece, sessions).totalMinutes).toBe(15 + 30)
+  })
+})
+
+describe('saving pieces by time played', () => {
+  it('one piece writes just pieceName', () => {
+    expect(pieceFieldsTimed({ p1: 1200 }, 20)).toEqual({ pieceName: 'p1' })
+  })
+  it('splits minutes by time on each, adding up, longest first', () => {
+    const f = pieceFieldsTimed({ p1: 900, p2: 300 }, 20)
+    expect(f.pieceName).toBe('p1')
+    expect(f.pieceMinutes).toEqual({ p1: 15, p2: 5 })
+  })
+  it('too short to split keeps the piece played longest', () => {
+    expect(pieceFieldsTimed({ p1: 20, p2: 40 }, 1).pieceName).toBe('p2')
+  })
+  it('no piece writes nothing', () => {
+    expect(pieceFieldsTimed({}, 20)).toEqual({})
   })
 })

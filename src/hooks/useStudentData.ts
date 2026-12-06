@@ -6,6 +6,8 @@ import { subscribeRecordings } from '@/lib/firebase/recordings'
 import { subscribeStudentMessages } from '@/lib/firebase/messages'
 import { subscribeStudentSchedule } from '@/lib/firebase/schedule'
 import { subscribeStudentAssignments } from '@/lib/firebase/assignments'
+import { subscribeNextPlan } from '@/lib/firebase/plans'
+import { usePlanStore } from '@/stores/planStore'
 import { usePracticeStore } from '@/stores/practiceStore'
 import { readSnapshot, writeSnapshot, snapshotKey, type Snapshot } from '@/lib/cache/snapshot'
 import { SNAPSHOT_KEYS } from '@/stores/practiceStore'
@@ -123,6 +125,8 @@ export function useStudentData(userId: string | undefined) {
       // dashboard, Today, the bell, the tab bar and the studio pages all
       // read this one copy.
       subscribeStudentAssignments(userId, guarded(setAssignments)),
+      // The plan waiting for the next session: the prep page, Today and the reminders.
+      subscribeNextPlan(userId, guarded((plan) => usePlanStore.getState().set(plan))),
     ]
     return () => {
       // Cancelled, not saved: this also runs on signing out, and a write
@@ -138,6 +142,7 @@ export function useStudentData(userId: string | undefined) {
       // it, and a remount of the same account must not stop a session.
       resetUserData(true)
       useStudentStudioStore.getState().reset()
+      usePlanStore.getState().reset()
     }
   }, [userId, setSessions, setPieces, setPerformances, setRecordings, setMessages, setLessons, setAssignments, resetUserData])
 }
