@@ -12,7 +12,7 @@ function clock(sec: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${String(m).padStart(2, '0')}:${r}`
 }
 
-/** What the clock shows: the time, its caption, and how far round the light has come. */
+/** What the clock shows: the time, its caption (read aloud, not drawn), and how far round the light has come. */
 export function clockFace(elapsedSec: number, mode: 'free' | 'timed', goalMin: number) {
   if (mode === 'timed' && goalMin > 0) {
     const goal = goalMin * 60
@@ -74,27 +74,26 @@ export default function SessionClock({
   const timeColor = f.over ? 'var(--clay-success-fg)' : 'var(--clay-ink)'
   if (compact) {
     return (
-      <motion.button type="button" onClick={onToggle} whileTap={{ scale: 0.97 }} aria-label={running ? 'Pause the session' : 'Resume the session'}
-        className="flex w-full items-center gap-4 rounded-[20px] px-3.5 py-2.5 text-left" style={{ background: 'var(--clay-bg-deep)' }}>
+      <motion.button type="button" onClick={onToggle} whileTap={{ scale: 0.97 }} aria-label={`${f.time}, ${f.sub}. ${running ? 'Pause' : 'Resume'} the session`}
+        className="flex w-full items-center gap-4 rounded-[var(--clay-r-md)] px-3.5 py-2.5 text-left" style={{ background: 'var(--clay-bg-deep)' }}>
         <span className="relative block shrink-0" style={{ width: 54, height: 54 }}>
           <Ring size={54} p={f.p} color={f.color} base={f.base} line={1.5} />
         </span>
         <span className="flex flex-col">
-          <span className="text-[32px] font-extrabold leading-none tabular-nums" style={{ letterSpacing: '-.02em', color: timeColor }}>{f.time}</span>
-          <span className="mt-1 text-[12px] font-semibold" style={{ color: 'var(--clay-dim)' }}>{f.sub} · {running ? 'tap to pause' : 'paused'}</span>
+          <span className="text-[28px] font-bold leading-none tabular-nums" style={{ letterSpacing: '-.02em', color: timeColor }}>{f.time}</span>
+          <span className="mt-1 text-xs font-semibold" style={{ color: 'var(--clay-dim)' }}>{running ? 'Tap to pause' : 'Paused'}</span>
         </span>
       </motion.button>
     )
   }
   return (
     <div className="flex justify-center">
-      <motion.button type="button" onClick={onToggle} whileTap={{ scale: 0.97 }} aria-label={running ? 'Pause the session' : 'Resume the session'}
+      <motion.button type="button" onClick={onToggle} whileTap={{ scale: 0.97 }} aria-label={`${f.time}, ${f.sub}. ${running ? 'Pause' : 'Resume'} the session`}
         className="relative" style={{ width: size, height: size }}>
         <Ring size={size} p={f.p} color={f.color} base={f.base} line={2} />
         <span className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="font-extrabold leading-none tabular-nums" style={{ fontSize: size >= 230 ? 54 : size >= 190 ? 44 : 36, letterSpacing: '-.02em', color: timeColor }}>{f.time}</span>
-          <span className="mt-1.5 text-[12px] font-semibold" style={{ color: 'var(--clay-dim)' }}>{f.sub}</span>
-          <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-[.12em]" style={{ color: 'var(--clay-faint)' }}>{running ? 'tap to pause' : 'tap to resume'}</span>
+          <span className="font-bold leading-none tabular-nums" style={{ fontSize: Math.round(size * 0.16), letterSpacing: '-.02em', color: timeColor }}>{f.time}</span>
+          <span className="mt-2 text-[10px] font-bold uppercase tracking-widest" style={{ color: 'var(--clay-faint)' }}>{running ? 'Tap to pause' : 'Tap to resume'}</span>
         </span>
       </motion.button>
     </div>

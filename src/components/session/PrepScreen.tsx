@@ -73,21 +73,21 @@ export default function PrepScreen({
             <span className="text-[15px] font-semibold" style={{ color: 'var(--clay-dim)' }}>{dateLabel}</span>
             <span className="w-10" />
           </div>
-          <h1 className="mt-3 text-[28px] font-extrabold" style={{ letterSpacing: '-.02em' }}>Get ready to practise</h1>
+          <h1 className="mt-3 text-[27px] font-semibold leading-tight">Get ready to practise</h1>
 
-          <p className="mb-2 mt-5 text-[11px] font-bold uppercase tracking-[.1em]" style={{ color: 'var(--clay-dim)' }}>How do you want to practise?</p>
+          <p className="mb-2 mt-5 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--clay-dim)' }}>How do you want to practise?</p>
           <div className="flex gap-2.5">
-            <button type="button" aria-pressed={mode === 'free'} onClick={() => setMode('free')} className="flex-1 rounded-[18px] p-3 text-left" style={card(mode === 'free')}>
+            <button type="button" aria-pressed={mode === 'free'} onClick={() => setMode('free')} className="flex-1 rounded-[var(--clay-r-md)] p-3 text-left" style={card(mode === 'free')}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--clay-accent-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M10 2h4 M12 9v4l2.5 1.5" />
               </svg>
-              <span className="mt-1.5 block text-[16px] font-extrabold">Free practice</span>
+              <span className="mt-1.5 block text-[16px] font-bold">Free practice</span>
             </button>
-            <button type="button" aria-pressed={mode === 'timed'} onClick={() => setMode('timed')} className="flex-1 rounded-[18px] p-3 text-left" style={card(mode === 'timed')}>
+            <button type="button" aria-pressed={mode === 'timed'} onClick={() => setMode('timed')} className="flex-1 rounded-[var(--clay-r-md)] p-3 text-left" style={card(mode === 'timed')}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--clay-accent-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <circle cx="12" cy="13" r="8" /><path d="M12 13V8.5 M12 13l3 2" /><path d="M12 5V2h4l-1 1.5 1 1.5h-4" fill="var(--clay-accent-ink)" />
               </svg>
-              <span className="mt-1.5 block text-[16px] font-extrabold">Timed practice</span>
+              <span className="mt-1.5 block text-[16px] font-bold">Timed practice</span>
             </button>
           </div>
 
@@ -128,7 +128,7 @@ export default function PrepScreen({
 
           <div data-coach="prep-plan" className="mt-6">
           <div className="mb-1 flex items-baseline justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-[.1em]" style={{ color: 'var(--clay-dim)' }}>My plan</span>
+            <span className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--clay-dim)' }}>My plan</span>
             {planned.length > 0 && !edited && (
               <span className="text-[12px] font-semibold" style={{ color: 'var(--clay-accent-ink)' }}>Planned after your last session</span>
             )}
@@ -146,8 +146,8 @@ export default function PrepScreen({
           type="button"
           onClick={() => start(true)}
           whileTap={{ scale: 0.96 }}
-          className="w-full py-4 text-[16px] font-semibold"
-          style={{ borderRadius: 'var(--clay-r-lg)', background: 'var(--clay-accent)', color: 'var(--clay-on-accent)', boxShadow: 'var(--clay-accent-shadow)' }}
+          className="min-h-[58px] w-full text-[17px] font-bold"
+          style={{ borderRadius: 'var(--clay-r-md)', background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}
         >
           Start my practice session
         </motion.button>

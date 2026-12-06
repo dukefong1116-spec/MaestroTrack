@@ -282,7 +282,7 @@ export default function TourLayer() {
       {/* What stops taps: four clear panels round the lit element, leaving
           a hole that taps go straight through — or all of it, with nothing
           lit. They draw nothing themselves. */}
-      {show.block && (box ? (
+      {show.block && (box && !show.still ? (
         <>
           <div className="pointer-events-auto fixed left-0 right-0 top-0" style={{ height: Math.max(0, box.top) }} />
           <div className="pointer-events-auto fixed left-0 right-0 bottom-0" style={{ top: box.top + box.height }} />

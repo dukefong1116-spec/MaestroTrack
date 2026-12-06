@@ -1089,10 +1089,10 @@ export default function SessionPage() {
     navigate(tour === 'streak' ? '/student' : '/student/practice')
   }
 
-  const panel = 'rounded-[18px] px-3 py-2.5'
+  const panel = 'rounded-[var(--clay-r-md)] px-3.5 py-3'
   const panelStyle: React.CSSProperties = { background: 'var(--clay-surface)', boxShadow: 'inset 0 0 0 1px var(--clay-line)' }
   const PanelHead = ({ id, title, children }: { id: ToolId; title: string; children?: React.ReactNode }) => (
-    <div className="flex items-center gap-1.5 text-[11.5px] font-extrabold uppercase tracking-[.05em]" style={{ color: 'var(--clay-dim)' }}>
+    <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--clay-dim)' }}>
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={TOOL_ICONS[id]} /></svg>
       {title}
       {children}
@@ -1129,8 +1129,8 @@ export default function SessionPage() {
       style={{ background: 'var(--clay-page)', fontFamily: 'var(--clay-font)', color: 'var(--clay-ink)', paddingTop: 'env(safe-area-inset-top)' }}
     >
       {/* Femata: a pat opens the tools (no talking on this page). Drag it anywhere. */}
-      <FemataBuddy mood={timerRunning ? 'focused' : 'sleepy'} spot="session2" size={64} coach="session-tools"
-        bottom="calc(4px + env(safe-area-inset-bottom))"
+      <FemataBuddy mood={timerRunning ? 'focused' : 'sleepy'} spot="session3" size={64} coach="session-tools"
+        bottom="calc(81px + env(safe-area-inset-bottom))"
         onPat={(at) => setFan((f) => (f ? null : at))}
         onPick={() => setFan(null)} />
       {fan && <ToolFan cx={fan.x} cy={fan.y} open={tools} onToggle={toggleTool} onClose={() => setFan(null)} />}
@@ -1155,12 +1155,12 @@ export default function SessionPage() {
               onChange={(e) => setTitleDraft(e.target.value)}
               onBlur={() => { sp.setTitle(titleDraft === defaultTitle ? null : titleDraft); setRenaming(false) }}
               onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
-              className="min-w-0 flex-1 bg-transparent text-center text-[19px] font-extrabold outline-none"
+              className="min-w-0 flex-1 bg-transparent text-center text-[19px] font-semibold outline-none"
               style={{ borderBottom: '2px solid var(--clay-accent)', color: 'var(--clay-ink)' }}
             />
           ) : (
             <button type="button" onClick={() => { setTitleDraft(sp.title ?? defaultTitle); setRenaming(true) }} aria-label="Rename this session"
-              className="flex min-w-0 flex-1 items-center justify-center gap-1.5 text-[19px] font-extrabold">
+              className="flex min-w-0 flex-1 items-center justify-center gap-1.5 text-[19px] font-semibold">
               <span className="truncate">{sp.title ?? defaultTitle}</span>
               <Pencil size={14} className="shrink-0" style={{ color: 'var(--clay-faint)' }} />
             </button>
@@ -1223,14 +1223,14 @@ export default function SessionPage() {
                     className="grid h-11 w-11 shrink-0 place-items-center rounded-full" style={{ background: metroOn ? 'var(--clay-accent-ink)' : 'var(--clay-accent)' }}>
                     <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>{metroOn ? <rect x="6" y="6" width="12" height="12" rx="2" fill="#fff" /> : <path d="M8 5v14l11-7z" fill="#fff" />}</svg>
                   </motion.button>
-                  <button type="button" aria-label="Slower" onClick={() => setBpm(Math.max(30, bpm - 1))} className="h-[34px] w-[34px] shrink-0 rounded-full text-[20px] font-extrabold" style={{ background: 'var(--clay-bg-deep)' }}>−</button>
+                  <button type="button" aria-label="Slower" onClick={() => setBpm(Math.max(30, bpm - 1))} className="h-[34px] w-[34px] shrink-0 rounded-full text-[20px] font-bold" style={{ background: 'var(--clay-bg-deep)' }}>−</button>
                   <div className="flex min-w-[70px] flex-col items-center">
-                    <span className="text-[26px] font-extrabold leading-none tabular-nums">{bpm}</span>
+                    <span className="text-[26px] font-bold leading-none tabular-nums">{bpm}</span>
                     <span className="text-[11px] font-semibold" style={{ color: 'var(--clay-dim)' }}>{tempoName(bpm)}</span>
                   </div>
-                  <button type="button" aria-label="Faster" onClick={() => setBpm(Math.min(240, bpm + 1))} className="h-[34px] w-[34px] shrink-0 rounded-full text-[20px] font-extrabold" style={{ background: 'var(--clay-bg-deep)' }}>+</button>
+                  <button type="button" aria-label="Faster" onClick={() => setBpm(Math.min(240, bpm + 1))} className="h-[34px] w-[34px] shrink-0 rounded-full text-[20px] font-bold" style={{ background: 'var(--clay-bg-deep)' }}>+</button>
                   <motion.button type="button" whileTap={{ scale: 0.92 }} onClick={handleTap} aria-label="Tap the beat to set the tempo"
-                    className="ml-auto h-11 shrink-0 rounded-full px-4 text-[14px] font-extrabold" style={{ background: 'var(--clay-accent-soft)', color: 'var(--clay-accent-ink)' }}>
+                    className="ml-auto h-11 shrink-0 rounded-full px-4 text-[14px] font-bold" style={{ background: 'var(--clay-accent-soft)', color: 'var(--clay-accent-ink)' }}>
                     TAP
                   </motion.button>
                 </div>
@@ -1249,8 +1249,8 @@ export default function SessionPage() {
                 ) : (
                   <div className={`flex items-center gap-3.5 ${compact ? '' : 'mt-1.5'}`}>
                     <div className="flex min-w-[62px] items-baseline gap-0.5">
-                      <span className="font-black leading-none" style={{ fontSize: compact ? 34 : 46 }}>{reading ? reading.note : '—'}</span>
-                      {reading && <span className="text-[16px] font-extrabold" style={{ color: 'var(--clay-dim)' }}>{reading.octave}</span>}
+                      <span className="font-bold leading-none" style={{ fontSize: compact ? 34 : 46 }}>{reading ? reading.note : '—'}</span>
+                      {reading && <span className="text-[16px] font-semibold" style={{ color: 'var(--clay-dim)' }}>{reading.octave}</span>}
                     </div>
                     <div className="flex-1">
                       <div className="relative h-[26px]">
@@ -1280,16 +1280,16 @@ export default function SessionPage() {
                   <motion.button type="button" whileTap={{ scale: preparing ? 1 : 0.92 }} disabled={preparing}
                     onClick={recording ? () => void stopRecording() : () => void startRecording()}
                     aria-label={recording ? 'Stop recording' : 'Record a take'}
-                    className="grid h-12 w-12 shrink-0 place-items-center rounded-full"
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-full"
                     style={recording
-                      ? { background: 'var(--clay-surface)', boxShadow: '0 0 0 3px var(--clay-danger), 0 0 0 9px color-mix(in srgb, var(--clay-danger) 18%, transparent)' }
-                      : { boxShadow: 'inset 0 0 0 3px var(--clay-line)' }}>
+                      ? { background: 'var(--clay-surface)', boxShadow: 'inset 0 0 0 2.5px var(--clay-danger), 0 0 0 4px color-mix(in srgb, var(--clay-danger) 18%, transparent)' }
+                      : { boxShadow: 'inset 0 0 0 2.5px var(--clay-line)' }}>
                     {recording
-                      ? <span className="block h-[18px] w-[18px] rounded" style={{ background: 'var(--clay-danger)' }} />
-                      : <span className="block h-[28px] w-[28px] rounded-full" style={{ background: 'var(--clay-danger)' }} />}
+                      ? <span className="block h-[14px] w-[14px] rounded-[3px]" style={{ background: 'var(--clay-danger)' }} />
+                      : <span className="block h-[22px] w-[22px] rounded-full" style={{ background: 'var(--clay-danger)' }} />}
                   </motion.button>
                   <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-1.5 text-[14px] font-extrabold" style={{ color: recording ? 'var(--clay-danger)' : 'var(--clay-ink)' }}>
+                    <p className="flex items-center gap-1.5 text-[14px] font-semibold" style={{ color: recording ? 'var(--clay-danger)' : 'var(--clay-ink)' }}>
                       {recording && <motion.span className="block h-2 w-2 rounded-full" style={{ background: 'var(--clay-danger)' }} animate={{ opacity: [1, 0.25, 1] }} transition={{ duration: 1.2, repeat: Infinity }} />}
                       {preparing ? 'Waiting for the mic…' : recording ? 'Recording' : clips.length ? `${clips.length} take${clips.length > 1 ? 's' : ''} so far` : 'Record a take'}
                       {recording && <span className="ml-auto tabular-nums" style={{ color: 'var(--clay-ink)' }}>{Math.floor(recSeconds / 60)}:{String(recSeconds % 60).padStart(2, '0')}</span>}
@@ -1351,16 +1351,14 @@ export default function SessionPage() {
         </div>
         )}
 
-        {/* small timer (left) and counter (right): no card, no title */}
-        {(tools.includes('timer') || tools.includes('counter')) && (
-          <div className="flex h-[70px] shrink-0 items-center px-1">
-            {tools.includes('timer') && <SmallTimer />}
-            {tools.includes('counter') && <span className="ml-auto"><Counter /></span>}
-          </div>
-        )}
+        {/* The row above Finish where Femata rests and the small timer
+            (left) and counter start out; both can be dragged anywhere. */}
+        <div className="h-[70px] shrink-0" aria-hidden />
+        {tools.includes('timer') && <SmallTimer place={{ left: 'max(18px, calc((100vw - 448px) / 2 + 18px))', bottom: 'calc(90px + env(safe-area-inset-bottom))' }} />}
+        {tools.includes('counter') && <Counter place={{ right: 'calc(max(14px, env(safe-area-inset-right)) + 84px)', bottom: 'calc(85px + env(safe-area-inset-bottom))' }} />}
       </div>
 
-      {/* Finish, always on screen, with Femata docked beside it. */}
+      {/* Finish, always on screen, with Femata resting just above it. */}
       <div className="mx-auto w-full max-w-md shrink-0 px-[18px] pt-2" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
         {saveError && (
           <p className="mb-3 rounded-2xl px-4 py-3 text-[13px] leading-relaxed" style={{ background: 'var(--clay-danger-bg)', color: 'var(--clay-danger)' }}>
@@ -1372,13 +1370,11 @@ export default function SessionPage() {
             disabled={saving}
             data-coach="session-finish"
             whileTap={{ scale: 0.96 }}
-            className="py-4 text-[16px] font-semibold disabled:opacity-60"
+            className="min-h-[58px] w-full text-[17px] font-bold disabled:opacity-60"
             style={{
-              width: 'calc(100% - 78px)',
-              borderRadius: 'var(--clay-r-lg)',
+              borderRadius: 'var(--clay-r-md)',
               background: 'var(--clay-accent)',
               color: 'var(--clay-on-accent)',
-              boxShadow: 'var(--clay-accent-shadow)',
             }}
           >
             {saving ? 'Saving…' : 'Finish Session →'}

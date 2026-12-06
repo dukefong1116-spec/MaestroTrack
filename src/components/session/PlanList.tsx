@@ -20,8 +20,8 @@ export default function PlanList({ steps, folded, onToggle }: { steps: SessionSt
     const next = list.find((s) => !s.done)?.text ?? 'All done'
     return (
       <button type="button" onClick={() => setOpen(true)} aria-expanded={false}
-        className="mt-2 flex h-11 w-full items-center gap-2.5 rounded-[14px] px-3.5 text-left" style={{ background: 'var(--clay-bg-deep)' }}>
-        <span className="text-[11px] font-bold uppercase tracking-[.1em]" style={{ color: 'var(--clay-dim)' }}>My plan</span>
+        className="mt-2 flex h-11 w-full items-center gap-2.5 rounded-[var(--clay-r-md)] px-3.5 text-left" style={{ background: 'var(--clay-bg-deep)' }}>
+        <span className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--clay-dim)' }}>My plan</span>
         <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{next}</span>
         <span className="text-[12.5px] font-bold" style={{ color: 'var(--clay-accent-ink)' }}>{label}</span>
         <ChevronDown size={16} style={{ color: 'var(--clay-dim)' }} />
@@ -32,7 +32,7 @@ export default function PlanList({ steps, folded, onToggle }: { steps: SessionSt
   return (
     <div className="mt-2">
       <button type="button" onClick={() => setOpen(false)} disabled={!folded}
-        className="flex w-full justify-between text-[11px] font-bold uppercase tracking-[.1em]" style={{ color: 'var(--clay-dim)' }}>
+        className="flex w-full justify-between text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--clay-dim)' }}>
         <span>My plan</span><span style={{ color: 'var(--clay-accent-ink)' }}>{label}</span>
       </button>
       <ul className="mt-1">

@@ -83,7 +83,7 @@ export default function PlanEditor({
 
       {shown.length > 0 && !full && (
         <>
-          <p className="mb-2 mt-4 text-[11px] font-bold uppercase tracking-[.1em]" style={{ color: 'var(--clay-dim)' }}>Suggestions</p>
+          <p className="mb-2 mt-4 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--clay-dim)' }}>Suggestions</p>
           <div className="flex flex-wrap gap-1.5">
             {shown.map((s) => (
               <button key={s.id} type="button" onClick={() => add({ id: stepId(), text: s.text, source: s.source, ref: s.ref })}

@@ -24,7 +24,7 @@ function Menu({ open, onClose, align, children }: { open: boolean; onClose: () =
           <div className="fixed inset-0 z-[56]" onClick={onClose} aria-hidden />
           <motion.div
             initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.14 }}
-            className={`absolute top-12 z-[57] max-h-[52vh] w-[300px] max-w-[calc(100vw-40px)] overflow-y-auto rounded-[18px] p-2 ${align === 'left' ? 'left-0' : 'right-0'}`}
+            className={`absolute top-12 z-[57] max-h-[52vh] w-[300px] max-w-[calc(100vw-40px)] overflow-y-auto rounded-[var(--clay-r-md)] p-2 ${align === 'left' ? 'left-0' : 'right-0'}`}
             style={{ background: 'var(--clay-surface)', boxShadow: '0 16px 40px rgba(20,30,60,.22), 0 0 0 1px var(--clay-line)' }}
           >
             {children}
@@ -75,7 +75,7 @@ export default function Pickers({
         label={category ?? 'Category'} onClick={() => setMenu(menu === 'category' ? null : 'category')} />
 
       <Menu open={menu === 'piece'} onClose={() => { setMenu(null); setAdding(false) }} align="left">
-        <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-[.1em]" style={{ color: 'var(--clay-dim)' }}>Playing now · pick one or more</p>
+        <p className="px-2.5 pb-1 pt-1.5 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--clay-dim)' }}>Playing now · pick one or more</p>
         {pieces.map((p) => {
           const on = pieceIds.includes(p.id)
           return (

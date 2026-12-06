@@ -45,6 +45,8 @@ export interface Show {
   button?: string
   /** Block the rest of the screen while this shows. */
   block: boolean
+  /** Block the lit element too: shown, not touched, so nothing scrolls under it. */
+  still?: boolean
 }
 
 const HOME = '/student'
@@ -194,7 +196,7 @@ export function whatToShow(i: TourInput): Decision {
     text: 'Your progress lives here 🏆 badges, goals and patterns. Keep the streak going!',
   })
   if (path === SESSION && i.prepping && !seen.has('plan')) return show({
-    id: 'intro-plan', target: 'prep-plan', button: 'Got it', block: true,
+    id: 'intro-plan', target: 'prep-plan', button: 'Got it', block: true, still: true,
     text: 'Plan your practice here 📝 Add steps, tick them off as you play — and after you save, plan the next one.',
   })
   if (path === SESSION && !i.prepping && i.hasPieces && !seen.has('piece-prompt')) return show({
