@@ -54,6 +54,24 @@ function Floating({ id, place, onDragStart, children }: { id: string; place: CSS
   )
 }
 
+/** The timer's look: a raised key, like a device button. */
+const SOFT_KEY: CSSProperties = {
+  background: 'linear-gradient(180deg, var(--clay-surface), color-mix(in srgb, var(--clay-bg-deep) 70%, var(--clay-surface)))',
+  boxShadow: 'inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 0 rgba(0,0,0,.06), 0 6px 12px -6px rgba(16,19,26,.25), 0 0 0 1px var(--clay-line)',
+}
+
+/** Paper grain, faint, for the counter's clay. */
+const GRAIN = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E\")"
+
+/** The counter's look: a squishy jelly button of blue clay. */
+const JELLY: CSSProperties = {
+  backgroundColor: 'var(--clay-accent)',
+  backgroundImage: GRAIN,
+  color: 'var(--clay-on-accent)',
+  boxShadow: 'inset 0 -6px 10px rgba(0,0,0,.12), inset 0 4px 8px rgba(255,255,255,.5), 0 8px 16px -6px color-mix(in srgb, var(--clay-accent) 60%, transparent)',
+  WebkitTouchCallout: 'none',
+}
+
 function mmss(sec: number) {
   const s = Math.max(0, Math.ceil(sec))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
@@ -115,7 +133,7 @@ export function SmallTimer({ place }: { place: CSSProperties }) {
   const keys = (e: React.KeyboardEvent) => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') setEditing(false) }
   return (
     <Floating id="timer" place={place}>
-      <div className="flex h-[46px] items-center gap-2 rounded-[var(--clay-r-md)] pl-3.5 pr-2.5" style={{ boxShadow: 'inset 0 0 0 2px var(--clay-ink)', background: 'var(--clay-page)' }}>
+      <div className="flex h-[48px] items-center gap-2 rounded-[var(--clay-r-md)] pl-3.5 pr-2.5" style={SOFT_KEY}>
         {editing ? (
           <>
             <input autoFocus type="number" inputMode="numeric" min={0} max={300} value={mins} onChange={(e) => setMins(e.target.value.slice(0, 3))}
@@ -170,8 +188,8 @@ export function Counter({ place }: { place: CSSProperties }) {
       onPointerLeave={() => clearTimeout(hold.current)}
       onContextMenu={(e) => e.preventDefault()}
       onClick={() => { if (held.current) return; setN((x) => x + 1); haptic('tap') }}
-      className="grid h-14 w-14 select-none place-items-center rounded-full text-[21px] font-bold tabular-nums"
-      style={{ background: 'var(--clay-page)', border: '5px solid #8C8AD6', boxShadow: '0 0 0 6px color-mix(in srgb, #8C8AD6 25%, transparent)', color: 'var(--clay-ink)', WebkitTouchCallout: 'none' }}
+      className="grid h-16 w-16 select-none place-items-center rounded-full text-[22px] font-bold tabular-nums transition-transform active:scale-[.92]"
+      style={JELLY}
     >
       {n}
     </button>

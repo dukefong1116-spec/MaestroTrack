@@ -1355,7 +1355,7 @@ export default function SessionPage() {
             (left) and counter start out; both can be dragged anywhere. */}
         <div className="h-[70px] shrink-0" aria-hidden />
         {tools.includes('timer') && <SmallTimer place={{ left: 'max(18px, calc((100vw - 448px) / 2 + 18px))', bottom: 'calc(90px + env(safe-area-inset-bottom))' }} />}
-        {tools.includes('counter') && <Counter place={{ right: 'calc(max(14px, env(safe-area-inset-right)) + 84px)', bottom: 'calc(85px + env(safe-area-inset-bottom))' }} />}
+        {tools.includes('counter') && <Counter place={{ right: 'calc(max(14px, env(safe-area-inset-right)) + 84px)', bottom: 'calc(81px + env(safe-area-inset-bottom))' }} />}
       </div>
 
       {/* Finish, always on screen, with Femata resting just above it. */}
