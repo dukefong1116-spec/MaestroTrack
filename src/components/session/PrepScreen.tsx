@@ -126,13 +126,15 @@ export default function PrepScreen({
             </div>
           )}
 
-          <div className="mb-1 mt-6 flex items-baseline justify-between">
+          <div data-coach="prep-plan" className="mt-6">
+          <div className="mb-1 flex items-baseline justify-between">
             <span className="text-[11px] font-bold uppercase tracking-[.1em]" style={{ color: 'var(--clay-dim)' }}>My plan</span>
             {planned.length > 0 && !edited && (
               <span className="text-[12px] font-semibold" style={{ color: 'var(--clay-accent-ink)' }}>Planned after your last session</span>
             )}
           </div>
           <PlanEditor items={items} onChange={change} leftover={left} onLeftover={takeLeftover} suggestions={suggestions} />
+          </div>
         </div>
       </div>
 

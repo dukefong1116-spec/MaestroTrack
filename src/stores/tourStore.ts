@@ -14,9 +14,14 @@ export const useTourStore = create<{
   /** The joined-a-studio walk, up to the Studio tab. Memory too. */
   studioStep: StudioStep
   setStudioStep: (step: StudioStep) => void
+  /** The session's prep page is up. Memory too. */
+  prepping: boolean
+  setPrepping: (prepping: boolean) => void
 }>((set) => ({
   sub: null,
   setSub: (sub) => set({ sub }),
   studioStep: 'welcome',
   setStudioStep: (studioStep) => set({ studioStep }),
+  prepping: false,
+  setPrepping: (prepping) => set({ prepping }),
 }))

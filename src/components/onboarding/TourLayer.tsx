@@ -16,7 +16,7 @@ import { haptic } from '@/lib/haptics'
 const TOUR_MOOD: Partial<Record<ShowId, FemataMood>> = {
   today: 'happy', start: 'excited', category: 'thinking', tools: 'wink', finish: 'focused',
   streak: 'celebrate', history: 'wink', 'intro-library': 'thinking', 'intro-progress': 'proud',
-  'piece-prompt': 'excited', 'studio-welcome': 'happy', 'studio-settings': 'focused', 'studio-tab': 'wink', 'studio-page': 'happy',
+  'piece-prompt': 'excited', 'studio-welcome': 'happy', 'studio-settings': 'focused', 'studio-tab': 'wink', 'studio-page': 'happy', 'intro-plan': 'happy',
   // The teacher's tutorial.
   't-welcome': 'happy', 't-today': 'happy', 't-students': 'wink', 't-add-student': 'excited', 't-calendar': 'focused',
   't-new-lesson': 'excited', 't-lessons': 'thinking', 't-review': 'focused', 't-review-tip': 'proud', 't-more': 'wink',
@@ -72,6 +72,7 @@ export default function TourLayer() {
   const navigate = useNavigate()
   const pieces = usePracticeStore((s) => s.pieces)
   const sub = useTourStore((s) => s.sub)
+  const prepping = useTourStore((s) => s.prepping)
   const setSub = useTourStore((s) => s.setSub)
   const studioStep = useTourStore((s) => s.studioStep)
   const setStudioStep = useTourStore((s) => s.setStudioStep)
@@ -102,13 +103,14 @@ export default function TourLayer() {
     path: pathname,
     sub,
     hasPieces: pieces.some((p) => !p.status || p.status === 'active'),
+    prepping,
     firstName: (profile?.displayName ?? '').trim().split(/\s+/)[0] || 'there',
     inStudio: profile?.role === 'student' && !!profile.teacherId,
     studioName: profile?.studioName,
     teacherName: profile?.teacherName,
     studioStep,
     compact,
-  }), [onboarding?.tour, onboarding?.seen, pathname, sub, pieces, profile?.displayName,
+  }), [onboarding?.tour, onboarding?.seen, pathname, sub, prepping, pieces, profile?.displayName,
       profile?.role, profile?.teacherId, profile?.studioName, profile?.teacherName, studioStep, compact])
   const decision = teacherDecision ?? studentDecision
 

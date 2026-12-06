@@ -22,7 +22,7 @@ export type SessionSub = 'category' | 'tools' | 'finish' | 'saving'
 
 export type ShowId =
   | 'welcome' | 'today' | 'start' | 'category' | 'tools' | 'finish' | 'streak' | 'history'
-  | 'intro-library' | 'intro-progress' | 'piece-prompt'
+  | 'intro-library' | 'intro-progress' | 'piece-prompt' | 'intro-plan'
   | 'studio-welcome' | 'studio-settings' | 'studio-tab' | 'studio-page'
   // The teacher's tutorial (lib/utils/teacherTour).
   | 't-welcome' | 't-today' | 't-students' | 't-add-student' | 't-calendar' | 't-new-lesson' | 't-lessons'
@@ -61,6 +61,8 @@ export interface TourInput {
   sub: SessionSub | null
   /** The student has at least one active piece to pick. */
   hasPieces: boolean
+  /** The session's prep page is showing (before the clock starts). */
+  prepping?: boolean
   firstName: string
   /** In a studio — Studio replaces Settings in the bar. */
   inStudio?: boolean
@@ -191,7 +193,11 @@ export function whatToShow(i: TourInput): Decision {
     id: 'intro-progress', button: 'Got it', block: true,
     text: 'Your progress lives here 🏆 badges, goals and patterns. Keep the streak going!',
   })
-  if (path === SESSION && i.hasPieces && !seen.has('piece-prompt')) return show({
+  if (path === SESSION && i.prepping && !seen.has('plan')) return show({
+    id: 'intro-plan', target: 'prep-plan', button: 'Got it', block: true,
+    text: 'Plan your practice here 📝 Add steps, tick them off as you play — and after you save, plan the next one.',
+  })
+  if (path === SESSION && !i.prepping && i.hasPieces && !seen.has('piece-prompt')) return show({
     id: 'piece-prompt', target: 'session-pieces', mustTap: true, block: true,
     text: "You've got pieces now! 🎼 Tap Piece to pick what you're working on — you can choose more than one.",
   })
@@ -203,5 +209,6 @@ export const INTRO_SEEN: Partial<Record<ShowId, string>> = {
   'intro-library': 'library',
   'intro-progress': 'progress',
   'piece-prompt': 'piece-prompt',
+  'intro-plan': 'plan',
   'studio-page': 'studio',
 }

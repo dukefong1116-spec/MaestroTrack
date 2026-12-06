@@ -308,6 +308,11 @@ export default function SessionPage() {
    */
   const freshRef = useRef(!timerRunning && !timerStartedAt && timerAccumulatedSec === 0)
   const [prepping, setPrepping] = useState(() => freshRef.current && !inTour && params.get('finish') !== '1')
+  // The tutorial's plan tip shows on the prep page, and the Piece tip waits for the session.
+  useEffect(() => {
+    useTourStore.getState().setPrepping(prepping)
+    return () => useTourStore.getState().setPrepping(false)
+  }, [prepping])
   useEffect(() => {
     if (!freshRef.current) return
     // Nothing from an earlier session that never finished saving.

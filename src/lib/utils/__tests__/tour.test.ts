@@ -98,6 +98,12 @@ describe('after the tour', () => {
     expect(id(at({ ...done, path: '/student/session', hasPieces: true, seen: ['piece-prompt'] }))).toBe('none')
   })
 
+  it('introduces the plan once on the prep page, and holds the Piece tip for the session', () => {
+    expect(id(at({ ...done, path: '/student/session', prepping: true, hasPieces: true }))).toBe('intro-plan')
+    expect(id(at({ ...done, path: '/student/session', prepping: true, hasPieces: true, seen: ['plan'] }))).toBe('none')
+    expect(id(at({ ...done, path: '/student/session', prepping: false, hasPieces: true, seen: ['plan'] }))).toBe('piece-prompt')
+  })
+
   it('leaves every other page alone, and never redirects', () => {
     for (const path of ['/student', '/student/practice', '/student/settings']) {
       expect(at({ ...done, path })).toEqual({ kind: 'none' })
