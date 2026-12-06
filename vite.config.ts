@@ -111,9 +111,10 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         maximumFileSizeToCacheInBytes: 3_000_000,
         navigateFallback: '/index.html',
-        // Served by the server, never by the app: the league endpoints
-        // and the public pages behind shared links.
-        navigateFallbackDenylist: [/^\/api\//, /^\/s\//],
+        // Served by the server, never by the app: the league endpoints,
+        // the public pages behind shared links, and Firebase's sign-in
+        // pages (/__/auth, the Google window) passed on by vercel.json.
+        navigateFallbackDenylist: [/^\/api\//, /^\/s\//, /^\/__\//],
         cleanupOutdatedCaches: true,
         // Web Push: showing a push, and opening its page on a click.
         importScripts: ['push-sw.js'],
