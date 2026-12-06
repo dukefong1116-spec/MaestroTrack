@@ -159,7 +159,6 @@ function SessionDetailSheet({
                   <span className={i.done ? 'font-semibold' : ''}>{i.text}</span>
                 </p>
               ))}
-              <p className="mt-1.5 text-[11.5px]" style={{ color: 'var(--clay-dim)' }}>🔒 Only you can see your plan</p>
             </div>
           </>
         )}
