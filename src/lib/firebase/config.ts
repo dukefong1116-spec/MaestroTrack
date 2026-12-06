@@ -25,7 +25,12 @@ const EMULATOR_PROJECT_ID = 'demo-maestrotrack'
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  // On femataus.com the Google sign-in window runs on our own address
+  // (vercel.json passes /__/auth on to Firebase), so Google shows
+  // "continue to app.femataus.com" rather than Firebase's own address.
+  authDomain: typeof location !== 'undefined' && location.hostname.endsWith('.femataus.com')
+    ? location.host
+    : import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
   projectId: USING_EMULATOR ? EMULATOR_PROJECT_ID : import.meta.env.VITE_FIREBASE_PROJECT_ID,
   storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,

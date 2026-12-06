@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/((?!__/).*)",
       "headers": [
         {
           "key": "X-Frame-Options",
@@ -46,6 +46,14 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/__/auth/:path*",
+      "destination": "https://maestrotrack-3c2cf.firebaseapp.com/__/auth/:path*"
+    },
+    {
+      "source": "/__/firebase/:path*",
+      "destination": "https://maestrotrack-3c2cf.firebaseapp.com/__/firebase/:path*"
+    },
     {
       "source": "/s/:slug",
       "destination": "/api/share?slug=:slug"

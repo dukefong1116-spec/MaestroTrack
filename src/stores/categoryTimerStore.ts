@@ -12,7 +12,7 @@ import type { PracticeCategory } from '@/types'
  *
  * Its own store rather than more fields on practiceStore, but the same
  * lifetime: module-level, so it survives leaving a session and coming back
- * through "Resume", and gone on a reload exactly as the timer is.
+ * through "Resume", and kept across a reload exactly as the timer is.
  */
 
 type Seconds = Partial<Record<PracticeCategory, number>>
@@ -74,3 +74,16 @@ export const useCategoryTimer = create<CategoryTimerState>((set, get) => ({
 
   reset: () => set({ current: null, banked: {}, since: 0 }),
 }))
+
+// Kept across a reload alongside the session clock (see practiceStore).
+const CLOCK_KEY = 'femata_session_categories'
+try {
+  const c = JSON.parse(localStorage.getItem(CLOCK_KEY) ?? 'null') as Pick<CategoryTimerState, 'current' | 'banked' | 'since'> | null
+  if (c && c.current && Number.isFinite(c.since)) useCategoryTimer.setState({ current: c.current, banked: c.banked ?? {}, since: c.since })
+} catch { /* storage unavailable */ }
+useCategoryTimer.subscribe((s) => {
+  try {
+    if (!s.current) localStorage.removeItem(CLOCK_KEY)
+    else localStorage.setItem(CLOCK_KEY, JSON.stringify({ current: s.current, banked: s.banked, since: s.since }))
+  } catch { /* not kept */ }
+})

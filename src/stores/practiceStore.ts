@@ -26,7 +26,8 @@ interface PracticeState {
   live: Record<SnapshotKey, boolean>
   /** Fill in, from the saved copy, whatever has not arrived live yet. */
   hydrate: (snap: Snapshot) => void
-  resetUserData: () => void
+  /** keepClock: leave a running session's clock alone (a remount, not a new account). */
+  resetUserData: (keepClock?: boolean) => void
   setSessions: (sessions: PracticeSession[]) => void
   setPieces: (pieces: Piece[]) => void
   setPerformances: (performances: Performance[]) => void
@@ -87,10 +88,10 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     }
     return next
   }),
-  resetUserData: () => set({
+  resetUserData: (keepClock) => set({
     sessions: [], pieces: [], performances: [], recordings: [], messages: [], lessons: [], assignments: [],
     sessionsLoaded: false, live: { ...NOT_LIVE },
-    timerRunning: false, timerStartedAt: null, timerAccumulatedSec: 0,
+    ...(keepClock ? {} : { timerRunning: false, timerStartedAt: null, timerAccumulatedSec: 0 }),
   }),
   setSessions: (sessions) => set((s) => ({ sessions, sessionsLoaded: true, live: { ...s.live, sessions: true } })),
   setPieces: (pieces) => set((s) => ({ pieces, live: { ...s.live, pieces: true } })),
@@ -136,3 +137,25 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
 
   resetTimer: () => set({ timerRunning: false, timerStartedAt: null, timerAccumulatedSec: 0 }),
 }))
+
+/*
+ * The session clock outlives a page reload: a phone browser reloads a page
+ * you pull down on or come back to, and the session used to start again
+ * from 00:00. Only the three timer fields are kept; signing out clears them
+ * with the rest (resetUserData). A clock left running for over 12 hours is
+ * a session someone forgot, not one to resume.
+ */
+const TIMER_KEY = 'femata_session_clock'
+try {
+  const t = JSON.parse(localStorage.getItem(TIMER_KEY) ?? 'null') as Pick<PracticeState, 'timerRunning' | 'timerStartedAt' | 'timerAccumulatedSec'> | null
+  if (t && Number.isFinite(t.timerAccumulatedSec) && !(t.timerRunning && (!t.timerStartedAt || Date.now() - t.timerStartedAt > 12 * 3600_000))) {
+    usePracticeStore.setState({ timerRunning: !!t.timerRunning, timerStartedAt: t.timerStartedAt ?? null, timerAccumulatedSec: t.timerAccumulatedSec })
+  }
+} catch { /* storage unavailable: a reload starts afresh, as before */ }
+usePracticeStore.subscribe((s, p) => {
+  if (s.timerRunning === p.timerRunning && s.timerStartedAt === p.timerStartedAt && s.timerAccumulatedSec === p.timerAccumulatedSec) return
+  try {
+    if (!s.timerRunning && !s.timerAccumulatedSec) localStorage.removeItem(TIMER_KEY)
+    else localStorage.setItem(TIMER_KEY, JSON.stringify({ timerRunning: s.timerRunning, timerStartedAt: s.timerStartedAt, timerAccumulatedSec: s.timerAccumulatedSec }))
+  } catch { /* not kept */ }
+})

@@ -134,7 +134,9 @@ export function useStudentData(userId: string | undefined) {
       stopTeacherWatch()
       stopStudioLessons?.()
       unsubs.forEach((u) => u())
-      resetUserData()
+      // The clock stays: a change of account is caught above, which clears
+      // it, and a remount of the same account must not stop a session.
+      resetUserData(true)
       useStudentStudioStore.getState().reset()
     }
   }, [userId, setSessions, setPieces, setPerformances, setRecordings, setMessages, setLessons, setAssignments, resetUserData])
