@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import ConfirmEmailNudge from '@/components/auth/ConfirmEmailNudge'
 import { useNavigate } from 'react-router-dom'
 import Sticker from '@/components/stickers/Sticker'
 import NotificationBell from '@/components/notifications/NotificationBell'
@@ -176,6 +177,7 @@ export default function StudentDashboard() {
           until you practise, proud once today is lit, sad when a streak has
           just been lost. Tap it to pat it. */}
       <FemataBuddy mood={femataMood} tone={live.todayLit ? 'sunrise' : 'sky'} talk={femataTalk} announce={femataNews} />
+      <ConfirmEmailNudge />
       {/* Hello, with your face big enough to be yours. The photo opens
           Settings — for a student in a studio, the Studio tab has
           Settings' place in the bar. */}

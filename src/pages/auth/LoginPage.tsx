@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { motion } from 'framer-motion'
-import { signIn, getUserProfile, socialSignIn } from '@/lib/firebase/auth'
+import { signIn, getUserProfile, socialSignIn, socialProviders } from '@/lib/firebase/auth'
 import SocialButtons from '@/components/auth/SocialButtons'
 import type { User } from 'firebase/auth'
 import Input from '@/components/ui/Input'
@@ -52,7 +52,11 @@ export default function LoginPage() {
     } catch (e: unknown) {
       const err = e as { code?: string; message?: string }
       if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
-        setError('Invalid email or password.')
+        // Signing in with Google once, on an email never confirmed, makes
+        // Firebase drop that account's password (Google proves the address).
+        setError(socialProviders.google
+          ? "Invalid email or password. If you've used Continue with Google with this email, log in with Google or reset your password."
+          : 'Invalid email or password.')
       } else if (err.code === 'auth/too-many-requests') {
         setError('Too many attempts. Please wait and try again.')
       } else {
