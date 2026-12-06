@@ -14,6 +14,9 @@ import {
   signInWithCredential,
   GoogleAuthProvider,
   OAuthProvider,
+  updatePassword,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
   type User,
   type UserCredential,
 } from 'firebase/auth'
@@ -190,6 +193,39 @@ export async function socialSignIn(p: SocialProvider): Promise<User> {
     await user.delete().catch(() => signOut(auth))
     throw new Error(`There's no Femata account for this ${p === 'google' ? 'Google' : 'Apple'} account yet. Tap Get started to make one.`)
   })
+}
+
+/**
+ * A Google or Apple account adds a password, so its email and password
+ * work too. Firebase may first want a fresh sign-in: Google or Apple is
+ * asked again, for this same account (a different one is refused).
+ */
+export async function addPassword(password: string): Promise<void> {
+  await auth.authStateReady()
+  const u = auth.currentUser
+  if (!u?.email) throw new Error('You are not signed in.')
+  // updatePassword, not linking an email credential: on an account with no
+  // password it adds one, and linking is refused as "email already in use"
+  // because the account already holds that email.
+  try {
+    await updatePassword(u, password)
+  } catch (e) {
+    if ((e as { code?: string }).code !== 'auth/requires-recent-login') throw e
+    const apple = !u.providerData.some((p) => p.providerId === 'google.com')
+    if (isNativeApp) {
+      const again = apple
+        ? await (async () => {
+          const rawNonce = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('')
+          const { idToken } = await NativeSignIn.apple({ nonce: await sha256Hex(rawNonce) })
+          return new OAuthProvider('apple.com').credential({ idToken, rawNonce })
+        })()
+        : GoogleAuthProvider.credential((await NativeSignIn.google({ clientId: String(env.VITE_GOOGLE_IOS_CLIENT_ID ?? '') })).idToken)
+      await reauthenticateWithCredential(u, again)
+    } else {
+      await reauthenticateWithPopup(u, apple ? new OAuthProvider('apple.com') : new GoogleAuthProvider())
+    }
+    await updatePassword(u, password)
+  }
 }
 
 /** What to tell the person when Google or Apple sign-in fails ('' when they just closed it). */

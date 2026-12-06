@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Eye, EyeOff, Link2, Trophy, UserRound } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
-import { sendVerificationEmail } from '@/lib/firebase/auth'
+import { sendVerificationEmail, addPassword, socialError } from '@/lib/firebase/auth'
+import Input from '@/components/ui/Input'
 import { Panel, Block, Legend, FactRow, NavRow, SettingsScreen, ToggleRow } from '@/components/ui/Panel'
 import { updateUserProfile } from '@/lib/firebase/teacher'
 import { useAuthStore } from '@/stores/authStore'
@@ -41,6 +42,23 @@ export default function PrivacyPage() {
   async function onVerify() {
     setVerify('busy')
     try { await sendVerificationEmail(); setVerify('sent') } catch { setVerify('failed') }
+  }
+
+  // Google or Apple accounts have no password of their own; one can be added.
+  const [pw, setPw] = useState('')
+  const [pwState, setPwState] = useState<'idle' | 'busy' | 'done'>('idle')
+  const [pwError, setPwError] = useState('')
+  const noPassword = !!user?.email && !user.providerData.some((p) => p.providerId === 'password')
+  async function onSetPassword() {
+    if (pw.length < 8) { setPwError('Use at least 8 characters.'); return }
+    setPwError(''); setPwState('busy')
+    try { await addPassword(pw); setPw(''); setPwState('done') } catch (e) {
+      const code = String((e as { code?: string })?.code ?? '')
+      setPwState('idle')
+      setPwError(code === 'auth/weak-password' ? 'That password is too easy to guess. Try a longer one.'
+        : code === 'auth/user-mismatch' ? 'That was a different Google account. Use the one you sign in to Femata with.'
+        : socialError(e) || 'Not set. Try again.')
+    }
   }
 
   const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleString() : '—')
@@ -145,6 +163,26 @@ export default function PrivacyPage() {
             </Button>
             {verify === 'failed' && (
               <p className="mt-2 text-[13px] font-medium" style={{ color: 'var(--clay-danger)' }}>Could not send it. Try again in a minute.</p>
+            )}
+          </Block>
+        )}
+        {(noPassword || pwState === 'done') && (
+          <Block>
+            {pwState === 'done' ? (
+              <p className="text-[13px] font-medium" style={{ color: 'var(--clay-success-fg)' }}>
+                Password set. You can now log in with your email and this password, or with Google as before.
+              </p>
+            ) : (
+              <>
+                <p className="mb-3 text-[13px]" style={{ color: 'var(--clay-dim)' }}>
+                  You sign in with {user?.providerData.some((p) => p.providerId === 'google.com') ? 'Google' : 'Apple'}. Add a password to also log in with your email ({user?.email}).
+                </p>
+                <Input type="password" autoComplete="new-password" placeholder="New password (8+ characters)" value={pw}
+                  onChange={(e) => setPw(e.target.value)} error={pwError || undefined} />
+                <div className="mt-3">
+                  <Button variant="outline" onClick={onSetPassword} loading={pwState === 'busy'}>Set a password</Button>
+                </div>
+              </>
             )}
           </Block>
         )}
