@@ -1,4 +1,8 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
+import MessageThread from '@/components/messages/MessageThread'
+import { useAuthStore } from '@/stores/authStore'
+import { updateUserProfile } from '@/lib/firebase/teacher'
+import { useWide } from '@/hooks/useWide'
 import Femata from '@/components/femata/Femata'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { formatDistanceToNowStrict, parseISO } from 'date-fns'
@@ -58,6 +62,20 @@ export default function StudioPage() {
       .sort((a, b) => a.when.getTime() - b.when.getTime())[0]
   }, [lessons])
 
+  // iPad and Mac: the conversation sits beside everything else, so reading it here marks it read.
+  const wide = useWide()
+  const recordings = usePracticeStore((s) => s.recordings)
+  const uid = profile?.uid
+  const latestFromTeacher = thread.filter((m) => m.from === 'teacher').at(-1)?.createdAt ?? ''
+  const readAt = profile?.messagesReadAt ?? ''
+  useEffect(() => {
+    if (!wide || !uid || !latestFromTeacher || latestFromTeacher <= readAt) return
+    const at = new Date().toISOString()
+    const live = useAuthStore.getState().profile
+    if (live) useAuthStore.getState().setProfile({ ...live, messagesReadAt: at })
+    void updateUserProfile(uid, { messagesReadAt: at }).catch(() => {})
+  }, [wide, uid, latestFromTeacher, readAt])
+
   if (!profile) return null
   if (!teacherId) return <Navigate to="/student" replace />
 
@@ -72,6 +90,7 @@ export default function StudioPage() {
     <div className="flex min-h-[calc(100dvh-8.5rem)] flex-col lg:min-h-[calc(100dvh-4rem)]">
       <h1 className="mb-4 text-[26px] font-bold" style={{ color: 'var(--clay-ink)' }}>Studio</h1>
 
+      <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-stretch lg:gap-5">
       <div className="flex flex-1 flex-col overflow-hidden" style={{ background: 'var(--clay-surface)', borderRadius: 'var(--clay-r-md)', border: '1px solid var(--clay-line)' }}>
         {/* Who */}
         <div className="flex items-center gap-3 px-5 py-4">
@@ -101,7 +120,7 @@ export default function StudioPage() {
         <LastLessonNotes />
 
         {/* The conversation, as a little chat */}
-        <Link to="/student/studio/messages" className="block px-5 py-4" style={{ borderTop: '1px solid var(--clay-line)' }}>
+        <Link to="/student/studio/messages" className="block px-5 py-4 lg:hidden" style={{ borderTop: '1px solid var(--clay-line)' }}>
           <div className="mb-2 flex items-center justify-between gap-2">
             <h2 className="text-[15px] font-bold" style={{ color: 'var(--clay-ink)' }}>Messages</h2>
             {/* The arrow says the whole conversation is a tap away. */}
@@ -185,6 +204,23 @@ export default function StudioPage() {
             </div>
           )}
         </div>
+      </div>
+
+      {wide && (
+        <section aria-label="Messages" className="flex max-h-[calc(100dvh-8rem)] min-h-[520px] flex-col overflow-hidden" style={{ background: 'var(--clay-surface)', borderRadius: 'var(--clay-r-md)', border: '1px solid var(--clay-line)' }}>
+          <div className="flex items-center gap-3 px-5 py-3.5" style={{ borderBottom: '1px solid var(--clay-line)' }}>
+            {profile.teacherAvatar
+              ? <img src={profile.teacherAvatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+              : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[15px] font-bold" style={{ background: 'var(--clay-purple-bg)', color: 'var(--clay-purple-fg)' }}>{initial}</span>}
+            <p className="min-w-0 flex-1 truncate text-[15px] font-bold" style={{ color: 'var(--clay-ink)' }}>{profile.teacherName || 'Your teacher'}</p>
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col">
+            <MessageThread full me="student" teacherId={teacherId} studentId={profile.uid} otherName={teacher} messages={thread} recordings={recordings}
+              assignments={mine.map((x) => x.assignment)}
+              onOpenAssignment={(a) => navigate(`/student/studio/assignments?open=${encodeURIComponent(a.id)}`)} />
+          </div>
+        </section>
+      )}
       </div>
     </div>
   )
