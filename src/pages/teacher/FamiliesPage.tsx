@@ -13,6 +13,7 @@ import { StudioPage, Pill, Btn, Empty, Avatar, SectionTitle } from '@/components
 import { colorFor, inputStyle } from '@/components/teacher/studio/tokens'
 import { GroupEditor, InvoiceSheet, PaymentSheet, ReviewSheet } from '@/components/teacher/billing/sheets'
 import type { Family, Invoice, Payment } from '@/types'
+import { useWide } from '@/hooks/useWide'
 
 /**
  * Billing: each student is invoiced once a month, at the start of it, for
@@ -116,6 +117,7 @@ export default function FamiliesPage() {
 
   const months = Array.from({ length: 13 }, (_, i) => { const now = new Date(); return monthKey(new Date(now.getFullYear(), now.getMonth() + 1 - i, 1)) })
   const open = params.get('s') ? { kind: 's' as const, id: params.get('s')! } : params.get('g') ? { kind: 'g' as const, id: params.get('g')! } : null
+  const wide = useWide()
   const go = (next: { s?: string; g?: string } | null) => setParams(next ? (next as Record<string, string>) : {}, { replace: false })
 
   function exportCsv() {
@@ -136,10 +138,29 @@ export default function FamiliesPage() {
     </>
   )
 
+  // iPad and Mac: the list stays, and the one picked opens beside it.
+  let side: React.ReactNode = null
   if (open) {
     const unit = open.kind === 'g' ? units.find((u) => u.group?.id === open.id) : undefined
     const member = open.kind === 's' ? members.find((m) => m.id === open.id) : undefined
-    if (unit || member) {
+    if ((unit || member) && wide) {
+      side = (
+        <Detail
+          side
+          unit={unit}
+          member={member}
+          groups={groups}
+          invoices={member ? invoices.filter((i) => i.rosterId === member.id) : unit!.invoices}
+          draft={drafts.find(({ m }) => m.id === member?.id)}
+          period={period}
+          onOpen={go}
+          onMake={(ids) => setReviewing(drafts.filter(({ m }) => ids.includes(m.id)))}
+          onEditGroup={(g, startIds) => setEditing({ group: g, start: startIds })}
+          studio={profile?.studioName || profile?.displayName || 'Music lessons'}
+          teacher={profile?.displayName ?? ''}
+        />
+      )
+    } else if (unit || member) {
       return (
         <>
           <Detail
@@ -195,6 +216,8 @@ export default function FamiliesPage() {
       subtitle="Monthly invoices and payments"
       actions={<Btn kind="soft" onClick={() => setEditing({ group: null })}><Users size={15} /> New group</Btn>}
     >
+      <div className={wide ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,440px)]' : undefined}>
+      <div className="min-w-0">
       <div className="flex items-center gap-2 px-5 pt-3 sm:px-6">
         <select aria-label="Month" value={period} onChange={(e) => { setPeriod(e.target.value); setNotice('') }} className="min-h-[38px] rounded-[10px] border-0 px-2.5 text-[14px] font-semibold" style={inputStyle}>
           {months.map((k) => <option key={k} value={k}>{periodName(k, true)}</option>)}
@@ -246,6 +269,13 @@ export default function FamiliesPage() {
         <Empty fill mood="in-love" title="Nothing to bill yet">When your students have lessons on the calendar, they show up here, ready to invoice for the month.</Empty>
       )}
       <div className="h-4" />
+      </div>
+      {wide && (
+        <aside className="min-w-0" style={{ borderLeft: '1px solid var(--clay-line)' }}>
+          {side ?? <p className="px-6 py-16 text-center text-[13.5px]" style={{ color: 'var(--clay-dim)' }}>Pick a family or student to see their invoices and payments here.</p>}
+        </aside>
+      )}
+      </div>
       {sheets}
     </StudioPage>
   )
@@ -253,7 +283,7 @@ export default function FamiliesPage() {
 
 /* ── One student, or one group ───────────────────────────────────── */
 
-function Detail({ unit, member, groups, invoices, draft, period, onOpen, onMake, onEditGroup, studio, teacher }: {
+function Detail({ unit, member, groups, invoices, draft, period, onOpen, onMake, onEditGroup, studio, teacher, side }: {
   unit?: Unit
   member?: Member
   groups: Family[]
@@ -265,6 +295,8 @@ function Detail({ unit, member, groups, invoices, draft, period, onOpen, onMake,
   onEditGroup: (g: Family | null, start?: string[]) => void
   studio: string
   teacher: string
+  /** Drawn beside the list on a wide screen, rather than as its own page. */
+  side?: boolean
 }) {
   const today = dayKey(new Date())
   const group = unit?.group ?? groups.find((g) => g.id === member?.roster.familyId)
@@ -297,7 +329,7 @@ function Detail({ unit, member, groups, invoices, draft, period, onOpen, onMake,
   }
 
   return (
-    <StudioPage back={{ to: '/teacher/families', label: 'Billing' }} title={name} subtitle={group && member ? `In the ${group.name} group` : unit ? `Payment group · ${unit.people.length} student${unit.people.length === 1 ? '' : 's'}` : 'Billing'}
+    <StudioPage flush={side} back={side ? undefined : { to: '/teacher/families', label: 'Billing' }} title={name} subtitle={group && member ? `In the ${group.name} group` : unit ? `Payment group · ${unit.people.length} student${unit.people.length === 1 ? '' : 's'}` : 'Billing'}
       actions={unit ? <Btn kind="soft" onClick={() => onEditGroup(unit.group!)}>Edit group</Btn> : undefined}>
 
       {/* What they owe, and the two things you do here. */}
