@@ -13,6 +13,13 @@ const THEMES: { id: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { id: 'system', label: 'System', icon: Monitor },
 ]
 
+// Fixed colours on purpose: each card shows that theme, whatever the app is in now.
+const PREVIEW: Record<ThemeChoice, { bg: string; ink: string; card: string }> = {
+  light: { bg: '#F2F6FA', ink: '#000', card: '#fff' },
+  dark: { bg: '#000', ink: '#F0ECF8', card: '#212124' },
+  system: { bg: 'linear-gradient(90deg,#F2F6FA 50%,#000 50%)', ink: '#787EA1', card: 'linear-gradient(90deg,#fff 50%,#212124 50%)' },
+}
+
 export default function AppearancePage() {
   const { profile } = useAuth()
   const { prefs, set } = usePrefs()
@@ -36,7 +43,29 @@ export default function AppearancePage() {
       <Panel>
         <Block first>
           <Legend title="Theme" hint="System follows whatever your phone or computer is set to." />
-          <div className="grid grid-cols-3 gap-2">
+          {/* iPad and computer: a little picture of each theme. */}
+          <div className="hidden grid-cols-3 gap-3 lg:grid">
+            {THEMES.map(({ id, label }) => {
+              const on = prefs.theme === id
+              const p = PREVIEW[id]
+              return (
+                <button key={id} type="button" aria-pressed={on} onClick={() => void set({ theme: id })}
+                  className="flex flex-col gap-2 rounded-[14px] p-2.5 transition-transform active:scale-[.98]"
+                  style={{ border: `2px solid ${on ? 'var(--clay-accent)' : 'var(--clay-line)'}`, background: 'var(--clay-surface)' }}>
+                  <span aria-hidden="true" className="flex h-[92px] flex-col gap-1.5 overflow-hidden rounded-[10px] p-2.5 xl:h-[110px]" style={{ background: p.bg }}>
+                    <span className="h-2.5 w-[55%] rounded-full" style={{ background: p.ink }} />
+                    <span className="flex-1 rounded-lg" style={{ background: p.card }} />
+                    <span className="h-3.5 rounded-full" style={{ background: '#4BB6EC' }} />
+                  </span>
+                  <span className="flex items-center justify-center gap-2 text-sm font-semibold" style={{ color: 'var(--clay-ink)' }}>
+                    <span className="h-[18px] w-[18px] rounded-full" style={{ border: `2px solid ${on ? 'var(--clay-accent)' : 'var(--clay-line)'}`, background: on ? 'var(--clay-accent)' : 'transparent' }} />
+                    {label}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+          <div className="grid grid-cols-3 gap-2 lg:hidden">
             {THEMES.map(({ id, label, icon: Icon }) => {
               const on = prefs.theme === id
               return (
@@ -62,7 +91,17 @@ export default function AppearancePage() {
 
         <Block>
           <Legend title="Display size" hint="Scales the page. The navigation stays the size a thumb expects." />
-          <div className="grid grid-cols-4 gap-2">
+          <div className="hidden items-center gap-3.5 lg:flex">
+            <span className="text-[13px] font-semibold" style={{ color: 'var(--clay-ink)' }} aria-hidden="true">A</span>
+            <input type="range" min={0} max={SCALES.length - 1} step={1} aria-label="Display size"
+              aria-valuetext={prefs.displayScale === 100 ? 'Default' : `${prefs.displayScale}%`}
+              value={Math.max(0, (SCALES as readonly number[]).indexOf(prefs.displayScale))}
+              onChange={(e) => void set({ displayScale: SCALES[Number(e.target.value)] })}
+              className="flex-1" style={{ accentColor: 'var(--clay-accent)' }} />
+            <span className="text-[20px] font-semibold" style={{ color: 'var(--clay-ink)' }} aria-hidden="true">A</span>
+            <span className="w-16 text-right text-[13px] font-semibold" style={{ color: 'var(--clay-accent-ink)' }}>{prefs.displayScale === 100 ? 'Default' : `${prefs.displayScale}%`}</span>
+          </div>
+          <div className="grid grid-cols-4 gap-2 lg:hidden">
             {SCALES.map((s) => {
               const on = prefs.displayScale === s
               return (

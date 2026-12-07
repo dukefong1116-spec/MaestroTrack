@@ -216,7 +216,7 @@ export default function TimeGrid({
         return (
           <div key={date} className="min-w-0 flex-1" style={{ borderLeft: '1px solid var(--clay-line)' }}>
             {!compact && (
-              <div className="flex h-[52px] flex-col items-center justify-center gap-0.5" style={{ borderBottom: '1px solid var(--clay-line)' }}>
+              <div className="sticky top-0 z-[7] flex h-[52px] flex-col items-center justify-center gap-0.5" style={{ borderBottom: '1px solid var(--clay-line)', background: 'var(--clay-surface)' }}>
                 <span className="text-[11.5px] font-semibold" style={{ color: 'var(--clay-dim)' }}>{d.toLocaleDateString('en-US', { weekday: 'short' })}</span>
                 <span
                   className="flex h-[26px] min-w-[26px] items-center justify-center rounded-full px-1 text-[14px] font-bold"
@@ -291,7 +291,8 @@ export default function TimeGrid({
                     style={{
                       top, height: h,
                       padding: h >= 40 ? '3px 7px 10px' : '2px 7px',
-                      border: `1px solid ${tag.color}`,
+                      // Wide: a colour bar down the left, as a calendar app draws it.
+                      ...(compact ? { border: `1px solid ${tag.color}` } : { borderLeft: `3px solid ${tag.color}` }),
                       background: `${tag.color}${it.dragging ? '55' : '29'}`,
                       color: allCancelled ? 'var(--clay-dim)' : 'var(--clay-ink)',
                       textDecoration: allCancelled ? 'line-through' : 'none',

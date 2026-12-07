@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, Tag } from 'lucide-react'
+import { useWide as useBig } from '@/hooks/useWide'
 import { useAuth } from '@/hooks/useAuth'
 import { useTeacherStore } from '@/stores/teacherStore'
 import { useStudioSettings, useCalendar, saveItem, updateSeries } from '@/hooks/useStudioData'
@@ -42,10 +43,13 @@ export default function CalendarPage() {
   const { profile } = useAuth()
   const settings = useStudioSettings()
   const wide = useWide()
+  // iPad landscape and computers: the add button and tags move up into the header.
+  const big = useBig()
+  const [showTags, setShowTags] = useState(false)
   const lessons = useTeacherStore((s) => s.lessons)
   const occurrences = useTeacherStore((s) => s.occurrences)
   const today = dayKey(new Date())
-  const [view, setView] = useState<'week' | 'month'>('week')
+  const [view, setView] = useState<'day' | 'week' | 'month'>('week')
   const [anchor, setAnchor] = useState(today)
   const [open, setOpen] = useState<CalendarItem | null>(null)
   const [adding, setAdding] = useState(false)
@@ -70,6 +74,8 @@ export default function CalendarPage() {
   const [from, to] = view === 'month' ? [grid[0], grid[grid.length - 1]] : [monday, addDays(monday, 6)]
   const items = useCalendar(from, to)
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
+  // A single day at full width (iPad and computer); a phone's Week already shows one day.
+  const oneDay = wide && view === 'day'
 
   // Hours shown: the whole day, midnight to midnight.
   const startHour = 0
@@ -106,15 +112,32 @@ export default function CalendarPage() {
 
   const step = (n: number) => {
     if (view === 'month') { const d = new Date(a.getFullYear(), a.getMonth() + n, 1); setAnchor(dayKey(d)) }
-    else setAnchor(addDays(anchor, n * (wide ? 7 : 1)))
+    else setAnchor(addDays(anchor, n * (wide && !oneDay ? 7 : 1)))
   }
   const title = view === 'month'
     ? a.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    : oneDay
+      ? a.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
     : wide
       ? weekTitle(monday)
       // Short on a phone ("Fri, Nov 20"): the long form was cut off beside the buttons.
       : a.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
   const nowMinutes = now.getHours() * 60 + now.getMinutes()
+
+  // The grid runs midnight to midnight. On an iPad or computer, open it at
+  // the hour before the week's first lesson (or 7 am) instead of at 1 am.
+  const gridRef = useRef<HTMLDivElement>(null)
+  const scrolledFor = useRef('')
+  const firstMinute = items.length ? Math.min(...items.map((i) => Number(i.startTime.slice(0, 2)) * 60)) : 8 * 60
+  useEffect(() => {
+    const key = `${view}:${monday}:${items.length > 0}`
+    const el = gridRef.current
+    if (!big || view === 'month' || !el || scrolledFor.current === key) return
+    scrolledFor.current = key
+    const hour = Math.max(0, Math.floor(firstMinute / 60) - 1)
+    // On a big screen the grid scrolls in its own box, under the day names.
+    el.scrollTo({ top: hour * 56 })
+  }, [big, view, monday, items.length, firstMinute])
   const dayItems = items.filter((i) => i.date === anchor)
 
   return (
@@ -129,13 +152,13 @@ export default function CalendarPage() {
         data-coach="calendar-add"
         aria-hidden={nativeAdd || undefined}
         tabIndex={nativeAdd ? -1 : undefined}
-        className="glass glass-tint fixed right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full transition-transform active:scale-95 lg:right-6"
+        className="glass glass-tint fixed right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full transition-transform active:scale-95 lg:hidden"
         style={{ bottom: 'calc(92px + env(safe-area-inset-bottom))', visibility: nativeAdd ? 'hidden' : undefined }}
       >
         <Plus size={26} strokeWidth={2.4} aria-hidden="true" />
       </button>
       <div className="flex flex-wrap">
-        <aside className="order-2 w-full lg:order-1 lg:w-[260px] lg:shrink-0" style={{ borderRight: '1px solid var(--clay-line)' }}>
+        <aside className={`order-2 w-full lg:order-1 lg:w-[260px] lg:shrink-0 ${showTags ? '' : 'lg:hidden'}`} style={{ borderRight: '1px solid var(--clay-line)' }}>
           <TagsPanel counts={counts} />
         </aside>
         <div className="order-1 w-full min-w-0 lg:order-2 lg:w-auto lg:flex-1">
@@ -146,10 +169,27 @@ export default function CalendarPage() {
               <button type="button" onClick={() => step(1)} aria-label="Next" className="flex h-9 w-9 items-center justify-center rounded-[10px]" style={{ background: 'var(--clay-bg)', color: 'var(--clay-ink)' }}><ChevronRight size={18} /></button>
             </div>
             <h2 className="min-w-0 flex-1 truncate text-[17px] font-bold" style={{ color: 'var(--clay-ink)' }}>{title}</h2>
-            <Segmented label="View" value={view} onChange={setView} options={[{ value: 'week', label: wide ? 'Week' : 'Day' }, { value: 'month', label: 'Month' }]} />
+            <Segmented label="View" value={!wide && view === 'day' ? 'week' : view} onChange={setView}
+              options={wide
+                ? [{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]
+                : [{ value: 'week', label: 'Day' }, { value: 'month', label: 'Month' }]} />
+            {big && (
+              <>
+                <button type="button" onClick={() => setShowTags((v) => !v)} aria-pressed={showTags}
+                  className="flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-semibold"
+                  style={showTags ? { background: 'var(--clay-accent-soft)', color: 'var(--clay-accent-ink)' } : { background: 'var(--clay-bg)', color: 'var(--clay-ink)' }}>
+                  <Tag size={15} aria-hidden="true" /> Tags
+                </button>
+                <button type="button" onClick={() => setAdding(true)} data-coach="calendar-add"
+                  className="flex h-9 items-center gap-1.5 rounded-[10px] px-3.5 text-[13px] font-bold"
+                  style={{ background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}>
+                  <Plus size={16} strokeWidth={2.4} aria-hidden="true" /> Add a lesson or event
+                </button>
+              </>
+            )}
           </div>
 
-          {view === 'week' && (
+          {view !== 'month' && (
             <>
               {!wide && (
                 // Room under the days too, so they do not sit on the timeline's top line.
@@ -169,10 +209,10 @@ export default function CalendarPage() {
                 </div>
               )}
               {wide && <div style={{ borderBottom: '1px solid var(--clay-line)' }} />}
-              <div className={wide ? 'overflow-x-auto' : 'px-2 pb-3'}>
+              <div ref={gridRef} className={wide ? 'overflow-x-auto lg:max-h-[calc(100dvh-150px)] lg:overflow-y-auto' : 'px-2 pb-3'}>
                 <TimeGrid
-                  days={wide ? weekDays : [anchor]}
-                  items={wide ? items : dayItems}
+                  days={wide && !oneDay ? weekDays : [anchor]}
+                  items={wide && !oneDay ? items : dayItems}
                   tags={settings.tags}
                   startHour={startHour}
                   endHour={endHour}
