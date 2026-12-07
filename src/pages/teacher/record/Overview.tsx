@@ -7,12 +7,14 @@ import { LENGTH_CHOICES, hasOwnLength, hasOwnPrice, lessonMinutes, lessonPriceCe
 import { getAnalyticsSummary } from '@/lib/utils/analytics'
 import { needsReview, isOpen } from '@/lib/utils/assignments'
 import { inputCls, inputStyle } from '@/components/teacher/studio/tokens'
+import { Link } from 'react-router-dom'
+import DayBars, { lastDays } from '@/components/charts/DayBars'
 
 const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
-function Cell({ title, children }: { title: string; children: React.ReactNode }) {
+function Cell({ title, children, className = '' }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className="px-5 py-4 sm:px-6" style={{ boxShadow: '-1px 0 0 var(--clay-line), 0 -1px 0 var(--clay-line)' }}>
+    <section className={`px-5 py-4 sm:px-6 ${className}`} style={{ boxShadow: '-1px 0 0 var(--clay-line), 0 -1px 0 var(--clay-line)' }}>
       <h2 className="mb-3 text-[14.5px] font-bold" style={{ color: 'var(--clay-ink)' }}>{title}</h2>
       {children}
     </section>
@@ -38,6 +40,10 @@ export default function Overview({ m }: { m: Member }) {
   const mine = assignments.filter((a) => (m.uid && a.studentId === m.uid) || a.rosterId === m.id)
   const week = m.uid ? getAnalyticsSummary(sessions[m.uid] ?? [], m.profile?.weeklyGoalMinutes ?? 300) : null
   const attended = useMemo(() => items.filter((i) => i.rosterIds.includes(m.id) && i.attendance[m.id] === 'present').length, [items, m.id])
+  // iPad and Mac: the last four weeks as bars, against a seventh of their weekly goal.
+  const goalDay = Math.max(1, Math.round((m.profile?.weeklyGoalMinutes ?? 300) / 7))
+  const days = useMemo(() => (m.uid ? lastDays((sessions[m.uid] ?? []).map((x) => ({ date: x.date, minutes: x.durationMinutes })), 28) : []), [m.uid, sessions])
+  const avg = days.length ? Math.round(days.reduce((a, d) => a + d.minutes, 0) / days.length) : 0
   const held = useMemo(() => items.filter((i) => i.rosterIds.includes(m.id) && i.attendance[m.id]).length, [items, m.id])
 
   const savePrice = () => {
@@ -53,6 +59,12 @@ export default function Overview({ m }: { m: Member }) {
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
+      {m.uid && (
+        <Cell title="Practice · last 4 weeks" className="hidden md:col-span-2 lg:block xl:order-[-2]">
+          <p className="-mt-2 mb-3 text-[12.5px]" style={{ color: 'var(--clay-dim)' }}>avg {avg} min a day · goal {goalDay}</p>
+          <DayBars days={days.map((d, i) => ({ ...d, label: i % 7 === 0 || d.today ? d.label : '' }))} goal={goalDay} height={140} />
+        </Cell>
+      )}
       <Cell title="Contact and family">
         <label className="block text-[12.5px] font-medium" style={{ color: 'var(--clay-dim)' }}>Family
           <select className={`${inputCls} mt-1`} style={inputStyle} value={r.familyId ?? ''} onChange={(e) => void updateRosterStudent(m.id, { familyId: e.target.value || undefined })}>
@@ -94,7 +106,7 @@ export default function Overview({ m }: { m: Member }) {
         </p>
       </Cell>
 
-      <Cell title="At a glance">
+      <Cell title="At a glance" className="xl:order-[-1]">
         {[
           ['Lessons attended', held ? `${attended} of ${held} recorded` : '—'],
           ['Open assignments', String(mine.filter(isOpen).length)],
@@ -105,6 +117,17 @@ export default function Overview({ m }: { m: Member }) {
           <div key={k} className="flex justify-between py-1.5 text-[13.5px]"><span style={{ color: 'var(--clay-dim)' }}>{k}</span><strong style={{ color: 'var(--clay-ink)' }}>{v}</strong></div>
         ))}
       </Cell>
+
+      {mine.some(isOpen) && (
+        <Cell title="Assignments" className="hidden lg:block">
+          {mine.filter(isOpen).slice(0, 4).map((a) => (
+            <Link key={a.id} to="?tab=assignments" replace className="flex justify-between gap-3 py-1.5 text-[13.5px]">
+              <span className="truncate" style={{ color: 'var(--clay-ink)' }}>{a.title}</span>
+              <strong className="shrink-0 text-[12.5px]" style={{ color: needsReview(a) ? 'var(--clay-accent-ink)' : 'var(--clay-dim)' }}>{needsReview(a) ? 'To review' : 'Open'}</strong>
+            </Link>
+          ))}
+        </Cell>
+      )}
     </div>
   )
 }
