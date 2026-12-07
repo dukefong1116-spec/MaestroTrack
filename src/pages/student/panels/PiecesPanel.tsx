@@ -132,8 +132,9 @@ export default function PiecesPanel() {
         </Block>
       ) : (
         /* A library is a list, so these are rows divided by hairlines
-           rather than a grid of floating cards. */
-        <div>
+           rather than a grid of floating cards. Two columns of them on
+           iPad and Mac, where one would leave half the screen empty. */
+        <div className="lg:grid lg:grid-cols-2 lg:[&>*:nth-child(even)]:border-l lg:[&>*:nth-child(even)]:border-[var(--clay-line)]">
           {filtered.map((piece) => {
             const stats = derivePieceStats(piece, sessions)
             return (

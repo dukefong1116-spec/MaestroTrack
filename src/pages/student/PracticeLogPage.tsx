@@ -15,6 +15,7 @@ import { useAuthStore } from '@/stores/authStore'
 import ShareSheet from '@/components/share/ShareSheet'
 import { addPracticeSession, deletePracticeSession } from '@/lib/firebase/practice'
 import { useStreak } from '@/hooks/useStreak'
+import MonthHeat from '@/components/charts/MonthHeat'
 import { planOf } from '@/lib/streak/plan'
 import { computeSessionReward, type SessionReward } from '@/lib/utils/gamification'
 import { playSessionChime, primeAudioContext } from '@/lib/utils/sound'
@@ -531,6 +532,13 @@ export default function PracticeLogPage() {
                 {weekTotal} min this week
               </span>
             </div>
+          </Block>
+        </Panel>
+
+        {/* iPad and Mac: the month at a glance. */}
+        <Panel className="mb-6 hidden lg:block">
+          <Block first>
+            <MonthHeat sessions={sessions} goal={Math.max(1, Math.round((profile?.weeklyGoalMinutes ?? 300) / 7))} />
           </Block>
         </Panel>
 
