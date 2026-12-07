@@ -33,6 +33,8 @@ import { announce, firstLook, studentTalk, type Speech } from '@/lib/femata/talk
 import { useNotifications } from '@/hooks/useNotifications'
 import { INSTRUMENT_THEMES } from '@/lib/utils/instruments'
 import NextPlanCard from '@/components/session/NextPlanCard'
+import DayBars, { lastDays } from '@/components/charts/DayBars'
+import TodayLeagueCard from '@/components/league/TodayLeagueCard'
 import type { InstrumentType, Assignment, LessonSlot } from '@/types'
 
 function Snowflake({ size = 11 }: { size?: number }) {
@@ -138,6 +140,21 @@ export default function StudentDashboard() {
   const todayMinutes = sessions.filter((x) => x.date.slice(0, 10) === live.today).reduce((a, x) => a + x.durationMinutes, 0)
   const goalReached = todayMinutes >= dailyGoal
 
+  // Wide screens only: the last days as bars, and when you usually start.
+  const dayEntries = useMemo(() => sessions.map((x) => ({ date: x.date, minutes: x.durationMinutes })), [sessions])
+  const week = useMemo(() => lastDays(dayEntries, 7), [dayEntries])
+  const fortnight = useMemo(() => lastDays(dayEntries, 14), [dayEntries])
+  const avg = (d: { minutes: number }[]) => Math.round(d.reduce((a, x) => a + x.minutes, 0) / d.length)
+  const usualHour = useMemo(() => {
+    const since = Date.now() - 60 * 86_400_000
+    const hours = sessions
+      .filter((x) => x.createdAt && Date.parse(x.createdAt) > since)
+      .map((x) => new Date(Date.parse(x.createdAt) - x.durationMinutes * 60_000).getHours())
+      .sort((a, b) => a - b)
+    return hours.length >= 5 ? hours[Math.floor(hours.length / 2)] : null
+  }, [sessions])
+  const hourText = (h: number) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`
+
   // The thaw, celebrated once: Today saw the flame frozen today, and now
   // today is lit (by a session or a logged practice, wherever it happened).
   const [thawing, setThawing] = useState(false)
@@ -182,6 +199,10 @@ export default function StudentDashboard() {
       {/* Hello, with your face big enough to be yours. The photo opens
           Settings — for a student in a studio, the Studio tab has
           Settings' place in the bar. */}
+      {/* iPad and Mac: two columns — you and today on the left, what is
+          coming on the right. A phone stacks them as before. */}
+      <div className="space-y-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:items-start lg:gap-5 lg:space-y-0">
+      <div className="space-y-5">
       <div className="flex items-center gap-4 px-1">
         <button
           type="button"
@@ -341,6 +362,11 @@ export default function StudentDashboard() {
             This week {summary.totalMinutesThisWeek} of {weeklyGoal} min
             {minutesLeft > 0 ? ` · ${daysLeft} day${daysLeft === 1 ? '' : 's'} left` : ' · week done'}
           </p>
+          {!goalReached && usualHour !== null && (
+            <p className="mt-1 hidden text-[12.5px] lg:block" style={{ color: 'var(--clay-dim)' }}>
+              {dailyGoal - todayMinutes} minutes to go. You usually practise around {hourText(usualHour)}.
+            </p>
+          )}
         </Block>
 
         {/* Timely prompts — previously buried on the Reminders page */}
@@ -350,6 +376,27 @@ export default function StudentDashboard() {
           </Block>
         )}
       </Panel>
+      </div>
+
+      <div className="space-y-5">
+      {/* Wide screens: the last days at a glance — a week on iPad, two on a Mac. */}
+      <Panel className="hidden lg:block">
+        <Block first>
+          <button type="button" onClick={() => navigate('/student/practice')} className="w-full text-left">
+            <div className="flex items-baseline justify-between">
+              <p className="text-[15px] font-bold" style={{ color: 'var(--clay-ink)' }}>
+                <span className="xl:hidden">Last seven days</span><span className="hidden xl:inline">Last 14 days</span>
+              </p>
+              <p className="text-[13px] font-semibold tabular-nums" style={{ color: 'var(--clay-dim)' }}>
+                <span className="xl:hidden">{avg(week)}</span><span className="hidden xl:inline">{avg(fortnight)}</span> min/day
+              </p>
+            </div>
+            <div className="mt-3 xl:hidden"><DayBars days={week} goal={dailyGoal} /></div>
+            <div className="mt-3 hidden xl:block"><DayBars days={fortnight} goal={dailyGoal} /></div>
+          </button>
+        </Block>
+      </Panel>
+      <div className="hidden xl:block"><TodayLeagueCard /></div>
 
       {/* What is coming, quietly. */}
       {nextLesson && (
@@ -407,6 +454,8 @@ export default function StudentDashboard() {
           </Block>
         </Panel>
       )}
+      </div>
+      </div>
 
       {/* Mounted here rather than in the layout: every step points at
           something on this screen or at the bar under it, so the tour

@@ -32,6 +32,7 @@
      own faint tint or those controls vanish. */
   --clay-bg: #F2F6FA;
   --clay-bg-deep: #E1E7F4;
+  --clay-bar-soft: #CFE0F0; /* chart bars under the goal */
   --clay-surface: #FFFFFF;
   /* Table header rows: a faint tint, so they read as a header on white. */
   --clay-head: #F1F6FA;
@@ -113,6 +114,7 @@
     --clay-page: #000000;
     --clay-bg: #000000;
     --clay-bg-deep: #161618;
+    --clay-bar-soft: #3A3A40;
     --clay-surface: #212124;
     --clay-head: #000000;
 
@@ -160,6 +162,7 @@
   --clay-page: #000000;
   --clay-bg: #000000;
   --clay-bg-deep: #161618;
+  --clay-bar-soft: #3A3A40;
   --clay-surface: #212124;
   --clay-head: #000000;
 
