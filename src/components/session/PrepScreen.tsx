@@ -64,7 +64,9 @@ export default function PrepScreen({
       style={{ background: 'var(--clay-page)', fontFamily: 'var(--clay-font)', color: 'var(--clay-ink)', paddingTop: 'env(safe-area-inset-top)' }}
     >
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-md px-5 pb-6 pt-3">
+        {/* iPad and Mac: how you practise on the left, the plan on the right. */}
+        <div className="mx-auto w-full max-w-md px-5 pb-6 pt-3 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:px-8">
+          <div className="lg:col-span-2">
           <div className="flex h-11 items-center justify-between">
             <button onClick={onBack} aria-label="Back — don't start" className="flex h-10 w-10 items-center justify-center rounded-full"
               style={{ background: 'var(--clay-bg-deep)' }}>
@@ -74,7 +76,9 @@ export default function PrepScreen({
             <span className="w-10" />
           </div>
           <h1 className="mt-3 text-[27px] font-medium leading-tight">Get ready to practise</h1>
+          </div>
 
+          <div>
           <div className="mt-5 flex gap-2.5">
             <button type="button" aria-pressed={mode === 'free'} onClick={() => setMode('free')} className="flex-1 rounded-[var(--clay-r-md)] p-3 text-left" style={card(mode === 'free')}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--clay-accent-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -124,8 +128,14 @@ export default function PrepScreen({
               )}
             </div>
           )}
+          <p className="mt-4 hidden text-[13.5px] leading-relaxed lg:block" style={{ color: 'var(--clay-dim)' }}>
+            {mode === 'timed'
+              ? `Your timer counts down from ${goalMin || '…'} minutes. You'll get a gentle nudge at the end — keep going if you're on a roll.`
+              : 'The clock counts up from zero. Practise as long as you like, and finish when you are done.'}
+          </p>
+          </div>
 
-          <div data-coach="prep-plan" className="mt-6">
+          <div data-coach="prep-plan" className="mt-6 lg:mt-5">
           <div className="mb-1 flex items-baseline justify-between">
             <span className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--clay-dim)' }}>My plan</span>
             {planned.length > 0 && !edited && (
@@ -137,7 +147,8 @@ export default function PrepScreen({
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-md shrink-0 px-5 pt-2" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
+      <div className="mx-auto w-full max-w-md shrink-0 px-5 pt-2 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:gap-x-10 lg:px-8" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
+        <div className="lg:col-start-2">
         <button type="button" onClick={() => start(false)} className="mb-1.5 w-full py-2 text-[14px] font-medium" style={{ color: 'var(--clay-dim)' }}>
           Skip planning
         </button>
@@ -150,6 +161,7 @@ export default function PrepScreen({
         >
           Start my practice session
         </motion.button>
+        </div>
       </div>
     </motion.div>
   )

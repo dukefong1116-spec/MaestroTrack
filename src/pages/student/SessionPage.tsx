@@ -60,6 +60,8 @@ import SessionClock from '@/components/session/SessionClock'
 import Pickers from '@/components/session/Pickers'
 import PlanList from '@/components/session/PlanList'
 import RecWave from '@/components/session/RecWave'
+import SavedStats from '@/components/session/SavedStats'
+import { useWide } from '@/hooks/useWide'
 import ToolFan, { TOOL_ICONS } from '@/components/session/ToolFan'
 import { SmallTimer, Counter } from '@/components/session/MiniTools'
 import { FinishPieceSheet, PlanNextSheet } from '@/components/session/AfterSave'
@@ -1069,8 +1071,44 @@ export default function SessionPage() {
   const big = (['metronome', 'tuner', 'recordings', 'notes'] as ToolId[]).filter((t) => tools.includes(t)).length
   const hasPlan = sp.steps.length > 0
   const fit = typeof window !== 'undefined' ? Math.max(0.74, Math.min(1, window.innerHeight / 844)) : 1
-  const ringSize = Math.round((big === 0 ? (hasPlan ? 232 : 270) : big === 1 ? (hasPlan ? 176 : 214) : 150) * fit)
-  const compact = big >= 3
+  // iPad and Mac: the tools sit in their own column, so the clock keeps its size.
+  const wide = useWide()
+  const clockBig = wide ? 0 : big
+  const ringSize = Math.round((clockBig === 0 ? (hasPlan ? 232 : 270) : clockBig === 1 ? (hasPlan ? 176 : 214) : 150) * fit)
+  const compact = !wide && big >= 3
+
+  // Wide screens have room for recordings and notes from the start.
+  const openedWide = useRef(false)
+  useEffect(() => {
+    if (!wide || prepping || openedWide.current) return
+    openedWide.current = true
+    const plan = useSessionPlan.getState()
+    for (const t of ['recordings', 'notes'] as ToolId[]) if (!plan.tools.includes(t)) plan.toggleTool(t)
+  }, [wide, prepping])
+
+  // A keyboard (Mac, or an iPad with one): Space pauses, R records, M plays the metronome.
+  const keys = useRef<(e: KeyboardEvent) => void>(() => {})
+  keys.current = (e) => {
+    if (prepping || askingConfidence || deletingClip || renaming || e.metaKey || e.ctrlKey || e.altKey) return
+    const el = e.target as HTMLElement | null
+    if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(el.tagName))) return
+    if (e.code === 'Space') {
+      e.preventDefault()
+      if (timerRunning) { pauseTimer(); haptic('pause') } else { startTimer(); haptic('start') }
+    } else if (e.key === 'r' || e.key === 'R') {
+      if (preparing) return
+      if (!tools.includes('recordings')) toggleTool('recordings')
+      void (recording ? stopRecording() : startRecording())
+    } else if (e.key === 'm' || e.key === 'M') {
+      if (!tools.includes('metronome')) toggleTool('metronome')
+      toggleMetro()
+    }
+  }
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => keys.current(e)
+    document.addEventListener('keydown', on)
+    return () => document.removeEventListener('keydown', on)
+  }, [])
 
   function discard() {
     resetTimer()
@@ -1136,9 +1174,11 @@ export default function SessionPage() {
         onPick={() => setFan(null)} />
       {fan && <ToolFan cx={fan.x} cy={fan.y} open={tools} onToggle={toggleTool} onClose={() => setFan(null)} />}
 
-      <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col px-[18px] pt-3">
+      {/* iPad and Mac: two columns — the clock and what you're playing on
+          the left, the open tools on the right. */}
+      <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col px-[18px] pt-3 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:grid-rows-[auto_auto_minmax(0,1fr)] lg:gap-x-8 lg:px-8">
         {/* header */}
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-3 lg:col-span-2">
           {inTour ? <span className="h-10 w-10 shrink-0" aria-hidden /> : (
           <button
             onClick={() => navigate('/student/practice')}
@@ -1179,10 +1219,10 @@ export default function SessionPage() {
           )}
         </div>
 
-        <PlanList steps={sp.steps} folded={big >= 2} onToggle={sp.toggleStep} />
+        <div className="lg:col-start-1"><PlanList steps={sp.steps} folded={!wide && big >= 2} onToggle={sp.toggleStep} /></div>
 
         {/* the clock, and below it what you're playing; centred while no tool is open */}
-        <div className={big === 0 ? 'flex flex-1 flex-col justify-center pb-6' : 'mt-3'}>
+        <div className={`${clockBig === 0 ? 'flex flex-1 flex-col justify-center pb-6' : 'mt-3'} lg:col-start-1 lg:row-start-3`}>
           <SessionClock
             elapsedSec={elapsedSec} mode={sp.mode} goalMin={sp.goalMin} running={timerRunning}
             size={ringSize} compact={compact}
@@ -1204,11 +1244,16 @@ export default function SessionPage() {
           <div className="mt-3">
             <DailyToday liveMinutes={Math.floor(elapsedSec / 60)} liveByCategory={liveSplit} livePieceIds={pieceIds} compact />
           </div>
+          <p className="mt-4 hidden justify-center gap-4 text-[12px] lg:pointer-fine:flex" style={{ color: 'var(--clay-dim)' }}>
+            {[['Space', 'pause'], ['R', 'record'], ['M', 'metronome']].map(([k, what]) => (
+              <span key={k}><kbd className="rounded-md px-1.5 py-0.5 font-sans text-[11px] font-semibold" style={{ background: 'var(--clay-bg-deep)', color: 'var(--clay-ink)' }}>{k}</kbd> {what}</span>
+            ))}
+          </p>
         </div>
 
         {/* the open tools */}
         {big > 0 && (
-        <div className="relative mt-1 min-h-0 flex-1">
+        <div className="relative mt-1 min-h-0 flex-1 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:mt-3">
           <div className="flex h-full flex-col gap-2.5 overflow-y-auto pb-2">
             {tools.includes('metronome') && (
               <div className={panel} style={panelStyle}>
@@ -1361,7 +1406,7 @@ export default function SessionPage() {
       </div>
 
       {/* Finish, always on screen, with Femata resting just above it. */}
-      <div className="mx-auto w-full max-w-md shrink-0 px-[18px] pt-2" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
+      <div className="mx-auto w-full max-w-md shrink-0 px-[18px] pt-2 lg:flex lg:max-w-5xl lg:flex-col lg:items-end lg:px-8" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
         {saveError && (
           <p className="mb-3 rounded-2xl px-4 py-3 text-[13px] leading-relaxed" style={{ background: 'var(--clay-danger-bg)', color: 'var(--clay-danger)' }}>
             {saveError}
@@ -1372,7 +1417,7 @@ export default function SessionPage() {
             disabled={saving}
             data-coach="session-finish"
             whileTap={{ scale: 0.96 }}
-            className="min-h-[58px] w-full text-[17px] font-bold disabled:opacity-60"
+            className="min-h-[58px] w-full text-[17px] font-bold disabled:opacity-60 lg:w-[440px]"
             style={{
               borderRadius: 'var(--clay-r-md)',
               background: 'var(--clay-accent)',
@@ -1586,14 +1631,20 @@ export default function SessionPage() {
         reward={intro.length ? null : reward}
         instrument={profile?.instrument as InstrumentType | undefined}
         // In the tour, Today is next — the streak step waits there.
-        extra={league && (profile?.uid ?? user?.uid) ? (
-          <LeagueSessionPanel
-            result={league.result}
-            climb={league.climb}
-            uid={(profile?.uid ?? user?.uid)!}
-            instrument={profile?.instrument as InstrumentType | undefined}
-          />
-        ) : undefined}
+        extra={(league && (profile?.uid ?? user?.uid)) || (wide && justSaved && reward) ? <>
+          {wide && justSaved && reward && (
+            <SavedStats session={justSaved} minutesToday={reward.minutesToday} goal={goalMinutes}
+              done={after?.done ?? 0} total={after?.total ?? 0} takes={clips.length} pieces={pieces} />
+          )}
+          {league && (profile?.uid ?? user?.uid) ? (
+            <LeagueSessionPanel
+              result={league.result}
+              climb={league.climb}
+              uid={(profile?.uid ?? user?.uid)!}
+              instrument={profile?.instrument as InstrumentType | undefined}
+            />
+          ) : null}
+        </> : undefined}
         // Straight on to the next page, with the celebration still up: clearing
         // it first showed the finished session page for a moment underneath.
         onDismiss={leaveAfterSave}

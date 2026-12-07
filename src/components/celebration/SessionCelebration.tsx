@@ -128,7 +128,7 @@ export default function SessionCelebration({
         )}
 
         <motion.div
-          className="relative w-full max-w-sm rounded-3xl px-8 py-9 text-center"
+          className="relative max-h-full w-full max-w-sm overflow-y-auto rounded-3xl px-8 py-9 text-center lg:max-w-md"
           style={{
             background: 'var(--clay-surface)',
             boxShadow: 'var(--clay-deep)',
