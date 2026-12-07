@@ -296,6 +296,15 @@ export async function uploadAttachment(teacherId: string, file: File): Promise<A
   return { kind, name: file.name.slice(0, 120), storagePath: path }
 }
 
+/** A teacher's spoken feedback, kept beside their attachments (same folder, same readers). */
+export async function uploadVoiceNote(teacherId: string, blob: Blob): Promise<string> {
+  const { storage, ref, uploadBytes } = await loadStorage()
+  const type = blob.type || 'audio/webm'
+  const path = `studio/${teacherId}/attachments/${Date.now().toString(36)}_voice-note.${type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm'}`
+  await uploadBytes(ref(storage, path), blob, { contentType: type })
+  return path
+}
+
 export async function attachmentUrl(a: Pick<AssignmentAttachment, 'storagePath'>): Promise<string> {
   const { storage, ref, getDownloadURL } = await loadStorage()
   return getDownloadURL(ref(storage, a.storagePath))

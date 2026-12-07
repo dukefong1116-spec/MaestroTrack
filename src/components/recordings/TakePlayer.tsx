@@ -21,6 +21,27 @@ import { NativeAudio } from '@/lib/audio/nativePlayer'
 
 const CURRENT = { el: null as HTMLAudioElement | null }
 
+/** Loudness peaks across a file, 0–1, for drawing a waveform. Null when it can't be decoded here. */
+async function peaksOf(url: string, n: number): Promise<number[] | null> {
+  try {
+    const buf = await (await fetch(url)).arrayBuffer()
+    const ctx = new OfflineAudioContext(1, 1, 44100)
+    const audio = await ctx.decodeAudioData(buf)
+    const data = audio.getChannelData(0)
+    const step = Math.max(1, Math.floor(data.length / n))
+    const out: number[] = []
+    for (let i = 0; i < n; i++) {
+      let peak = 0
+      for (let j = i * step; j < Math.min(data.length, (i + 1) * step); j += 16) peak = Math.max(peak, Math.abs(data[j]))
+      out.push(peak)
+    }
+    const top = Math.max(...out, 1e-4)
+    return out.map((v) => v / top)
+  } catch {
+    return null
+  }
+}
+
 function clock(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00'
   const m = Math.floor(seconds / 60)
@@ -29,7 +50,7 @@ function clock(seconds: number): string {
 }
 
 export default function TakePlayer({
-  src, load, label, storedDuration, onRename, onDelete,
+  src, load, label, storedDuration, onRename, onDelete, wave, onTime,
 }: {
   /** The audio, where it is already at hand — a take just recorded. */
   src?: string
@@ -50,6 +71,10 @@ export default function TakePlayer({
    */
   onRename?: (title: string) => void
   onDelete?: () => void
+  /** Draw the take's waveform instead of a plain bar (falls back to the bar if it can't be decoded). */
+  wave?: boolean
+  /** Told the playback position as it moves, e.g. to stamp a time into feedback. */
+  onTime?: (seconds: number) => void
 }) {
   // In the iPhone app the take plays natively (lib/audio/nativePlayer),
   // through an object shaped like the <audio> element used on the web.
@@ -60,7 +85,17 @@ export default function TakePlayer({
   useEffect(() => { if (native) native.src = audioSrc ?? '' }, [native, audioSrc])
   useEffect(() => () => native?.release(), [native])
   const [playing, setPlaying] = useState(false)
-  const [elapsed, setElapsed] = useState(0)
+  const [elapsed, setElapsedState] = useState(0)
+  const onTimeRef = useRef(onTime)
+  onTimeRef.current = onTime
+  const setElapsed = (t: number) => { setElapsedState(t); onTimeRef.current?.(t) }
+  const [peaks, setPeaks] = useState<number[] | null>(null)
+  useEffect(() => {
+    if (!wave || !audioSrc) return
+    let live = true
+    void peaksOf(audioSrc, 72).then((p) => { if (live) setPeaks(p) })
+    return () => { live = false }
+  }, [wave, audioSrc])
   const [loaded, setLoaded] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
@@ -333,11 +368,22 @@ export default function TakePlayer({
             onPointerCancel={() => { dragging.current = false }}
             role="slider" aria-label={`Position in ${label}`} aria-valuemin={0} aria-valuemax={Math.round(total)} aria-valuenow={Math.round(elapsed)}
           >
-            <div className="h-[5px] rounded-full" style={{ background: 'var(--clay-bg-deep)' }}>
-              <div className="h-full rounded-full" style={{ width: `${pct}%`, background: 'var(--clay-ink)' }} />
-            </div>
-            <span className="pointer-events-none absolute top-1/2 h-[15px] w-[15px] -translate-x-1/2 -translate-y-1/2 rounded-full"
-              style={{ left: `${pct}%`, background: 'var(--clay-ink)', boxShadow: '0 1px 4px rgba(0,0,0,.25)' }} />
+            {peaks ? (
+              <div className="flex h-10 items-center gap-[2px]" aria-hidden>
+                {peaks.map((v, i) => (
+                  <span key={i} className="min-w-0 flex-1 rounded-full"
+                    style={{ height: `${Math.max(8, v * 100)}%`, background: (i + 0.5) / peaks.length * 100 <= pct ? 'var(--clay-accent)' : 'var(--clay-bar-soft)' }} />
+                ))}
+              </div>
+            ) : (
+              <>
+                <div className="h-[5px] rounded-full" style={{ background: 'var(--clay-bg-deep)' }}>
+                  <div className="h-full rounded-full" style={{ width: `${pct}%`, background: 'var(--clay-ink)' }} />
+                </div>
+                <span className="pointer-events-none absolute top-1/2 h-[15px] w-[15px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+                  style={{ left: `${pct}%`, background: 'var(--clay-ink)', boxShadow: '0 1px 4px rgba(0,0,0,.25)' }} />
+              </>
+            )}
           </div>
           <div className="flex justify-between text-[11px] tabular-nums" style={{ color: 'var(--clay-dim)' }}>
             <span>{clock(elapsed)}</span>

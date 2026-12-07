@@ -9,6 +9,8 @@ import TakePlayer from '@/components/recordings/TakePlayer'
 import AttachmentList from './AttachmentList'
 import { reviewAssignment } from '@/lib/firebase/assignments'
 import { recordingAudio } from '@/lib/firebase/recordings'
+import { uploadVoiceNote } from '@/lib/firebase/studio'
+import { useVoiceNote } from '@/hooks/useVoiceNote'
 import { latestSubmission } from '@/lib/utils/assignments'
 import type { Assignment, Recording } from '@/types'
 
@@ -32,8 +34,12 @@ export default function ReviewSheet({
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState<'approved' | 'returned' | null>(null)
   const [error, setError] = useState('')
+  // Where the last take played up to, for "+ 0:31" in the feedback.
+  const [at, setAt] = useState<number | null>(null)
+  const voice = useVoiceNote()
 
   if (!open || !assignment) return null
+  const stamp = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`
 
   const submission = latestSubmission(assignment)
   const attached = (submission?.recordingIds ?? [])
@@ -50,8 +56,13 @@ export default function ReviewSheet({
     setSaving(verdict)
     setError('')
     try {
-      await reviewAssignment(assignment.id, verdict, note.trim() || undefined)
+      const spoken = voice.clip
+        ? { storagePath: await uploadVoiceNote(assignment.teacherId, voice.clip.blob), seconds: voice.clip.seconds }
+        : undefined
+      await reviewAssignment(assignment.id, verdict, note.trim() || undefined, spoken)
       setNote('')
+      voice.discard()
+      setAt(null)
       onClose()
     } catch {
       setError('Could not save your response. Check your connection and try again.')
@@ -100,21 +111,44 @@ export default function ReviewSheet({
             </p>
             <div className="space-y-2.5">
               {attached.map((r, i) => (
-                <TakePlayer key={r.id} load={() => recordingAudio(r)} label={r.title?.trim() || takeNames.get(r.id) || takeLabel(r.date, i + 1)} storedDuration={r.duration} />
+                <TakePlayer key={r.id} wave onTime={(t) => { if (t > 0) setAt(t) }} load={() => recordingAudio(r)} label={r.title?.trim() || takeNames.get(r.id) || takeLabel(r.date, i + 1)} storedDuration={r.duration} />
               ))}
             </div>
           </>
         )}
 
-        <p className="mb-1.5 mt-5 text-[10px] font-semibold uppercase tracking-[.12em]" style={{ color: 'var(--clay-dim)' }}>
-          Your feedback
-        </p>
+        <div className="mb-1.5 mt-5 flex items-center justify-between gap-2">
+          <p className="text-[10px] font-semibold uppercase tracking-[.12em]" style={{ color: 'var(--clay-dim)' }}>
+            Your feedback
+          </p>
+          {at !== null && (
+            <button type="button" onClick={() => setNote((n) => `${n}${n && !/\s$/.test(n) ? ' ' : ''}[${stamp(at)}] `)}
+              className="rounded-full px-2.5 py-1 text-[12px] font-semibold" style={{ background: 'var(--clay-accent-soft)', color: 'var(--clay-accent-ink)' }}>
+              + {stamp(at)} timestamp
+            </button>
+          )}
+        </div>
         <Textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="What to keep, what to work on next…"
           rows={3}
         />
+
+        {/* A spoken note, for what is quicker said than typed. */}
+        <div className="mt-2.5">
+          {voice.clip ? (
+            <TakePlayer src={voice.clip.url} label="Your voice note" storedDuration={voice.clip.seconds} onDelete={voice.discard} />
+          ) : (
+            <button type="button" onClick={() => void (voice.recording ? voice.stop() : voice.start())}
+              className="flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-semibold"
+              style={{ background: voice.recording ? 'var(--clay-danger-bg)' : 'var(--clay-bg)', color: voice.recording ? 'var(--clay-danger)' : 'var(--clay-ink)' }}>
+              <span className={voice.recording ? 'block h-2.5 w-2.5 rounded-[2px]' : 'block h-2.5 w-2.5 rounded-full'} style={{ background: 'var(--clay-danger)' }} />
+              {voice.recording ? `Stop · ${stamp(voice.seconds)}` : 'Record a voice note'}
+            </button>
+          )}
+          {voice.error && <p className="mt-1.5 text-[12px]" style={{ color: 'var(--clay-danger)' }}>{voice.error}</p>}
+        </div>
 
         {error && (
           <p className="mt-3 rounded-2xl px-3.5 py-2.5 text-[12.5px]"

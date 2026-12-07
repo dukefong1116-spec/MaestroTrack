@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import TakePlayer from '@/components/recordings/TakePlayer'
+import { attachmentUrl } from '@/lib/firebase/studio'
 import { format, parseISO } from 'date-fns'
 import Modal from '@/components/ui/Modal'
 import Button from '@/components/ui/Button'
@@ -62,7 +64,7 @@ export default function SubmitSheet({
   // the order it actually happened.
   const history = [
     ...(assignment.submissions ?? []).map((x) => ({ at: x.at, kind: 'submitted' as const, note: x.note })),
-    ...(assignment.feedback ?? []).map((x) => ({ at: x.at, kind: x.verdict, note: x.note })),
+    ...(assignment.feedback ?? []).map((x) => ({ at: x.at, kind: x.verdict, note: x.note, voice: x.voice })),
   ].sort((a, b) => a.at.localeCompare(b.at))
 
   async function handSubmit() {
@@ -178,6 +180,9 @@ export default function SubmitSheet({
                     {' · '}{format(parseISO(h.at), 'MMM d')}
                   </p>
                   {h.note && <p className="mt-1 text-[12.5px]" style={{ color: 'var(--clay-ink)' }}>{h.note}</p>}
+                  {'voice' in h && h.voice && (
+                    <div className="mt-2"><TakePlayer load={() => attachmentUrl(h.voice!)} label="Voice note from your teacher" storedDuration={h.voice.seconds} /></div>
+                  )}
                 </div>
               ))}
             </div>

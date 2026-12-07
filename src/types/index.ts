@@ -501,6 +501,8 @@ export interface TeacherFeedback {
   at: string
   verdict: 'approved' | 'returned'
   note?: string
+  /** A spoken note from the teacher, stored with the studio's attachments. */
+  voice?: { storagePath: string; seconds: number }
 }
 
 export interface Assignment {

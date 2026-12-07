@@ -122,9 +122,10 @@ export async function submitAssignment(
 export async function reviewAssignment(
   id: string,
   verdict: TeacherFeedback['verdict'],
-  note?: string
+  note?: string,
+  voice?: TeacherFeedback['voice']
 ): Promise<void> {
-  const entry = cleanForFirestore({ at: new Date().toISOString(), verdict, note })
+  const entry = cleanForFirestore({ at: new Date().toISOString(), verdict, note, voice })
   const now = new Date().toISOString()
   await updateDoc(doc(db, COL, id), {
     status: verdict === 'approved' ? 'approved' : 'returned',
