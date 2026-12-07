@@ -70,10 +70,10 @@ export default function PrepScreen({
               style={{ background: 'var(--clay-bg-deep)' }}>
               <ChevronLeft size={20} />
             </button>
-            <span className="text-[15px] font-semibold" style={{ color: 'var(--clay-dim)' }}>{dateLabel}</span>
+            <span className="text-[15px] font-medium" style={{ color: 'var(--clay-dim)' }}>{dateLabel}</span>
             <span className="w-10" />
           </div>
-          <h1 className="mt-3 text-[27px] font-semibold leading-tight">Get ready to practise</h1>
+          <h1 className="mt-3 text-[27px] font-medium leading-tight">Get ready to practise</h1>
 
           <p className="mb-2 mt-5 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--clay-dim)' }}>How do you want to practise?</p>
           <div className="flex gap-2.5">
@@ -81,13 +81,13 @@ export default function PrepScreen({
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--clay-accent-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M10 2h4 M12 9v4l2.5 1.5" />
               </svg>
-              <span className="mt-1.5 block text-[16px] font-bold">Free practice</span>
+              <span className="mt-1.5 block text-[16px] font-semibold">Free practice</span>
             </button>
             <button type="button" aria-pressed={mode === 'timed'} onClick={() => setMode('timed')} className="flex-1 rounded-[var(--clay-r-md)] p-3 text-left" style={card(mode === 'timed')}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--clay-accent-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <circle cx="12" cy="13" r="8" /><path d="M12 13V8.5 M12 13l3 2" /><path d="M12 5V2h4l-1 1.5 1 1.5h-4" fill="var(--clay-accent-ink)" />
               </svg>
-              <span className="mt-1.5 block text-[16px] font-bold">Timed practice</span>
+              <span className="mt-1.5 block text-[16px] font-semibold">Timed practice</span>
             </button>
           </div>
 
@@ -98,7 +98,7 @@ export default function PrepScreen({
                   const on = !custom && goalMin === m
                   return (
                     <button key={m} type="button" aria-pressed={on} onClick={() => { setCustom(false); setGoalMin(m) }}
-                      className="h-9 rounded-full px-3.5 text-[13.5px] font-bold"
+                      className="h-9 rounded-full px-3.5 text-[13.5px] font-semibold"
                       style={on ? { background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' } : { background: 'var(--clay-bg-deep)' }}>
                       {m} min
                     </button>
@@ -108,18 +108,18 @@ export default function PrepScreen({
                   <label className="flex h-9 items-center gap-1 rounded-full px-3" style={{ boxShadow: 'inset 0 0 0 2px var(--clay-accent)' }}>
                     <input type="number" inputMode="numeric" min={1} max={600} autoFocus value={goalMin || ''}
                       onChange={(e) => setGoalMin(Math.max(0, Math.min(600, Number(e.target.value) || 0)))}
-                      className="w-12 bg-transparent text-center text-[13.5px] font-bold outline-none" aria-label="Minutes" />
-                    <span className="text-[13px] font-semibold" style={{ color: 'var(--clay-dim)' }}>min</span>
+                      className="w-12 bg-transparent text-center text-[13.5px] font-semibold outline-none" aria-label="Minutes" />
+                    <span className="text-[13px] font-medium" style={{ color: 'var(--clay-dim)' }}>min</span>
                   </label>
                 ) : (
-                  <button type="button" onClick={() => setCustom(true)} className="h-9 rounded-full px-3.5 text-[13.5px] font-bold" style={{ background: 'var(--clay-bg-deep)' }}>
+                  <button type="button" onClick={() => setCustom(true)} className="h-9 rounded-full px-3.5 text-[13.5px] font-semibold" style={{ background: 'var(--clay-bg-deep)' }}>
                     Custom
                   </button>
                 )}
               </div>
               {suggestMin > 0 && (
                 <button type="button" onClick={() => { setCustom(!MINUTES.includes(suggested)); setGoalMin(suggested) }}
-                  className="mt-2 text-left text-[13px] font-semibold" style={{ color: 'var(--clay-accent-ink)' }}>
+                  className="mt-2 text-left text-[13px] font-medium" style={{ color: 'var(--clay-accent-ink)' }}>
                   ★ Suggested: {suggested} min — what's left of today's goal
                 </button>
               )}
@@ -130,7 +130,7 @@ export default function PrepScreen({
           <div className="mb-1 flex items-baseline justify-between">
             <span className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--clay-dim)' }}>My plan</span>
             {planned.length > 0 && !edited && (
-              <span className="text-[12px] font-semibold" style={{ color: 'var(--clay-accent-ink)' }}>Planned after your last session</span>
+              <span className="text-[12px] font-medium" style={{ color: 'var(--clay-accent-ink)' }}>Planned after your last session</span>
             )}
           </div>
           <PlanEditor items={items} onChange={change} leftover={left} onLeftover={takeLeftover} suggestions={suggestions} />
@@ -139,7 +139,7 @@ export default function PrepScreen({
       </div>
 
       <div className="mx-auto w-full max-w-md shrink-0 px-5 pt-2" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
-        <button type="button" onClick={() => start(false)} className="mb-1.5 w-full py-2 text-[14px] font-semibold" style={{ color: 'var(--clay-dim)' }}>
+        <button type="button" onClick={() => start(false)} className="mb-1.5 w-full py-2 text-[14px] font-medium" style={{ color: 'var(--clay-dim)' }}>
           Skip planning
         </button>
         <motion.button

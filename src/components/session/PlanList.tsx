@@ -22,8 +22,8 @@ export default function PlanList({ steps, folded, onToggle }: { steps: SessionSt
       <button type="button" onClick={() => setOpen(true)} aria-expanded={false}
         className="mt-2 flex h-11 w-full items-center gap-2.5 rounded-[var(--clay-r-md)] px-3.5 text-left" style={{ background: 'var(--clay-bg-deep)' }}>
         <span className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--clay-dim)' }}>My plan</span>
-        <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{next}</span>
-        <span className="text-[12.5px] font-bold" style={{ color: 'var(--clay-accent-ink)' }}>{label}</span>
+        <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{next}</span>
+        <span className="text-[12.5px] font-semibold" style={{ color: 'var(--clay-accent-ink)' }}>{label}</span>
         <ChevronDown size={16} style={{ color: 'var(--clay-dim)' }} />
       </button>
     )

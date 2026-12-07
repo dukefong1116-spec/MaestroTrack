@@ -129,7 +129,7 @@ export function SmallTimer({ place }: { place: CSSProperties }) {
     try { localStorage.setItem(LAST_KEY, String(sec)) } catch { /* not remembered */ }
   }
 
-  const field = 'w-[38px] bg-transparent text-center text-[22px] font-bold tabular-nums outline-none'
+  const field = 'w-[38px] bg-transparent text-center text-[22px] font-semibold tabular-nums outline-none'
   const keys = (e: React.KeyboardEvent) => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') setEditing(false) }
   return (
     <Floating id="timer" place={place}>
@@ -138,7 +138,7 @@ export function SmallTimer({ place }: { place: CSSProperties }) {
           <>
             <input autoFocus type="number" inputMode="numeric" min={0} max={300} value={mins} onChange={(e) => setMins(e.target.value.slice(0, 3))}
               onFocus={(e) => e.target.select()} onKeyDown={keys} aria-label="Minutes" className={field} style={{ color: 'var(--clay-ink)' }} />
-            <span className="-mx-1.5 text-[22px] font-bold" style={{ color: 'var(--clay-dim)' }}>:</span>
+            <span className="-mx-1.5 text-[22px] font-semibold" style={{ color: 'var(--clay-dim)' }}>:</span>
             <input type="number" inputMode="numeric" min={0} max={59} value={secs} onChange={(e) => setSecs(e.target.value.slice(0, 2))}
               onFocus={(e) => e.target.select()} onKeyDown={keys} aria-label="Seconds" className={field} style={{ color: 'var(--clay-ink)' }} />
             <button type="button" onClick={commit} aria-label="Set the small timer"
@@ -149,7 +149,7 @@ export function SmallTimer({ place }: { place: CSSProperties }) {
         ) : (
           <>
             <button type="button" aria-label="Small timer — tap the time to set it" onClick={edit}
-              className="text-[22px] font-bold tabular-nums" style={{ color: shown <= 0 ? 'var(--clay-accent-ink)' : 'var(--clay-ink)' }}>
+              className="text-[22px] font-semibold tabular-nums" style={{ color: shown <= 0 ? 'var(--clay-accent-ink)' : 'var(--clay-ink)' }}>
               {mmss(shown)}
             </button>
             <button type="button" onClick={toggle} aria-label={endsAt !== null ? 'Pause the small timer' : 'Start the small timer'}
@@ -188,7 +188,7 @@ export function Counter({ place }: { place: CSSProperties }) {
       onPointerLeave={() => clearTimeout(hold.current)}
       onContextMenu={(e) => e.preventDefault()}
       onClick={() => { if (held.current) return; setN((x) => x + 1); haptic('tap') }}
-      className="grid h-16 w-16 select-none place-items-center rounded-full text-[22px] font-bold tabular-nums transition-transform active:scale-[.92]"
+      className="grid h-16 w-16 select-none place-items-center rounded-full text-[22px] font-semibold tabular-nums transition-transform active:scale-[.92]"
       style={JELLY}
     >
       {n}

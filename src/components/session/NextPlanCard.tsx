@@ -15,11 +15,11 @@ export default function NextPlanCard() {
       style={{ background: 'var(--clay-bg-deep)' }}>
       <span className="flex items-center justify-between">
         <span className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--clay-dim)' }}>Next practice</span>
-        <span className="flex items-center gap-0.5 text-[12.5px] font-semibold" style={{ color: 'var(--clay-accent-ink)' }}>Edit <ChevronRight size={14} /></span>
+        <span className="flex items-center gap-0.5 text-[12.5px] font-medium" style={{ color: 'var(--clay-accent-ink)' }}>Edit <ChevronRight size={14} /></span>
       </span>
       <span className="mt-1.5 block space-y-1">
         {items.slice(0, 3).map((i) => (
-          <span key={i.id} className="flex items-center gap-2 text-[14px] font-semibold" style={{ color: 'var(--clay-ink)' }}>
+          <span key={i.id} className="flex items-center gap-2 text-[14px] font-medium" style={{ color: 'var(--clay-ink)' }}>
             <span className="h-[14px] w-[14px] shrink-0 rounded-full" style={{ border: '2px solid var(--clay-faint)' }} aria-hidden />
             <span className="truncate">{i.text}</span>
           </span>

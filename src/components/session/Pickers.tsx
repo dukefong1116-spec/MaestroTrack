@@ -6,7 +6,7 @@ import type { Piece, PracticeCategory } from '@/types'
 function PickerButton({ label, picked, onClick, coach, open }: { label: string; picked: boolean; onClick: () => void; coach: string; open: boolean }) {
   return (
     <button type="button" onClick={onClick} data-coach={coach} aria-expanded={open}
-      className="flex h-10 min-w-0 max-w-[200px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-bold"
+      className="flex h-10 min-w-0 max-w-[200px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold"
       style={picked
         ? { background: 'var(--clay-accent-soft)', color: 'var(--clay-accent-ink)' }
         : { background: 'var(--clay-surface)', color: 'var(--clay-dim)', boxShadow: 'inset 0 0 0 1.5px var(--clay-line)' }}>
@@ -83,7 +83,7 @@ export default function Pickers({
               onClick={() => onPieces(on ? pieceIds.filter((x) => x !== p.id) : [...pieceIds, p.id])}
               className="flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-2.5 text-left"
               style={{ background: on ? 'var(--clay-bg-deep)' : 'transparent' }}>
-              <span className="min-w-0 flex-1 text-[15px] font-semibold">{p.title}{p.composer ? <span style={{ color: 'var(--clay-dim)' }}> — {p.composer}</span> : null}</span>
+              <span className="min-w-0 flex-1 text-[15px] font-medium">{p.title}{p.composer ? <span style={{ color: 'var(--clay-dim)' }}> — {p.composer}</span> : null}</span>
               {on && <Check size={18} strokeWidth={3} style={{ color: 'var(--clay-accent-ink)' }} />}
             </button>
           )
@@ -95,16 +95,16 @@ export default function Pickers({
               <input autoFocus value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void add() } }}
                 placeholder="Piece name" aria-label="New piece name"
-                className="h-[42px] min-w-0 flex-1 rounded-xl bg-transparent px-3 text-[15px] font-semibold outline-none"
+                className="h-[42px] min-w-0 flex-1 rounded-xl bg-transparent px-3 text-[15px] font-medium outline-none"
                 style={{ boxShadow: 'inset 0 0 0 2px var(--clay-accent)', color: 'var(--clay-ink)' }} />
               <button type="button" onClick={() => void add()} disabled={!title.trim() || busy}
-                className="h-[42px] rounded-xl px-3.5 text-[14px] font-bold disabled:opacity-50"
+                className="h-[42px] rounded-xl px-3.5 text-[14px] font-semibold disabled:opacity-50"
                 style={{ background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}>Add</button>
             </div>
             <p className="mt-1.5 text-[12px]" style={{ color: 'var(--clay-dim)' }}>Just the name for now. You'll fill in the rest after your session.</p>
           </div>
         ) : (
-          <button type="button" onClick={() => setAdding(true)} className="flex h-[42px] w-full items-center gap-2.5 rounded-xl px-2.5 text-[15px] font-bold" style={{ color: 'var(--clay-accent-ink)' }}>
+          <button type="button" onClick={() => setAdding(true)} className="flex h-[42px] w-full items-center gap-2.5 rounded-xl px-2.5 text-[15px] font-semibold" style={{ color: 'var(--clay-accent-ink)' }}>
             <Plus size={18} /> Add a new piece
           </button>
         )}
@@ -118,8 +118,8 @@ export default function Pickers({
             <button key={c} type="button" aria-pressed={on} onClick={() => { onCategory(c); setMenu(null) }}
               className="flex h-10 w-full items-center gap-2 rounded-xl px-2.5 text-left"
               style={{ background: on ? 'var(--clay-bg-deep)' : 'transparent' }}>
-              <span className="flex-1 text-[15px] font-semibold">{c}</span>
-              {m > 0 && <span className="text-[12px] font-semibold tabular-nums" style={{ color: 'var(--clay-dim)' }}>{m}m</span>}
+              <span className="flex-1 text-[15px] font-medium">{c}</span>
+              {m > 0 && <span className="text-[12px] font-medium tabular-nums" style={{ color: 'var(--clay-dim)' }}>{m}m</span>}
               {on && <Check size={18} strokeWidth={3} style={{ color: 'var(--clay-accent-ink)' }} />}
             </button>
           )

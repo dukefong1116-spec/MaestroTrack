@@ -34,16 +34,16 @@ export default function PlanEditor({
     <div>
       {leftover && leftover.length > 0 && onLeftover && (
         <div className="mb-3 rounded-2xl px-3.5 py-3" style={{ background: 'var(--clay-warning-bg)' }}>
-          <p className="text-[13.5px] font-semibold" style={{ color: 'var(--clay-ink)' }}>
+          <p className="text-[13.5px] font-medium" style={{ color: 'var(--clay-ink)' }}>
             {leftover.length === 1 ? '1 step left over from last time' : `${leftover.length} steps left over from last time`}
           </p>
           <p className="mt-0.5 truncate text-[12.5px]" style={{ color: 'var(--clay-dim)' }}>{leftover.map((l) => l.text).join(' · ')}</p>
           <div className="mt-2.5 flex gap-2">
-            <button type="button" onClick={() => onLeftover(true)} className="rounded-full px-3.5 py-1.5 text-[12.5px] font-bold"
+            <button type="button" onClick={() => onLeftover(true)} className="rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold"
               style={{ background: 'var(--clay-butter)', color: 'var(--clay-ink)' }}>
               {leftover.length === 1 ? 'Add it' : 'Add them'}
             </button>
-            <button type="button" onClick={() => onLeftover(false)} className="rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold"
+            <button type="button" onClick={() => onLeftover(false)} className="rounded-full px-3.5 py-1.5 text-[12.5px] font-medium"
               style={{ background: 'var(--clay-surface)', color: 'var(--clay-dim)' }}>
               No thanks
             </button>
@@ -55,7 +55,7 @@ export default function PlanEditor({
         {items.map((it) => (
           <li key={it.id} className="flex min-h-[40px] items-center gap-2.5">
             <span className="h-[20px] w-[20px] shrink-0 rounded-full" style={{ border: '2px solid var(--clay-faint)' }} aria-hidden />
-            <span className="min-w-0 flex-1 text-[15px] font-semibold" style={{ color: 'var(--clay-ink)' }}>{it.text}</span>
+            <span className="min-w-0 flex-1 text-[15px] font-medium" style={{ color: 'var(--clay-ink)' }}>{it.text}</span>
             <button type="button" aria-label={`Remove ${it.text}`} onClick={() => onChange(items.filter((x) => x.id !== it.id))}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full" style={{ color: 'var(--clay-faint)' }}>
               <X size={16} />
@@ -75,7 +75,7 @@ export default function PlanEditor({
             maxLength={120}
             placeholder="Add a step…"
             aria-label="Add a step to your plan"
-            className="h-11 min-w-0 flex-1 bg-transparent text-[15px] font-semibold outline-none"
+            className="h-11 min-w-0 flex-1 bg-transparent text-[15px] font-medium outline-none"
             style={{ color: 'var(--clay-ink)' }}
           />
         </div>
@@ -87,7 +87,7 @@ export default function PlanEditor({
           <div className="flex flex-wrap gap-1.5">
             {shown.map((s) => (
               <button key={s.id} type="button" onClick={() => add({ id: stepId(), text: s.text, source: s.source, ref: s.ref })}
-                className="rounded-full px-3 py-1.5 text-[12.5px] font-semibold"
+                className="rounded-full px-3 py-1.5 text-[12.5px] font-medium"
                 style={s.fromTeacher
                   ? { background: 'var(--clay-accent-soft)', color: 'var(--clay-accent-ink)' }
                   : { background: 'var(--clay-bg-deep)', color: 'var(--clay-ink)' }}>

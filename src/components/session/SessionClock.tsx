@@ -80,8 +80,8 @@ export default function SessionClock({
           <Ring size={54} p={f.p} color={f.color} base={f.base} line={1.5} />
         </span>
         <span className="flex flex-col">
-          <span className="text-[28px] font-bold leading-none tabular-nums" style={{ letterSpacing: '-.02em', color: timeColor }}>{f.time}</span>
-          <span className="mt-1 text-xs font-semibold" style={{ color: 'var(--clay-dim)' }}>{running ? 'Tap to pause' : 'Paused'}</span>
+          <span className="text-[28px] font-semibold leading-none tabular-nums" style={{ letterSpacing: '-.02em', color: timeColor }}>{f.time}</span>
+          <span className="mt-1 text-xs font-medium" style={{ color: 'var(--clay-dim)' }}>{running ? 'Tap to pause' : 'Paused'}</span>
         </span>
       </motion.button>
     )
@@ -92,7 +92,7 @@ export default function SessionClock({
         className="relative" style={{ width: size, height: size }}>
         <Ring size={size} p={f.p} color={f.color} base={f.base} line={2} />
         <span className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="font-bold leading-none tabular-nums" style={{ fontSize: Math.round(size * 0.16), letterSpacing: '-.02em', color: timeColor }}>{f.time}</span>
+          <span className="font-semibold leading-none tabular-nums" style={{ fontSize: Math.round(size * 0.16), letterSpacing: '-.02em', color: timeColor }}>{f.time}</span>
           <span className="mt-2 text-[10px] font-bold uppercase tracking-widest" style={{ color: 'var(--clay-faint)' }}>{running ? 'Tap to pause' : 'Tap to resume'}</span>
         </span>
       </motion.button>

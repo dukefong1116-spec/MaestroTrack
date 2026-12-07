@@ -1155,12 +1155,12 @@ export default function SessionPage() {
               onChange={(e) => setTitleDraft(e.target.value)}
               onBlur={() => { sp.setTitle(titleDraft === defaultTitle ? null : titleDraft); setRenaming(false) }}
               onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
-              className="min-w-0 flex-1 bg-transparent text-center text-[19px] font-semibold outline-none"
+              className="min-w-0 flex-1 bg-transparent text-center text-[19px] font-medium outline-none"
               style={{ borderBottom: '2px solid var(--clay-accent)', color: 'var(--clay-ink)' }}
             />
           ) : (
             <button type="button" onClick={() => { setTitleDraft(sp.title ?? defaultTitle); setRenaming(true) }} aria-label="Rename this session"
-              className="flex min-w-0 flex-1 items-center justify-center gap-1.5 text-[19px] font-semibold">
+              className="flex min-w-0 flex-1 items-center justify-center gap-1.5 text-[19px] font-medium">
               <span className="truncate">{sp.title ?? defaultTitle}</span>
               <Pencil size={14} className="shrink-0" style={{ color: 'var(--clay-faint)' }} />
             </button>
@@ -1223,14 +1223,14 @@ export default function SessionPage() {
                     className="grid h-11 w-11 shrink-0 place-items-center rounded-full" style={{ background: metroOn ? 'var(--clay-accent-ink)' : 'var(--clay-accent)' }}>
                     <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>{metroOn ? <rect x="6" y="6" width="12" height="12" rx="2" fill="#fff" /> : <path d="M8 5v14l11-7z" fill="#fff" />}</svg>
                   </motion.button>
-                  <button type="button" aria-label="Slower" onClick={() => setBpm(Math.max(30, bpm - 1))} className="h-[34px] w-[34px] shrink-0 rounded-full text-[20px] font-bold" style={{ background: 'var(--clay-bg-deep)' }}>−</button>
+                  <button type="button" aria-label="Slower" onClick={() => setBpm(Math.max(30, bpm - 1))} className="h-[34px] w-[34px] shrink-0 rounded-full text-[20px] font-semibold" style={{ background: 'var(--clay-bg-deep)' }}>−</button>
                   <div className="flex min-w-[70px] flex-col items-center">
-                    <span className="text-[26px] font-bold leading-none tabular-nums">{bpm}</span>
-                    <span className="text-[11px] font-semibold" style={{ color: 'var(--clay-dim)' }}>{tempoName(bpm)}</span>
+                    <span className="text-[26px] font-semibold leading-none tabular-nums">{bpm}</span>
+                    <span className="text-[11px] font-medium" style={{ color: 'var(--clay-dim)' }}>{tempoName(bpm)}</span>
                   </div>
-                  <button type="button" aria-label="Faster" onClick={() => setBpm(Math.min(240, bpm + 1))} className="h-[34px] w-[34px] shrink-0 rounded-full text-[20px] font-bold" style={{ background: 'var(--clay-bg-deep)' }}>+</button>
+                  <button type="button" aria-label="Faster" onClick={() => setBpm(Math.min(240, bpm + 1))} className="h-[34px] w-[34px] shrink-0 rounded-full text-[20px] font-semibold" style={{ background: 'var(--clay-bg-deep)' }}>+</button>
                   <motion.button type="button" whileTap={{ scale: 0.92 }} onClick={handleTap} aria-label="Tap the beat to set the tempo"
-                    className="ml-auto h-11 shrink-0 rounded-full px-4 text-[14px] font-bold" style={{ background: 'var(--clay-accent-soft)', color: 'var(--clay-accent-ink)' }}>
+                    className="ml-auto h-11 shrink-0 rounded-full px-4 text-[14px] font-semibold" style={{ background: 'var(--clay-accent-soft)', color: 'var(--clay-accent-ink)' }}>
                     TAP
                   </motion.button>
                 </div>
@@ -1249,8 +1249,8 @@ export default function SessionPage() {
                 ) : (
                   <div className={`flex items-center gap-3.5 ${compact ? '' : 'mt-1.5'}`}>
                     <div className="flex min-w-[62px] items-baseline gap-0.5">
-                      <span className="font-bold leading-none" style={{ fontSize: compact ? 34 : 46 }}>{reading ? reading.note : '—'}</span>
-                      {reading && <span className="text-[16px] font-semibold" style={{ color: 'var(--clay-dim)' }}>{reading.octave}</span>}
+                      <span className="font-semibold leading-none" style={{ fontSize: compact ? 34 : 46 }}>{reading ? reading.note : '—'}</span>
+                      {reading && <span className="text-[16px] font-medium" style={{ color: 'var(--clay-dim)' }}>{reading.octave}</span>}
                     </div>
                     <div className="flex-1">
                       <div className="relative h-[26px]">
@@ -1261,7 +1261,7 @@ export default function SessionPage() {
                           animate={{ left: `${50 + (reading ? Math.max(-50, Math.min(50, reading.cents)) : 0)}%` }}
                           transition={{ type: 'spring', stiffness: 220, damping: 22 }} />
                       </div>
-                      <p className="text-center text-[11px] font-semibold" style={{ color: 'var(--clay-dim)' }}>
+                      <p className="text-center text-[11px] font-medium" style={{ color: 'var(--clay-dim)' }}>
                         {recording ? 'Paused while recording'
                           : metroOn ? 'Paused while the metronome plays'
                           : reading ? `${reading.cents > 0 ? '+' : ''}${reading.cents}¢${Math.abs(reading.cents) <= 5 ? ' · in tune' : ''}` : 'Play a note'}
@@ -1289,7 +1289,7 @@ export default function SessionPage() {
                       : <span className="block h-[22px] w-[22px] rounded-full" style={{ background: 'var(--clay-danger)' }} />}
                   </motion.button>
                   <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-1.5 text-[14px] font-semibold" style={{ color: recording ? 'var(--clay-danger)' : 'var(--clay-ink)' }}>
+                    <p className="flex items-center gap-1.5 text-[14px] font-medium" style={{ color: recording ? 'var(--clay-danger)' : 'var(--clay-ink)' }}>
                       {recording && <motion.span className="block h-2 w-2 rounded-full" style={{ background: 'var(--clay-danger)' }} animate={{ opacity: [1, 0.25, 1] }} transition={{ duration: 1.2, repeat: Infinity }} />}
                       {preparing ? 'Waiting for the mic…' : recording ? 'Recording' : clips.length ? `${clips.length} take${clips.length > 1 ? 's' : ''} so far` : 'Record a take'}
                       {recording && <span className="ml-auto tabular-nums" style={{ color: 'var(--clay-ink)' }}>{Math.floor(recSeconds / 60)}:{String(recSeconds % 60).padStart(2, '0')}</span>}

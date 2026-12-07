@@ -47,7 +47,7 @@ export function FinishPieceSheet({ piece, onDone }: { piece: Piece; onDone: () =
         <Input label="Target Date (optional)" type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
         <Textarea label="Notes (optional)" placeholder="Goals for this piece..." value={notes} onChange={(e) => setNotes(e.target.value)} />
         <Button className="w-full" loading={busy} onClick={() => void save()}>Save piece</Button>
-        <button type="button" onClick={onDone} className="w-full py-1 text-[14px] font-semibold" style={{ color: 'var(--clay-dim)' }}>
+        <button type="button" onClick={onDone} className="w-full py-1 text-[14px] font-medium" style={{ color: 'var(--clay-dim)' }}>
           Skip — keep just the name
         </button>
       </div>
@@ -85,13 +85,13 @@ export function PlanNextSheet({ uid, done, total, leftover, onDone }: {
       <Modal open onClose={onDone} title="Plan your next practice?" size="sm">
         <p className="-mt-1 text-[14px]" style={{ color: 'var(--clay-dim)' }}>It'll be waiting when you start.</p>
         {total > 0 && (
-          <p className="mt-3 rounded-2xl px-3.5 py-2.5 text-[13.5px] font-semibold" style={{ background: 'var(--clay-bg-deep)' }}>
+          <p className="mt-3 rounded-2xl px-3.5 py-2.5 text-[13.5px] font-medium" style={{ background: 'var(--clay-bg-deep)' }}>
             Today's plan: {done} of {total} done{leftover.length ? ` · ${leftover.length} carr${leftover.length === 1 ? 'ies' : 'y'} over` : ''}
           </p>
         )}
         <div className="mt-5 space-y-2">
           <Button className="w-full" onClick={() => setStage('edit')}>Plan it now</Button>
-          <button type="button" onClick={onDone} className="w-full py-2 text-[14px] font-semibold" style={{ color: 'var(--clay-dim)' }}>Not now</button>
+          <button type="button" onClick={onDone} className="w-full py-2 text-[14px] font-medium" style={{ color: 'var(--clay-dim)' }}>Not now</button>
         </div>
       </Modal>
     )
@@ -111,7 +111,7 @@ export function PlanNextSheet({ uid, done, total, leftover, onDone }: {
       />
       <div className="mt-5 space-y-2">
         <Button className="w-full" loading={busy} disabled={!items.length && left.length === leftover.length} onClick={() => void save()}>Save for next time</Button>
-        <button type="button" onClick={onDone} className="w-full py-2 text-[14px] font-semibold" style={{ color: 'var(--clay-dim)' }}>Skip</button>
+        <button type="button" onClick={onDone} className="w-full py-2 text-[14px] font-medium" style={{ color: 'var(--clay-dim)' }}>Skip</button>
       </div>
     </Modal>
   )
