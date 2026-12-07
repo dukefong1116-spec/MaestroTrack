@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { ChevronLeft, Megaphone, MessageCircle, X } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { ChevronLeft, Maximize2, Megaphone, MessageCircle, X } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useTeacherStore } from '@/stores/teacherStore'
 import { useMembers, type Member } from '@/hooks/useStudioData'
@@ -20,6 +20,9 @@ export default function MessageDock() {
   const { open, studentId, show, close, back } = useDock()
   const unread = useUnreadThreads()
   const [announcing, setAnnouncing] = useState(false)
+  // The Messages page is the same thing, full size: no dock over it.
+  const onPage = useLocation().pathname.startsWith('/teacher/messages')
+  if (onPage) return null
 
   return (
     <div className="hidden lg:block">
@@ -54,7 +57,7 @@ export default function MessageDock() {
   )
 }
 
-export function ConversationList({ onOpen }: { onOpen: (studentId: string) => void }) {
+export function ConversationList({ onOpen, selected }: { onOpen: (studentId: string) => void; selected?: string | null }) {
   const members = useMembers()
   const messages = useTeacherStore((s) => s.messages)
   const unread = useUnreadThreads()
@@ -76,6 +79,8 @@ export function ConversationList({ onOpen }: { onOpen: (studentId: string) => vo
           type="button"
           onClick={() => onOpen(m.uid as string)}
           className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-[var(--clay-bg)]"
+          style={selected === m.uid ? { background: 'var(--clay-accent-soft)' } : undefined}
+          aria-current={selected === m.uid || undefined}
         >
           <Avatar name={m.name} color={colorFor(m.id)} size={44} src={m.profile?.avatar} />
           <span className="min-w-0 flex-1">
@@ -102,12 +107,16 @@ export function ConversationList({ onOpen }: { onOpen: (studentId: string) => vo
 }
 
 function DockList({ onOpen, onClose, onAnnounce }: { onOpen: (id: string) => void; onClose: () => void; onAnnounce: () => void }) {
+  const navigate = useNavigate()
   return (
     <>
       <div className="flex items-center gap-2 py-3 pl-4 pr-3" style={{ borderBottom: '1px solid var(--clay-line)' }}>
         <h2 className="flex-1 text-[18px] font-bold" style={{ color: 'var(--clay-ink)' }}>Messages</h2>
         <button type="button" onClick={onAnnounce} aria-label="Announcement to every student" title="Announcement to everyone" className="flex h-9 w-9 items-center justify-center rounded-[10px]" style={{ background: 'var(--clay-bg)', color: 'var(--clay-ink)' }}>
           <Megaphone size={17} aria-hidden="true" />
+        </button>
+        <button type="button" onClick={() => { onClose(); navigate('/teacher/messages') }} aria-label="Open messages full page" title="Open as a page" className="flex h-9 w-9 items-center justify-center rounded-[10px]" style={{ background: 'var(--clay-bg)', color: 'var(--clay-ink)' }}>
+          <Maximize2 size={16} aria-hidden="true" />
         </button>
         <button type="button" onClick={onClose} aria-label="Close messages" className="flex h-9 w-9 items-center justify-center rounded-[10px]" style={{ background: 'var(--clay-bg)', color: 'var(--clay-ink)' }}>
           <X size={17} aria-hidden="true" />
