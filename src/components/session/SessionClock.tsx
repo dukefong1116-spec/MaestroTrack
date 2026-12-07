@@ -52,7 +52,7 @@ function Ring({ size, p, color, base, line }: { size: number; p: number; color: 
         <circle cx="50" cy="50" r="49" fill="none" stroke={color} strokeWidth={size < 100 ? 14 : 10} pathLength={100}
           strokeDasharray={`${q} 100`} strokeLinecap="round" filter={`url(#g${id})`} opacity=".9" />
       )}
-      <circle cx="50" cy="50" r={49.4} fill="var(--clay-page)" stroke="var(--clay-ink)" strokeWidth={lw} />
+      <circle cx="50" cy="50" r={49.4} fill="var(--clay-page)" stroke={color} strokeWidth={lw} />
     </svg>
   )
 }

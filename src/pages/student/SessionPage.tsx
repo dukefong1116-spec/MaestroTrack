@@ -1089,7 +1089,7 @@ export default function SessionPage() {
     navigate(tour === 'streak' ? '/student' : '/student/practice')
   }
 
-  const panel = 'rounded-[var(--clay-r-md)] px-3.5 py-3'
+  const panel = 'shrink-0 rounded-[var(--clay-r-md)] px-3.5 py-3'
   const panelStyle: React.CSSProperties = { background: 'var(--clay-surface)', boxShadow: 'inset 0 0 0 1px var(--clay-line)' }
   const PanelHead = ({ id, title, children }: { id: ToolId; title: string; children?: React.ReactNode }) => (
     <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--clay-dim)' }}>
@@ -1208,7 +1208,7 @@ export default function SessionPage() {
         {/* the open tools */}
         {big > 0 && (
         <div className="relative mt-1 min-h-0 flex-1">
-          <div className="h-full space-y-2.5 overflow-y-auto pb-6">
+          <div className="flex h-full flex-col gap-2.5 overflow-y-auto pb-2">
             {tools.includes('metronome') && (
               <div className={panel} style={panelStyle}>
                 <PanelHead id="metronome" title="Metronome">
@@ -1330,7 +1330,8 @@ export default function SessionPage() {
             )}
 
             {tools.includes('notes') && (
-              <div className={panel} style={panelStyle}>
+              // Notes take whatever room is left above Finish.
+              <div className={`${panel} flex min-h-[112px] grow flex-col`} style={panelStyle}>
                 <PanelHead id="notes" title="Notes" />
                 <textarea
                   value={thoughts}
@@ -1338,10 +1339,10 @@ export default function SessionPage() {
                   rows={compact ? 2 : 3}
                   placeholder="what's working? what isn't?"
                   aria-label="Notes for this session"
-                  className="mt-1 w-full resize-none bg-transparent outline-none"
+                  className="mt-1 w-full flex-1 resize-none bg-transparent outline-none"
                   style={{
-                    fontFamily: 'var(--clay-hand)', fontSize: 19, lineHeight: '26px', color: 'var(--clay-ink)',
-                    backgroundImage: 'repeating-linear-gradient(transparent, transparent 25px, var(--clay-line) 25px, var(--clay-line) 26px)',
+                    fontFamily: 'var(--clay-hand)', fontSize: 16, lineHeight: '28px', color: 'var(--clay-ink)',
+                    backgroundImage: 'repeating-linear-gradient(transparent, transparent 27px, var(--clay-line) 27px, var(--clay-line) 28px)',
                   }}
                 />
               </div>
@@ -1351,9 +1352,8 @@ export default function SessionPage() {
         </div>
         )}
 
-        {/* The row above Finish where Femata rests and the small timer
-            (left) and counter start out; both can be dragged anywhere. */}
-        <div className="h-[70px] shrink-0" aria-hidden />
+        {/* The small timer (left) and counter start just above Finish;
+            both can be dragged anywhere. */}
         {tools.includes('timer') && <SmallTimer place={{ left: 'max(18px, calc((100vw - 448px) / 2 + 18px))', bottom: 'calc(90px + env(safe-area-inset-bottom))' }} />}
         {tools.includes('counter') && <Counter place={{ right: 'calc(max(14px, env(safe-area-inset-right)) + 84px)', bottom: 'calc(81px + env(safe-area-inset-bottom))' }} />}
       </div>
