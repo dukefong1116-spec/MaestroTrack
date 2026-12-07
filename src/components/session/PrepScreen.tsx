@@ -5,7 +5,7 @@ import type { PlanItem } from '@/types'
 import PlanEditor from './PlanEditor'
 import { usePlanSuggestions } from './usePlanSuggestions'
 
-const MINUTES = [10, 15, 20, 30, 45, 60]
+const MINUTES = [15, 30, 60]
 
 export interface PrepResult {
   mode: 'free' | 'timed'
@@ -32,9 +32,9 @@ export default function PrepScreen({
   onStart: (r: PrepResult) => void
 }) {
   const [mode, setMode] = useState<'free' | 'timed'>('free')
-  const suggested = suggestMin > 0 ? Math.min(180, Math.max(5, Math.round(suggestMin / 5) * 5)) : 20
+  const suggested = suggestMin > 0 ? Math.min(180, Math.max(5, Math.round(suggestMin / 5) * 5)) : 30
   const [goalMin, setGoalMin] = useState(suggested)
-  const [custom, setCustom] = useState(false)
+  const [custom, setCustom] = useState(!MINUTES.includes(suggested))
   const [items, setItems] = useState<PlanItem[]>(planned)
   const [left, setLeft] = useState<PlanItem[]>(leftover)
   const [edited, setEdited] = useState(false)
@@ -75,8 +75,7 @@ export default function PrepScreen({
           </div>
           <h1 className="mt-3 text-[27px] font-medium leading-tight">Get ready to practise</h1>
 
-          <p className="mb-2 mt-5 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--clay-dim)' }}>How do you want to practise?</p>
-          <div className="flex gap-2.5">
+          <div className="mt-5 flex gap-2.5">
             <button type="button" aria-pressed={mode === 'free'} onClick={() => setMode('free')} className="flex-1 rounded-[var(--clay-r-md)] p-3 text-left" style={card(mode === 'free')}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--clay-accent-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M10 2h4 M12 9v4l2.5 1.5" />
@@ -93,7 +92,7 @@ export default function PrepScreen({
 
           {mode === 'timed' && (
             <div className="mt-3">
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex gap-1.5">
                 {MINUTES.map((m) => {
                   const on = !custom && goalMin === m
                   return (

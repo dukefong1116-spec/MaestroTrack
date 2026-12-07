@@ -59,6 +59,7 @@ import PrepScreen, { type PrepResult } from '@/components/session/PrepScreen'
 import SessionClock from '@/components/session/SessionClock'
 import Pickers from '@/components/session/Pickers'
 import PlanList from '@/components/session/PlanList'
+import RecWave from '@/components/session/RecWave'
 import ToolFan, { TOOL_ICONS } from '@/components/session/ToolFan'
 import { SmallTimer, Counter } from '@/components/session/MiniTools'
 import { FinishPieceSheet, PlanNextSheet } from '@/components/session/AfterSave'
@@ -1294,6 +1295,7 @@ export default function SessionPage() {
                       {preparing ? 'Waiting for the mic…' : recording ? 'Recording' : clips.length ? `${clips.length} take${clips.length > 1 ? 's' : ''} so far` : 'Record a take'}
                       {recording && <span className="ml-auto tabular-nums" style={{ color: 'var(--clay-ink)' }}>{Math.floor(recSeconds / 60)}:{String(recSeconds % 60).padStart(2, '0')}</span>}
                     </p>
+                    {recording && <RecWave stream={isNativeApp ? null : streamRef.current} />}
                     {!recording && !preparing && (
                       <p className="text-[12px]" style={{ color: 'var(--clay-dim)' }}>{clips.length ? 'Tap a name to rename it.' : 'Saved to your recordings when you finish.'}</p>
                     )}
