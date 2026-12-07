@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { motion } from 'framer-motion'
-import { signIn, getUserProfile, socialSignIn, socialProviders } from '@/lib/firebase/auth'
+import { signIn, getUserProfile, socialSignIn, socialProviders, sendSignInCode, signInWithCode } from '@/lib/firebase/auth'
 import SocialButtons from '@/components/auth/SocialButtons'
 import type { User } from 'firebase/auth'
 import Input from '@/components/ui/Input'
@@ -25,7 +25,14 @@ type FormData = z.infer<typeof schema>
 export default function LoginPage() {
   const navigate = useNavigate()
   const [error, setError] = useState('')
-  const { register, handleSubmit, setValue, setFocus, formState: { errors, isSubmitting } } = useForm<FormData>({ resolver: zodResolver(schema) })
+  const { register, handleSubmit, setValue, setFocus, getValues, formState: { errors, isSubmitting } } = useForm<FormData>({ resolver: zodResolver(schema) })
+  // Or a code to their email instead of the password.
+  const [byCode, setByCode] = useState(false)
+  const [codeTo, setCodeTo] = useState('')
+  const [sent, setSent] = useState(false)
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [devCode, setDevCode] = useState('')
   // Whoever last signed in here: their email filled in, only the password to type.
   const [last, setLast] = useState(lastLogin)
   // Stay signed in on this device. Off: signed out when the browser closes.
@@ -65,6 +72,29 @@ export default function LoginPage() {
     }
   }
 
+  async function sendCode() {
+    setError('')
+    const to = (last?.email ?? codeTo).trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) { setError('Enter a valid email'); return }
+    setBusy(true)
+    try {
+      const r = await sendSignInCode(to)
+      setCodeTo(to); setSent(true); setDevCode(r.devCode ?? '')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not send a code.')
+    } finally { setBusy(false) }
+  }
+
+  async function useCode() {
+    setError('')
+    setBusy(true)
+    try {
+      await landOn(await signInWithCode(codeTo, code.trim(), isNativeApp || remember))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Sign-in failed. Please try again.')
+    } finally { setBusy(false) }
+  }
+
   /** Signed in, by any method: on to the right home (or the invitation). */
   async function landOn(user: User) {
     let role: string | null = null
@@ -89,14 +119,22 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-[100dvh] flex items-center justify-center p-4" style={{ background: 'var(--clay-page)' }}>
+    <div className="min-h-[100dvh] flex items-center justify-center p-4 lg:gap-16" style={{ background: 'var(--clay-page)' }}>
       <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 60% 0%, rgba(232,80,58,.06) 0%, transparent 60%)' }} />
+      {/* iPad and Mac: what Femata is, beside the form. */}
+      <div className="relative hidden max-w-[420px] lg:block">
+        <Femata mood="happy" tone="pop" size={150} />
+        <h1 className="mt-6 text-[44px] font-bold leading-[1.05]" style={{ color: 'var(--clay-ink)' }}>Practise a little.<br />Every day.</h1>
+        <p className="mt-4 text-[17px] leading-relaxed" style={{ color: 'var(--clay-dim)' }}>
+          Time your practice, record takes, plan the next session and keep your streak going — with your teacher in the loop.
+        </p>
+      </div>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         className="relative w-full max-w-md"
       >
-        <div className="text-center mb-8">
+        <div className="text-center mb-8 lg:hidden">
           <div className="mb-3 flex justify-center"><Femata mood="happy" tone="pop" size={132} /></div>
           <h1 className="text-3xl font-bold" style={{ color: 'var(--clay-ink)' }}>Femata</h1>
           <p className="mt-2" style={{ color: 'var(--clay-dim)' }}>The practice intelligence platform for musicians</p>
@@ -122,6 +160,24 @@ export default function LoginPage() {
               <button type="button" onClick={notMe} className="shrink-0 text-[13px] font-semibold" style={{ color: 'var(--clay-accent)' }}>Not you?</button>
             </div>
           )}
+          {byCode ? (
+            <div className="space-y-4">
+              {!last && !sent && <Input label="Email" type="email" placeholder="you@example.com" autoComplete="username" value={codeTo} onChange={(e) => setCodeTo(e.target.value)} />}
+              {sent ? (
+                <>
+                  <p className="text-[14px]" style={{ color: 'var(--clay-ink)' }}>If there’s a Femata account for <b>{codeTo}</b>, a 6-digit code is on its way. It lasts 10 minutes.</p>
+                  {devCode && <p className="text-[12px]" style={{ color: 'var(--clay-dim)' }}>Emulator code: {devCode}</p>}
+                  <Input label="Code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+                  <Button type="button" className="w-full" size="lg" loading={busy} disabled={code.length !== 6} onClick={useCode}>Sign In</Button>
+                  <button type="button" onClick={sendCode} disabled={busy} className="w-full text-center text-[13px] font-medium" style={{ color: 'var(--clay-accent)' }}>Send a new code</button>
+                </>
+              ) : (
+                <Button type="button" className="w-full" size="lg" loading={busy} onClick={sendCode}>Email me a sign-in code</Button>
+              )}
+              <button type="button" onClick={() => { setByCode(false); setSent(false); setCode(''); setError('') }} className="w-full text-center text-[13px] font-medium" style={{ color: 'var(--clay-dim)' }}>Use my password instead</button>
+            </div>
+          ) : (
+          <>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className={last ? 'hidden' : undefined}>
               <Input label="Email" type="email" placeholder="you@example.com" autoComplete="username" error={errors.email?.message} {...register('email')} />
@@ -142,6 +198,11 @@ export default function LoginPage() {
               Sign In
             </Button>
           </form>
+          <button type="button" onClick={() => { setByCode(true); setCodeTo(getValues('email') ?? ''); setError('') }} className="mt-3 w-full text-center text-[13px] font-medium" style={{ color: 'var(--clay-accent)' }}>
+            Email me a sign-in code instead
+          </button>
+          </>
+          )}
           <SocialButtons run={async (p) => landOn(await socialSignIn(p))} />
 
           <p className="text-center text-sm mt-6" style={{ color: 'var(--clay-dim)' }}>

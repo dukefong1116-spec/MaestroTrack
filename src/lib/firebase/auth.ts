@@ -2,6 +2,7 @@ import { clearSnapshots } from '@/lib/cache/snapshot'
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  signInWithCustomToken,
   setPersistence,
   browserLocalPersistence,
   browserSessionPersistence,
@@ -21,7 +22,7 @@ import {
   type UserCredential,
 } from 'firebase/auth'
 import { registerPlugin } from '@capacitor/core'
-import { isNativeApp } from '@/lib/native'
+import { isNativeApp, apiUrl } from '@/lib/native'
 import { doc, setDoc, getDoc, onSnapshot, serverTimestamp } from 'firebase/firestore'
 import { auth, db } from './config'
 import { cleanForFirestore } from './clean'
@@ -260,6 +261,25 @@ export async function signIn(email: string, password: string, remember = true): 
   await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence).catch(() => {})
   const credential = await signInWithEmailAndPassword(auth, email, password)
   return credential.user
+}
+
+/** Sign-in by emailed code (api/auth/code.js). The reply is the same whether or not the address has an account. */
+async function codeCall(body: Record<string, string>): Promise<{ sent?: boolean; devCode?: string; token?: string }> {
+  const r = await fetch(apiUrl('/api/auth/code'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  const d = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(d.error || 'Something went wrong. Try again.')
+  return d
+}
+
+export function sendSignInCode(email: string) {
+  return codeCall({ action: 'sendLogin', email })
+}
+
+export async function signInWithCode(email: string, code: string, remember = true): Promise<User> {
+  const { token } = await codeCall({ action: 'checkLogin', email, code })
+  if (!token) throw new Error('Sign-in failed. Try again.')
+  await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence).catch(() => {})
+  return (await signInWithCustomToken(auth, token)).user
 }
 
 export async function logOut(): Promise<void> {
