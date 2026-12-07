@@ -5,7 +5,7 @@ import { updateUserProfile } from '@/lib/firebase/teacher'
 import { useWide } from '@/hooks/useWide'
 import Femata from '@/components/femata/Femata'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { formatDistanceToNowStrict, parseISO } from 'date-fns'
+import { format, formatDistanceToNowStrict, parseISO } from 'date-fns'
 import { ChevronRight, Send } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useAssignments } from '@/hooks/useAssignments'
@@ -53,7 +53,8 @@ export default function StudioPage() {
   // The same order as the full list: overdue, today (a daily target is
   // today's work), then soonest due. Work handed in or finished never
   // makes the top three.
-  const top = useMemo(() => organise(mine, new Date()).mostPressing.slice(0, PREVIEW_ASSIGNMENTS), [mine])
+  const org = useMemo(() => organise(mine, new Date()), [mine])
+  const top = org.mostPressing.slice(0, PREVIEW_ASSIGNMENTS)
 
   const next = useMemo(() => {
     const now = new Date()
@@ -79,6 +80,10 @@ export default function StudioPage() {
   if (!profile) return null
   if (!teacherId) return <Navigate to="/student" replace />
 
+  // iPad and Mac show every assignment to do, and the latest handed in or marked.
+  const shown = wide ? org.mostPressing : top
+  const earlier = wide ? [...org.tabs.handed, ...org.tabs.done].slice(0, 4) : []
+  const realNext = next && next.when.getTime() - Date.now() < 365 * 864e5 ? next : undefined
   const recent = thread.slice(-PREVIEW_MESSAGES)
   const last = thread.at(-1)
   // The studio's own name; failing that, whose studio it is — never a
@@ -88,12 +93,26 @@ export default function StudioPage() {
 
   return (
     <div className="flex min-h-[calc(100dvh-8.5rem)] flex-col lg:min-h-[calc(100dvh-4rem)]">
-      <h1 className="mb-4 text-[26px] font-bold" style={{ color: 'var(--clay-ink)' }}>Studio</h1>
+      <h1 className="mb-4 text-[26px] font-bold lg:hidden" style={{ color: 'var(--clay-ink)' }}>Studio</h1>
+      {/* iPad and Mac: the studio and its next lesson as the page's title. */}
+      <div className="mb-4 hidden items-center gap-3.5 lg:flex">
+        {profile.teacherAvatar
+          ? <img src={profile.teacherAvatar} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" />
+          : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[18px] font-bold" style={{ background: 'var(--clay-purple-bg)', color: 'var(--clay-purple-fg)' }}>{initial}</span>}
+        <div className="min-w-0">
+          <h1 className="truncate text-[26px] font-bold leading-tight" style={{ color: 'var(--clay-ink)' }}>{studioName}</h1>
+          <p className="truncate text-[13.5px]" style={{ color: 'var(--clay-dim)' }}>
+            {realNext
+              ? `Next lesson ${format(realNext.when, 'EEEE h:mm a')} · ${realNext.slot.durationMinutes} min with ${profile.teacherName || 'your teacher'}`
+              : profile.teacherName || 'Your teacher'}
+          </p>
+        </div>
+      </div>
 
       <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-stretch lg:gap-5">
       <div className="flex flex-1 flex-col overflow-hidden" style={{ background: 'var(--clay-surface)', borderRadius: 'var(--clay-r-md)', border: '1px solid var(--clay-line)' }}>
         {/* Who */}
-        <div className="flex items-center gap-3 px-5 py-4">
+        <div className="flex items-center gap-3 px-5 py-4 lg:hidden">
           {/* The teacher's photo, or the studio's initial when they have none. */}
           {profile.teacherAvatar ? (
             <img src={profile.teacherAvatar} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" style={{ background: 'var(--clay-purple-bg)' }} />
@@ -179,7 +198,7 @@ export default function StudioPage() {
               </Link>
             )}
           </div>
-          {top.length === 0 ? (
+          {shown.length === 0 ? (
             // Nothing to do: said big, in the middle of the space, rather
             // than a line of small print at the top of an empty box.
             <div className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
@@ -193,7 +212,7 @@ export default function StudioPage() {
             </div>
           ) : (
             <div className="mt-1">
-              {top.map((x, i) => (
+              {shown.map((x, i) => (
                 <div key={x.assignment.id} style={i ? { borderTop: '1px solid var(--clay-line)' } : undefined}>
                   <AssignmentRow
                     item={x}
@@ -202,6 +221,18 @@ export default function StudioPage() {
                 </div>
               ))}
             </div>
+          )}
+          {earlier.length > 0 && (
+            <>
+              <h3 className="mt-4 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--clay-dim)' }}>Earlier</h3>
+              <div className="mt-1">
+                {earlier.map((x, i) => (
+                  <div key={x.assignment.id} style={i ? { borderTop: '1px solid var(--clay-line)' } : undefined}>
+                    <AssignmentRow item={x} onOpen={() => navigate(`/student/studio/assignments?open=${encodeURIComponent(x.assignment.id)}`)} />
+                  </div>
+                ))}
+              </div>
+            </>
           )}
         </div>
       </div>

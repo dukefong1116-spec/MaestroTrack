@@ -384,12 +384,13 @@ export default function PracticeLogPage() {
     >
       {/* One column on a phone; on an iPad or computer, two: the doing on
           the left, the history beside it. */}
-      <div className="mx-auto w-full max-w-md lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-8">
-      <div className="min-w-0">
+      <div className="mx-auto w-full max-w-md lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-x-8">
 
-        {/* heading, with the exception tucked beside it */}
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <h1 className="min-w-0 text-[27px] font-semibold leading-tight">Practice</h1>
+        {/* heading, with the exception tucked beside it. Across both
+            columns on an iPad or computer, with the switch beside it. */}
+        <div className="mb-5 flex items-center justify-between gap-3 lg:col-span-2">
+          <h1 className="min-w-0 flex-1 text-[27px] font-semibold leading-tight">Practice</h1>
+          <div className="hidden w-[240px] lg:block [&>*]:mb-0"><PracticeTabs /></div>
           {/* Liquid Glass: Apple's own glass button in the iPhone app (see
               nativeGlass), this glass capsule elsewhere. */}
           <button
@@ -405,7 +406,8 @@ export default function PracticeLogPage() {
           </button>
         </div>
 
-        <PracticeTabs />
+      <div className="min-w-0">
+        <div className="lg:hidden"><PracticeTabs /></div>
 
         {/* session in progress */}
         {timerRunning && (
@@ -544,7 +546,7 @@ export default function PracticeLogPage() {
 
       </div>
 
-      <div className="min-w-0 lg:pt-[60px]">
+      <div className="min-w-0">
         {/* history */}
         {grouped.length === 0 ? (
           <div className="px-6 py-12 text-center">

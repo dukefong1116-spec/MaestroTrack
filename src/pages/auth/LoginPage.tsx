@@ -14,6 +14,7 @@ import Button from '@/components/ui/Button'
 import Avatar from '@/components/profile/Avatar'
 import { lastLogin, forgetLogin } from '@/lib/lastLogin'
 import { isNativeApp } from '@/lib/native'
+import { useWide } from '@/hooks/useWide'
 import type { InstrumentType } from '@/types'
 
 const schema = z.object({
@@ -24,6 +25,8 @@ type FormData = z.infer<typeof schema>
 
 export default function LoginPage() {
   const navigate = useNavigate()
+  // iPad and Mac: the brand on a blue half, the form on the other, social sign-in first.
+  const wide = useWide()
   const [error, setError] = useState('')
   const { register, handleSubmit, setValue, setFocus, getValues, formState: { errors, isSubmitting } } = useForm<FormData>({ resolver: zodResolver(schema) })
   // Or a code to their email instead of the password.
@@ -119,16 +122,22 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-[100dvh] flex items-center justify-center p-4 lg:gap-16" style={{ background: 'var(--clay-page)' }}>
-      <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 60% 0%, rgba(232,80,58,.06) 0%, transparent 60%)' }} />
-      {/* iPad and Mac: what Femata is, beside the form. */}
-      <div className="relative hidden max-w-[420px] lg:block">
-        <Femata mood="happy" tone="pop" size={150} />
-        <h1 className="mt-6 text-[44px] font-bold leading-[1.05]" style={{ color: 'var(--clay-ink)' }}>Practise a little.<br />Every day.</h1>
-        <p className="mt-4 text-[17px] leading-relaxed" style={{ color: 'var(--clay-dim)' }}>
-          Time your practice, record takes, plan the next session and keep your streak going — with your teacher in the loop.
-        </p>
+    <div className="min-h-[100dvh] flex items-center justify-center p-4 lg:items-stretch lg:p-0" style={{ background: 'var(--clay-page)' }}>
+      <div className="absolute inset-0 pointer-events-none lg:hidden" style={{ background: 'radial-gradient(ellipse at 60% 0%, rgba(232,80,58,.06) 0%, transparent 60%)' }} />
+      {/* iPad and Mac: what Femata is, on a blue half beside the form. */}
+      <div className="relative hidden w-1/2 flex-col p-12 lg:flex" style={{ background: 'var(--clay-accent)', color: '#fff' }}>
+        <div className="flex items-center gap-3">
+          <img src="/icon-192.png" alt="" className="h-11 w-11 rounded-[12px]" style={{ boxShadow: '0 6px 16px rgba(0,0,0,.15)' }} />
+          <span className="text-[20px] font-bold">Femata</span>
+        </div>
+        <div className="flex flex-1 flex-col justify-center">
+          <h1 className="text-[44px] font-bold leading-[1.08]">Practise a little.<br />Every day.</h1>
+          <p className="mt-4 max-w-[440px] text-[17px] leading-relaxed" style={{ opacity: 0.9 }}>
+            Time your practice, record takes, plan the next session and keep your streak going — with your teacher in the loop.
+          </p>
+        </div>
       </div>
+      <div className="flex w-full items-center justify-center lg:w-1/2 lg:bg-[var(--clay-surface)] lg:p-12">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -140,8 +149,10 @@ export default function LoginPage() {
           <p className="mt-2" style={{ color: 'var(--clay-dim)' }}>The practice intelligence platform for musicians</p>
         </div>
 
-        <div className="rounded-2xl p-8" style={{ background: 'var(--clay-surface)', border: 'none' }}>
-          <h2 className="text-xl font-semibold mb-6" style={{ color: 'var(--clay-ink)' }}>Welcome back</h2>
+        <div className="rounded-2xl p-8 lg:!bg-transparent lg:p-0" style={{ background: 'var(--clay-surface)', border: 'none' }}>
+          <h2 className="text-xl font-semibold mb-6 lg:mb-1.5 lg:text-[28px] lg:font-bold" style={{ color: 'var(--clay-ink)' }}>Welcome back</h2>
+          <p className="mb-6 hidden text-[15px] lg:block" style={{ color: 'var(--clay-dim)' }}>Sign in to pick up where you left off.</p>
+          {wide && <SocialButtons first run={async (p) => landOn(await socialSignIn(p))} />}
 
           {error && (
             <div className="mb-4 px-4 py-3 rounded-xl text-sm" style={{ background: 'var(--clay-accent-soft)', border: 'none', color: 'var(--clay-danger)' }}>
@@ -203,7 +214,7 @@ export default function LoginPage() {
           </button>
           </>
           )}
-          <SocialButtons run={async (p) => landOn(await socialSignIn(p))} />
+          {!wide && <SocialButtons run={async (p) => landOn(await socialSignIn(p))} />}
 
           <p className="text-center text-sm mt-6" style={{ color: 'var(--clay-dim)' }}>
             New here?{' '}
@@ -213,6 +224,7 @@ export default function LoginPage() {
           </p>
         </div>
       </motion.div>
+      </div>
     </div>
   )
 }

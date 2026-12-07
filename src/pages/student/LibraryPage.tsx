@@ -24,12 +24,9 @@ export default function LibraryPage() {
   if (raw === 'assignments') return <Navigate to="/student/studio" replace />
   const tab = raw === 'performances' ? raw : 'pieces'
 
-  return (
-    <div>
-      <PageHeader title="Library" />
-
-      {/* The same pill switch as Sessions | Progress on Practice. */}
-      <div className="mb-5 flex p-1" style={{ background: 'var(--clay-bg-deep)', borderRadius: 999 }} role="tablist">
+  // The same pill switch as Sessions | Progress on Practice.
+  const switcher = (mb: string) => (
+      <div className={`${mb} flex p-1`} style={{ background: 'var(--clay-bg-deep)', borderRadius: 999 }} role="tablist">
         {TABS.map((t) => {
           const active = tab === t.id
           return (
@@ -51,6 +48,13 @@ export default function LibraryPage() {
           )
         })}
       </div>
+  )
+
+  return (
+    <div>
+      {/* On iPad and Mac the switch sits up beside the title. */}
+      <PageHeader title="Library" actions={<div className="hidden w-[300px] lg:block">{switcher('mb-0')}</div>} />
+      <div className="lg:hidden">{switcher('mb-5')}</div>
 
       <Panel>
         {tab === 'pieces' && <PiecesPanel />}

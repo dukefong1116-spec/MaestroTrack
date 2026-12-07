@@ -7,14 +7,16 @@ import { socialProviders, socialError, type SocialProvider } from '@/lib/firebas
  * Shows nothing until a provider is switched on (socialProviders).
  * `run` does the signing in; its error is shown here.
  */
-export default function SocialButtons({ run, divider = 'or', dark = false }: {
+export default function SocialButtons({ run, divider = 'or', dark = false, first = false }: {
   run: (p: SocialProvider) => Promise<void>
   divider?: string
   dark?: boolean
+  /** Above the form, not below: Google first, and the "or" under the buttons. */
+  first?: boolean
 }) {
   const [busy, setBusy] = useState<SocialProvider | null>(null)
   const [error, setError] = useState('')
-  const list = (['apple', 'google'] as const).filter((p) => socialProviders[p])
+  const list = (first ? ['google', 'apple'] as const : ['apple', 'google'] as const).filter((p) => socialProviders[p])
   if (!list.length) return null
 
   async function go(p: SocialProvider) {
@@ -26,11 +28,14 @@ export default function SocialButtons({ run, divider = 'or', dark = false }: {
   }
 
   const line = dark ? 'rgba(255,255,255,.14)' : 'var(--clay-line)'
+  const rule = (
+    <div className={`${first ? 'mt-4' : 'mb-3'} flex items-center gap-3 text-[12px] font-bold uppercase tracking-wider`} style={{ color: dark ? '#9AA8C0' : 'var(--clay-dim)' }}>
+      <span className="h-px flex-1" style={{ background: line }} />{divider}<span className="h-px flex-1" style={{ background: line }} />
+    </div>
+  )
   return (
-    <div className="mt-4">
-      <div className="mb-3 flex items-center gap-3 text-[12px] font-bold uppercase tracking-wider" style={{ color: dark ? '#9AA8C0' : 'var(--clay-dim)' }}>
-        <span className="h-px flex-1" style={{ background: line }} />{divider}<span className="h-px flex-1" style={{ background: line }} />
-      </div>
+    <div className={first ? 'mb-4' : 'mt-4'}>
+      {!first && rule}
       <div className="flex flex-col gap-2.5">
         {list.map((p) => (
           <button key={p} type="button" disabled={!!busy} onClick={() => void go(p)}
@@ -43,6 +48,7 @@ export default function SocialButtons({ run, divider = 'or', dark = false }: {
           </button>
         ))}
       </div>
+      {first && rule}
       {error && <p className="mt-2 text-[13px] font-bold" style={{ color: dark ? '#FF8FA3' : 'var(--clay-danger)' }}>{error}</p>}
     </div>
   )

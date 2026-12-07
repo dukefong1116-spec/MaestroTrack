@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react'
 import { useForm, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Plus, Archive, Star, Crosshair, GraduationCap } from 'lucide-react'
+import { Plus, Archive, Star, Crosshair, GraduationCap, Search } from 'lucide-react'
 import Sticker from '@/components/stickers/Sticker'
 import { format, parseISO, differenceInDays } from 'date-fns'
 import { useAuth } from '@/hooks/useAuth'
@@ -36,6 +36,8 @@ export default function PiecesPanel() {
   const theme = getTheme(profile?.instrument as InstrumentType | undefined)
   const [open, setOpen] = useState(false)
   const [filter, setFilter] = useState<'active' | 'archived' | 'mastered'>('active')
+  // iPad and Mac: a search box beside the filters.
+  const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Piece | null>(null)
   // In a studio, a new piece is shared with the teacher unless switched off.
   const teacher = profile?.teacherId ? (profile.teacherName?.trim().split(/\s+/)[0] || 'your teacher') : null
@@ -79,7 +81,8 @@ export default function PiecesPanel() {
     await updatePiece(piece.id, { status: 'mastered', completionPercentage: 100 })
   }
 
-  const filtered = pieces.filter((p) => p.status === filter)
+  const q = query.trim().toLowerCase()
+  const filtered = pieces.filter((p) => p.status === filter && (!q || `${p.title} ${p.composer ?? ''}`.toLowerCase().includes(q)))
 
   const selectedStats = useMemo(
     () => (selected ? derivePieceStats(selected, sessions) : null),
@@ -98,6 +101,11 @@ export default function PiecesPanel() {
             they have to, and Add stays put. The pills were 32px tall,
             which is below any reasonable thumb. */}
         <div className="flex items-center gap-2">
+          <label className="hidden h-10 w-[260px] shrink-0 items-center gap-2 rounded-[12px] px-3 lg:flex xl:w-[320px]" style={{ background: 'var(--clay-bg)' }}>
+            <Search size={16} aria-hidden="true" style={{ color: 'var(--clay-dim)' }} />
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search pieces" aria-label="Search pieces"
+              className="min-w-0 flex-1 bg-transparent text-sm outline-none" style={{ color: 'var(--clay-ink)' }} />
+          </label>
           <div className="-mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {(['active', 'mastered', 'archived'] as const).map((f) => (
               <button
@@ -134,15 +142,15 @@ export default function PiecesPanel() {
         /* A library is a list, so these are rows divided by hairlines
            rather than a grid of floating cards. Two columns of them on
            iPad and Mac, where one would leave half the screen empty. */
-        <div className="lg:grid lg:grid-cols-2 lg:[&>*:nth-child(even)]:border-l lg:[&>*:nth-child(even)]:border-[var(--clay-line)]">
+        <div className="lg:grid lg:grid-cols-2 lg:gap-3 lg:border-t lg:border-[var(--clay-line)] lg:p-4 xl:grid-cols-3">
           {filtered.map((piece) => {
             const stats = derivePieceStats(piece, sessions)
             return (
               <div
                 key={piece.id}
                 onClick={() => setSelected(piece)}
-                className="cursor-pointer px-5 py-4 transition-colors sm:px-6"
-                style={{ borderTop: '1px solid var(--clay-line)' }}
+                className="cursor-pointer px-5 py-4 transition-colors sm:px-6 lg:rounded-[14px] lg:border lg:px-5"
+                style={{ borderTop: '1px solid var(--clay-line)', borderColor: 'var(--clay-line)' }}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -185,6 +193,7 @@ export default function PiecesPanel() {
                   <span>{stats.totalMinutes} min total</span>
                   <span aria-hidden="true">·</span>
                   <span>{stats.sessionCount} sessions</span>
+                  {stats.lastPractisedAt && <span className="ml-auto hidden lg:inline">{format(parseISO(stats.lastPractisedAt), 'MMM d')}</span>}
                   {piece.targetDate && (() => {
                     const daysLeft = differenceInDays(parseISO(piece.targetDate!), new Date())
                     const tone = daysLeft < 0 ? 'var(--clay-danger-fg)' : daysLeft <= 7 ? 'var(--clay-warning-fg)' : 'var(--clay-dim)'
@@ -199,7 +208,8 @@ export default function PiecesPanel() {
                       </>
                     )
                   })()}
-                  <span className="ml-auto flex gap-1" onClick={(e) => e.stopPropagation()}>
+                  {/* iPad and Mac: these live in the piece's own window, a tap away. */}
+                  <span className="ml-auto flex gap-1 lg:hidden" onClick={(e) => e.stopPropagation()}>
                     {piece.status === 'active' && (
                       <Button size="sm" variant="ghost" onClick={() => handleMaster(piece)}><Star size={12} /> Master</Button>
                     )}
