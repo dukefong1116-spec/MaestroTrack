@@ -177,7 +177,7 @@ export default function AssignmentRecorder({
   if (done && preview) {
     return (
       <div className="space-y-2">
-        <TakePlayer src={preview.url} label="Just recorded" storedDuration={preview.secs} />
+        <TakePlayer wave src={preview.url} label="Just recorded" storedDuration={preview.secs} />
         <p className="text-[11.5px]" style={{ color: 'var(--clay-success-fg)' }}>Added to this submission.</p>
       </div>
     )
@@ -187,7 +187,7 @@ export default function AssignmentRecorder({
     <div className="space-y-2.5">
       {preview ? (
         <>
-          <TakePlayer src={preview.url} label="New take" storedDuration={preview.secs} />
+          <TakePlayer wave src={preview.url} label="New take" storedDuration={preview.secs} />
           <div className="flex gap-2">
             <button
               onClick={upload}

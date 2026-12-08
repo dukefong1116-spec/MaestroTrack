@@ -202,8 +202,9 @@ export default function TimeGrid({
     <div className="flex" style={{ minWidth: compact ? undefined : 760 }}>
       <div className="w-[52px] shrink-0" style={{ paddingTop: compact ? 0 : 52 }}>
         {hours.map((h, i) => (
-          <div key={h} className="pr-2 text-right text-[11px]" style={{ height: pxPerHour, color: 'var(--clay-dim)', marginTop: i ? 0 : -6 }}>
-            {i === 0 ? '' : clock(h * 60).replace(':00', '')}
+          <div key={h} className="pr-2 text-right text-[11px]" style={{ height: pxPerHour, color: 'var(--clay-dim)', marginTop: i || !compact ? 0 : -6 }}>
+            {/* Wide: midnight labelled too, as a calendar app does. */}
+            {i === 0 ? (compact ? '' : clock(0).replace(':00', '')) : clock(h * 60).replace(':00', '')}
           </div>
         ))}
       </div>

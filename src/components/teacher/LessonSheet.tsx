@@ -4,7 +4,7 @@ import Modal from '@/components/ui/Modal'
 import { useAuth } from '@/hooks/useAuth'
 import { useTeacherStore } from '@/stores/teacherStore'
 import { useMembers, useStudioSettings, useAllLessons, saveItem, updateSeries } from '@/hooks/useStudioData'
-import { saveLessonNote, deleteOccurrence } from '@/lib/firebase/studio'
+import { saveLessonNote, deleteOccurrence, deleteStudioLesson, updateStudioLesson } from '@/lib/firebase/studio'
 import { expandRange, endTime, type CalendarItem } from '@/lib/studio/calendar'
 import { addDays, clock, parseDay, toMinutes, weekday } from '@/lib/studio/dates'
 import { LENGTH_CHOICES, lessonMinutes, tagFor } from '@/lib/studio/settings'
@@ -41,6 +41,9 @@ export default function LessonSheet({ item, onClose }: { item: CalendarItem | nu
   const [priv, setPriv] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // Deleting a weekly lesson asks first, in place of the buttons.
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  useEffect(() => setConfirmDelete(false), [item?.key])
 
   const people = useMemo(() => (item ? item.rosterIds.map((id) => members.find((m) => m.id === id)).filter((m): m is NonNullable<typeof m> => !!m) : []), [item, members])
   const noteKey = item?.key ?? ''
@@ -128,6 +131,27 @@ export default function LessonSheet({ item, onClose }: { item: CalendarItem | nu
       if (!item.lessonId && item.occurrenceId) await deleteOccurrence(item.occurrenceId)
       else await saveItem(profile.uid, item, { cancelled: !item.cancelled })
       onClose()
+    } finally { setBusy(false) }
+  }
+
+  /** A weekly lesson, from this date on. Earlier lessons, their attendance and notes stay. */
+  async function removeLesson() {
+    if (!item?.lessonId) return
+    setBusy(true)
+    setError('')
+    try {
+      const from = item.originalDate ?? item.date
+      const lesson = lessons.find((l) => l.id === item.lessonId)
+      await Promise.all(occurrences
+        .filter((o) => o.lessonId === item.lessonId && (o.originalDate ?? o.date) >= from)
+        .map((o) => deleteOccurrence(o.id)))
+      const end = addDays(from, -1)
+      if (!lesson || end < lesson.startsOn) await deleteStudioLesson(item.lessonId)
+      else await updateStudioLesson(item.lessonId, { endsOn: end })
+      onClose()
+    } catch (e) {
+      console.error('[LessonSheet] could not delete the lesson', e)
+      setError('Could not delete the lesson. Check your connection and try again.')
     } finally { setBusy(false) }
   }
 
@@ -238,12 +262,24 @@ export default function LessonSheet({ item, onClose }: { item: CalendarItem | nu
         )}
 
         {error && <p className="text-[13px]" style={{ color: 'var(--clay-danger)' }}>{error}</p>}
+        {confirmDelete ? (
+          <div className="rounded-xl p-4" style={{ background: 'var(--clay-bg)' }}>
+            <p className="text-[14px] font-semibold" style={{ color: 'var(--clay-ink)' }}>Delete {item.title}’s lessons from {dateLabel} on?</p>
+            <p className="mt-0.5 text-[13px]" style={{ color: 'var(--clay-dim)' }}>They come off the calendar every week from then. Earlier lessons, attendance and notes stay.</p>
+            <div className="mt-3 flex justify-end gap-2">
+              <Btn kind="soft" onClick={() => setConfirmDelete(false)} disabled={busy}>Cancel</Btn>
+              <Btn kind="primary" onClick={removeLesson} disabled={busy} style={{ background: 'var(--clay-danger)', color: '#fff' }}>{busy ? 'Deleting…' : 'Delete'}</Btn>
+            </div>
+          </div>
+        ) : (
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Btn kind="soft" onClick={skip} disabled={busy}>{item.lessonId ? (item.cancelled ? 'Restore this week' : 'No lesson this week') : 'Delete'}</Btn>
+          {item.lessonId && <Btn kind="soft" onClick={() => setConfirmDelete(true)} disabled={busy} style={{ color: 'var(--clay-danger)' }}>Delete lesson</Btn>}
           {solo && <Btn kind="link" onClick={() => { onClose(); navigate(`/teacher/students/${encodeURIComponent(solo.id)}?tab=assignments&new=1`) }}>+ Turn into an assignment</Btn>}
           <span className="flex-1" />
           <Btn kind="primary" onClick={save} disabled={busy || toMinutes(start) + minutes > 24 * 60}>{busy ? 'Saving…' : 'Save'}</Btn>
         </div>
+        )}
       </div>
     </Modal>
   )

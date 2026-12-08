@@ -94,7 +94,7 @@ export default function MessageThread({
     if (a.kind === 'recording') {
       const r = recordings.find((x) => x.id === a.id)
       if (!r) return <Gone what="Recording" />
-      return <TakePlayer key={r.id} load={() => recordingAudio(r)} label={nameOfTake(r)} storedDuration={r.duration} />
+      return <TakePlayer wave key={r.id} load={() => recordingAudio(r)} label={nameOfTake(r)} storedDuration={r.duration} />
     }
     const as = assignments.find((x) => x.id === a.id)
     if (!as) return <Gone what="Assignment" />

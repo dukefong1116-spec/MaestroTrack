@@ -181,7 +181,7 @@ export default function SubmitSheet({
                   </p>
                   {h.note && <p className="mt-1 text-[12.5px]" style={{ color: 'var(--clay-ink)' }}>{h.note}</p>}
                   {'voice' in h && h.voice && (
-                    <div className="mt-2"><TakePlayer load={() => attachmentUrl(h.voice!)} label="Voice note from your teacher" storedDuration={h.voice.seconds} /></div>
+                    <div className="mt-2"><TakePlayer wave load={() => attachmentUrl(h.voice!)} label="Voice note from your teacher" storedDuration={h.voice.seconds} /></div>
                   )}
                 </div>
               ))}

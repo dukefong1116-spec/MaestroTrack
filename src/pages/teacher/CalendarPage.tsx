@@ -124,20 +124,6 @@ export default function CalendarPage() {
       : a.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
   const nowMinutes = now.getHours() * 60 + now.getMinutes()
 
-  // The grid runs midnight to midnight. On an iPad or computer, open it at
-  // the hour before the week's first lesson (or 7 am) instead of at 1 am.
-  const gridRef = useRef<HTMLDivElement>(null)
-  const scrolledFor = useRef('')
-  const firstMinute = items.length ? Math.min(...items.map((i) => Number(i.startTime.slice(0, 2)) * 60)) : 8 * 60
-  useEffect(() => {
-    const key = `${view}:${monday}:${items.length > 0}`
-    const el = gridRef.current
-    if (!big || view === 'month' || !el || scrolledFor.current === key) return
-    scrolledFor.current = key
-    const hour = Math.max(0, Math.floor(firstMinute / 60) - 1)
-    // On a big screen the grid scrolls in its own box, under the day names.
-    el.scrollTo({ top: hour * 56 })
-  }, [big, view, monday, items.length, firstMinute])
   const dayItems = items.filter((i) => i.date === anchor)
 
   return (
@@ -209,7 +195,7 @@ export default function CalendarPage() {
                 </div>
               )}
               {wide && <div style={{ borderBottom: '1px solid var(--clay-line)' }} />}
-              <div ref={gridRef} className={wide ? 'overflow-x-auto lg:max-h-[calc(100dvh-150px)] lg:overflow-y-auto' : 'px-2 pb-3'}>
+              <div className={wide ? 'overflow-x-auto lg:max-h-[calc(100dvh-150px)] lg:overflow-y-auto' : 'px-2 pb-3'}>
                 <TimeGrid
                   days={wide && !oneDay ? weekDays : [anchor]}
                   items={wide && !oneDay ? items : dayItems}

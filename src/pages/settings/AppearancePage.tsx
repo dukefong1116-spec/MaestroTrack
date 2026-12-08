@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Sun, Moon, Monitor, Zap, Vibrate, MessageCircle } from 'lucide-react'
 import { femataTalks, setFemataTalks } from '@/lib/femata/talk'
 import { useAuth } from '@/hooks/useAuth'
@@ -97,7 +97,8 @@ export default function AppearancePage() {
               aria-valuetext={prefs.displayScale === 100 ? 'Default' : `${prefs.displayScale}%`}
               value={Math.max(0, (SCALES as readonly number[]).indexOf(prefs.displayScale))}
               onChange={(e) => void set({ displayScale: SCALES[Number(e.target.value)] })}
-              className="flex-1" style={{ accentColor: 'var(--clay-accent)' }} />
+              className="clay-range flex-1"
+              style={{ '--p': `${(Math.max(0, (SCALES as readonly number[]).indexOf(prefs.displayScale)) / (SCALES.length - 1)) * 100}%` } as CSSProperties} />
             <span className="text-[20px] font-semibold" style={{ color: 'var(--clay-ink)' }} aria-hidden="true">A</span>
             <span className="w-16 text-right text-[13px] font-semibold" style={{ color: 'var(--clay-accent-ink)' }}>{prefs.displayScale === 100 ? 'Default' : `${prefs.displayScale}%`}</span>
           </div>

@@ -6,7 +6,8 @@ import { useMembers, useStudioSettings } from '@/hooks/useStudioData'
 import { saveStudioSettings, updateRosterStudent } from '@/lib/firebase/studio'
 import { LENGTH_CHOICES, hasOwnLength, hasOwnPrice, lessonMinutes, lessonPriceCents } from '@/lib/studio/settings'
 import { money } from '@/lib/studio/dates'
-import { StudioPage, Btn } from '@/components/teacher/studio/ui'
+import { Btn } from '@/components/teacher/studio/ui'
+import { Panel, Block, Legend, SettingsScreen } from '@/components/ui/Panel'
 import { inputCls, inputStyle } from '@/components/teacher/studio/tokens'
 import type { LessonType, StudioSettings } from '@/types'
 
@@ -21,15 +22,13 @@ const TITLES: Record<StudioSettingsPart, { title: string; subtitle: string }> = 
   lessons: { title: 'Lessons and prices', subtitle: 'Default length, lesson types and what each costs' },
 }
 
+// The same blocks as every other settings page (Notifications, Appearance…).
 function Section({ title, hint, children, first }: { title: string; hint?: string; children: ReactNode; first?: boolean }) {
   return (
-    <div className="flex flex-wrap gap-x-8 gap-y-2 px-5 py-5 sm:px-6" style={first ? undefined : { borderTop: '1px solid var(--clay-line)' }}>
-      <div className="w-full sm:w-56 sm:shrink-0">
-        <h2 className="text-[14.5px] font-bold" style={{ color: 'var(--clay-ink)' }}>{title}</h2>
-        {hint && <p className="mt-1 text-[12.5px] leading-snug" style={{ color: 'var(--clay-dim)' }}>{hint}</p>}
-      </div>
-      <div className="min-w-0 flex-1 basis-[380px]">{children}</div>
-    </div>
+    <Block first={first}>
+      <Legend title={title} hint={hint} />
+      {children}
+    </Block>
   )
 }
 
@@ -64,8 +63,9 @@ export default function StudioSettingsPage({ part }: { part: StudioSettingsPart 
   const own = members.filter((m) => hasOwnLength(m.roster) || hasOwnPrice(m.roster))
 
   return (
-    <StudioPage title={TITLES[part].title} subtitle={TITLES[part].subtitle} back={{ to: '/teacher/settings', label: 'Settings' }}>
-      {error && <p className="px-6 py-2 text-[13px]" style={{ color: 'var(--clay-danger)', borderBottom: '1px solid var(--clay-line)' }}>{error}</p>}
+    <SettingsScreen title={TITLES[part].title} back="/teacher/settings">
+      {error && <p className="rounded-xl px-4 py-3 text-sm" style={{ background: 'var(--clay-accent-soft)', color: 'var(--clay-danger)' }}>{error}</p>}
+      <Panel>
 
       {part === 'lessons' && (
         <>
@@ -112,7 +112,7 @@ export default function StudioSettingsPage({ part }: { part: StudioSettingsPart 
           </Section>
         </>
       )}
-
-    </StudioPage>
+      </Panel>
+    </SettingsScreen>
   )
 }

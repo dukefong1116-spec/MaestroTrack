@@ -84,8 +84,8 @@ export default function SoundSetting({ bare }: { bare?: boolean } = {}) {
           style={{ background: muted ? 'var(--clay-bg-deep)' : 'var(--clay-accent)' }}
         >
           <span
-            className="absolute top-1 h-4 w-4 rounded-full transition-all"
-            style={{ left: muted ? 4 : 24, background: '#fff' }}
+            className="absolute left-1 top-1 h-4 w-4 rounded-full transition-transform"
+            style={{ transform: muted ? 'none' : 'translateX(1.25rem)', background: '#fff' }}
           />
         </span>
       </button>

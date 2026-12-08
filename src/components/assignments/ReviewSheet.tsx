@@ -138,7 +138,7 @@ export default function ReviewSheet({
         {/* A spoken note, for what is quicker said than typed. */}
         <div className="mt-2.5">
           {voice.clip ? (
-            <TakePlayer src={voice.clip.url} label="Your voice note" storedDuration={voice.clip.seconds} onDelete={voice.discard} />
+            <TakePlayer wave src={voice.clip.url} label="Your voice note" storedDuration={voice.clip.seconds} onDelete={voice.discard} />
           ) : (
             <button type="button" onClick={() => void (voice.recording ? voice.stop() : voice.start())}
               className="flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-semibold"

@@ -1353,7 +1353,7 @@ export default function SessionPage() {
                       const i = clips.indexOf(c)
                       return (
                         <div key={c.id}>
-                          <TakePlayer
+                          <TakePlayer wave
                             src={c.url}
                             label={c.title?.trim() || clipName(i)}
                             storedDuration={c.seconds}

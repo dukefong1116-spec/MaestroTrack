@@ -180,7 +180,7 @@ export default function StudentDetailPage() {
               {[...recordings].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((r, i) => (
                 <div key={r.id} className="px-5 py-3 sm:px-6" style={{ borderBottom: '1px solid var(--clay-line)' }}>
                   <p className="mb-1.5 text-[12.5px]" style={{ color: 'var(--clay-dim)' }}>{format(parseISO(r.createdAt), 'EEE, MMM d · h:mm a')}{r.pieceName ? ` · ${r.pieceName}` : ''}</p>
-                  <TakePlayer load={() => recordingAudio(r)} label={r.title?.trim() || takeNames.get(r.id) || takeLabel(r.date, i + 1)} storedDuration={r.duration} />
+                  <TakePlayer wave load={() => recordingAudio(r)} label={r.title?.trim() || takeNames.get(r.id) || takeLabel(r.date, i + 1)} storedDuration={r.duration} />
                 </div>
               ))}
             </div>

@@ -196,7 +196,7 @@ function SessionDetailSheet({
             {[...recordings]
               .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
               .map((r, i) => (
-                <TakePlayer
+                <TakePlayer wave
                   key={r.id}
                   load={() => recordingAudio(r)}
                   label={r.title?.trim() || takeNames.get(r.id) || takeLabel(r.date, i + 1)}

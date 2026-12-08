@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type PointerEvent as PE } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ChevronLeft, Maximize2, Megaphone, MessageCircle, X } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
@@ -20,6 +20,7 @@ export default function MessageDock() {
   const { open, studentId, show, close, back } = useDock()
   const unread = useUnreadThreads()
   const [announcing, setAnnouncing] = useState(false)
+  const [size, setSize] = useState(readSize)
   // The Messages page is the same thing, full size: no dock over it.
   const onPage = useLocation().pathname.startsWith('/teacher/messages')
   if (onPage) return null
@@ -44,15 +45,64 @@ export default function MessageDock() {
       ) : (
         <section
           aria-label="Messages"
-          className="fixed bottom-6 right-6 z-40 flex h-[560px] max-h-[calc(100dvh-48px)] w-[380px] flex-col overflow-hidden"
-          style={{ background: 'var(--clay-surface)', border: '1px solid var(--clay-line)', borderRadius: 18, boxShadow: '0 24px 60px -16px rgba(30,40,70,.45)' }}
+          className="fixed bottom-6 right-6 z-40 flex max-h-[calc(100dvh-48px)] max-w-[calc(100vw-120px)] flex-col overflow-hidden"
+          style={{ width: size.w, height: size.h, background: 'var(--clay-surface)', border: '1px solid var(--clay-line)', borderRadius: 18, boxShadow: '0 24px 60px -16px rgba(30,40,70,.45)' }}
         >
+          <ResizeGrip size={size} onSize={setSize} />
           {studentId
             ? <DockThread studentId={studentId} onBack={back} onClose={close} />
             : <DockList onOpen={(id) => show(id)} onClose={close} onAnnounce={() => setAnnouncing(true)} />}
         </section>
       )}
       <AnnouncementSheet open={announcing} onClose={() => setAnnouncing(false)} />
+    </div>
+  )
+}
+
+// The chat's size, remembered on this device. It sits in the bottom-right
+// corner, so the grip is its top-left corner.
+const SIZE_KEY = 'femata_dock_size'
+const MIN = { w: 320, h: 380 }
+function readSize() {
+  try {
+    const v = JSON.parse(localStorage.getItem(SIZE_KEY) ?? '')
+    if (v.w >= MIN.w && v.h >= MIN.h) return { w: v.w as number, h: v.h as number }
+  } catch { /* default size */ }
+  return { w: 380, h: 560 }
+}
+
+function ResizeGrip({ size, onSize }: { size: { w: number; h: number }; onSize: (s: { w: number; h: number }) => void }) {
+  function start(e: PE<HTMLDivElement>) {
+    e.preventDefault()
+    const box = e.currentTarget.parentElement!.getBoundingClientRect()
+    // Screen pixels per CSS pixel: the display size setting zooms the app.
+    const k = box.width / size.w || 1
+    const x0 = e.clientX, y0 = e.clientY, w0 = box.width / k, h0 = box.height / k
+    let last = size
+    const move = (ev: PointerEvent) => {
+      last = {
+        w: Math.round(Math.min(Math.max(w0 + (x0 - ev.clientX) / k, MIN.w), window.innerWidth / k - 120)),
+        h: Math.round(Math.min(Math.max(h0 + (y0 - ev.clientY) / k, MIN.h), window.innerHeight / k - 48)),
+      }
+      onSize(last)
+    }
+    const end = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', end)
+      try { localStorage.setItem(SIZE_KEY, JSON.stringify(last)) } catch { /* not remembered */ }
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', end)
+  }
+  return (
+    <div
+      onPointerDown={start}
+      onDoubleClick={() => { onSize({ w: 380, h: 560 }); try { localStorage.removeItem(SIZE_KEY) } catch { /* fine */ } }}
+      title="Drag to resize · double-click to reset"
+      aria-hidden="true"
+      className="absolute left-0 top-0 z-10 h-4 w-4 cursor-nwse-resize touch-none"
+    >
+      <span className="absolute left-[5px] top-[5px] h-[7px] w-[7px] rounded-tl-[3px]" style={{ borderLeft: '2px solid var(--clay-dim)', borderTop: '2px solid var(--clay-dim)', opacity: 0.5 }} />
     </div>
   )
 }

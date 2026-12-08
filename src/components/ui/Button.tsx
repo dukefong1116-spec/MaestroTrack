@@ -30,7 +30,8 @@ const VARIANTS: Record<NonNullable<ButtonProps['variant']>, CSSProperties> = {
   danger: {
     background: 'var(--clay-danger)',
     color: '#FFFFFF',
-    boxShadow: '0 10px 22px -6px rgba(255,92,110,.45), inset 0 2px 0 rgba(255,255,255,.4)',
+    // The glow takes the button's own colour (it was a fixed pink from when danger was red).
+    boxShadow: '0 10px 22px -6px color-mix(in srgb, var(--clay-danger) 45%, transparent), inset 0 2px 0 rgba(255,255,255,.4)',
   },
   outline: {
     background: 'var(--clay-bg-deep)',

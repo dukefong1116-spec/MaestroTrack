@@ -129,8 +129,10 @@ export function Switch({ checked }: { checked: boolean }) {
       style={{ background: checked ? 'var(--clay-accent)' : 'var(--clay-bg-deep)' }}
     >
       <span
-        className="absolute top-1 h-4 w-4 rounded-full transition-all"
-        style={{ left: checked ? 24 : 4, background: 'var(--clay-surface)' }}
+        // In rem like the track, so display size scales both alike (a
+        // pixel offset left the knob off-centre at anything but 100%).
+        className="absolute left-1 top-1 h-4 w-4 rounded-full transition-transform"
+        style={{ transform: checked ? 'translateX(1.25rem)' : 'none', background: 'var(--clay-surface)' }}
       />
     </span>
   )

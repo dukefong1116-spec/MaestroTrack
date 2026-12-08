@@ -154,7 +154,7 @@ export default function AppLayout({ tabs }: { tabs?: Record<string, ReactNode> }
           <div
             className={teacher
               ? 'clay-zoom mx-auto max-w-[1320px] px-3 pt-4 pb-[var(--tab-room)] sm:px-5 lg:px-4 lg:pb-24'
-              : 'clay-zoom max-w-7xl mx-auto px-6 pt-8 pb-[var(--tab-room)] lg:pb-8'}
+              : 'clay-zoom max-w-7xl mx-auto px-6 pt-8 pb-[var(--tab-room)] lg:pb-12'}
             // Room at the end of the page for the floating tab bar, or just
             // the home indicator where there is no tab bar.
             style={{ '--tab-room': showTabs ? `calc(${teacher ? 96 : 104}px + env(safe-area-inset-bottom))` : 'calc(24px + env(safe-area-inset-bottom))' } as React.CSSProperties}

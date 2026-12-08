@@ -22,7 +22,7 @@ export default function PracticeProgressPage() {
         </div>
         <div className="lg:hidden"><PracticeTabs /></div>
         {/* The month so far, with its practice style: made to be shared. */}
-        <div className="lg:max-w-md"><MonthRecapCard /></div>
+        <MonthRecapCard />
       </div>
       <ProgressPage embedded />
     </div>
