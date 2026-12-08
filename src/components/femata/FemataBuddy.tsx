@@ -162,21 +162,24 @@ export default function FemataBuddy({ mood, tone = 'sky', size = 78, spot = 'tod
           const edge = w - 14 + x.get() // Femata's right edge
           const flip = edge - size / 2 < w / 2
           const room = Math.min(250, flip ? w - (edge - size + size * 0.62) - 12 : edge - size * 0.62 - 12)
+          // Near the top of the screen there is no room above: open downward.
+          const down = (buddyRef.current?.getBoundingClientRect().top ?? 999) < 180
           return (
           <motion.div
             key={speech.text}
             ref={bubbleRef}
             role="status"
-            initial={reduced ? false : { opacity: 0, scale: 0.85, y: 6 }}
+            initial={reduced ? false : { opacity: 0, scale: 0.85, y: down ? -6 : 6 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9 }}
             transition={{ type: 'spring', stiffness: 420, damping: 28 }}
             onClick={() => { clearTimeout(hush.current); setSpeech(null) }}
-            className={`pointer-events-auto absolute bottom-0 w-max rounded-[18px] ${flip ? 'rounded-bl-[5px]' : 'rounded-br-[5px]'} px-3.5 py-2.5 text-[14px] font-semibold leading-snug`}
+            className={`pointer-events-auto absolute w-max rounded-[18px] ${down ? (flip ? 'rounded-tl-[5px]' : 'rounded-tr-[5px]') : flip ? 'rounded-bl-[5px]' : 'rounded-br-[5px]'} px-3.5 py-2.5 text-[14px] font-semibold leading-snug`}
             style={{
               ...(flip ? { left: size * 0.62 } : { right: size * 0.62 }),
+              ...(down ? { top: size * 0.82 + 6 } : { bottom: 0 }),
               maxWidth: room,
-              transformOrigin: flip ? '0% 100%' : '100% 100%',
+              transformOrigin: `${flip ? '0%' : '100%'} ${down ? '0%' : '100%'}`,
               background: 'var(--clay-surface)',
               color: 'var(--clay-ink)',
               border: '1px solid var(--clay-line)',

@@ -138,7 +138,7 @@ function Composer({ teacherId, m, onDone }: { teacherId: string; m: Member; onDo
       <div className="flex gap-2">
         {([['task', 'Task', 'handed in once'], ['daily', 'Daily practice', 'minutes every day']] as const).map(([id, label, hint]) => (
           <button key={id} type="button" aria-pressed={kind === id} onClick={() => setKind(id)} className="flex-1 rounded-xl px-3 py-2 text-left"
-            style={kind === id ? { background: 'var(--clay-accent)', color: '#fff' } : { background: 'var(--clay-surface)', color: 'var(--clay-dim)' }}>
+            style={kind === id ? { background: 'var(--clay-accent)', color: '#fff' } : { background: 'var(--clay-bg)', color: 'var(--clay-ink)' }}>
             <span className="block text-[13px] font-bold">{label}</span><span className="block text-[11.5px] opacity-80">{hint}</span>
           </button>
         ))}

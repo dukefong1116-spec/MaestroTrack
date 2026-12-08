@@ -192,7 +192,7 @@ describe('latestSubmission', () => {
 describe('deriveDailyProgress — "N minutes a day"', () => {
   const now = new Date('2026-09-10T12:00:00')
   const daily = (over: Partial<Assignment> = {}): Assignment =>
-    a({ createdAt: '2026-09-08T00:00:00.000Z', dueDate: '2026-09-12',
+    a({ createdAt: '2026-09-08T16:00:00.000Z', dueDate: '2026-09-12',
         dailyTargetMinutes: 30, ...over })
 
   it('is untracked without a daily target', () => {
@@ -201,6 +201,14 @@ describe('deriveDailyProgress — "N minutes a day"', () => {
 
   it('is untracked without a due date — an open window cannot be measured', () => {
     expect(deriveDailyProgress(a({ dailyTargetMinutes: 30 }), [], now).tracked).toBe(false)
+  })
+
+  it('starts on the local day it was set, even when UTC is already tomorrow', () => {
+    // Set at 7 pm on Dec 7 in Los Angeles = 03:00 Dec 8 UTC.
+    const p = deriveDailyProgress(
+      a({ createdAt: '2026-12-08T03:00:00.000Z', dueDate: '2026-12-10', dailyTargetMinutes: 15 }),
+      [sess('2026-12-07', 21)], new Date('2026-12-07T20:00:00'))
+    expect(p.days[0]).toMatchObject({ date: '2026-12-07', minutes: 21, met: true })
   })
 
   it('covers every day from the day it was set to the due date', () => {
@@ -270,7 +278,7 @@ describe('deriveDailyProgress — "N minutes a day"', () => {
   it('walks days safely across a DST change', () => {
     // US clocks spring forward 2026-03-08; a fixed 24h step would skip it.
     const p = deriveDailyProgress(
-      daily({ createdAt: '2026-03-06T00:00:00.000Z', dueDate: '2026-03-10' }),
+      daily({ createdAt: '2026-03-06T16:00:00.000Z', dueDate: '2026-03-10' }),
       [], new Date('2026-03-11T12:00:00')
     )
     expect(p.days.map((d) => d.date))
@@ -317,7 +325,7 @@ describe('sessionCounts — the warning the student gets before saving', () => {
 
 describe('todayStanding', () => {
   const now = new Date('2026-09-10T12:00:00')
-  const daily = a({ dailyTargetMinutes: 30, createdAt: '2026-09-08T00:00:00.000Z', dueDate: '2026-09-12' })
+  const daily = a({ dailyTargetMinutes: 30, createdAt: '2026-09-08T16:00:00.000Z', dueDate: '2026-09-12' })
 
   it('counts only today', () => {
     const s = [sess('2026-09-09', 30), sess('2026-09-10', 12)]
@@ -341,7 +349,7 @@ describe('todayStanding', () => {
 
   it('ignores practice that does not match a scoped assignment', () => {
     const scoped = a({ dailyTargetMinutes: 30, category: 'Scales',
-                       createdAt: '2026-09-08T00:00:00.000Z', dueDate: '2026-09-12' })
+                       createdAt: '2026-09-08T16:00:00.000Z', dueDate: '2026-09-12' })
     const s = [sess('2026-09-10', 40, { category: 'Technique' })]
     expect(todayStanding(scoped, s, 0, now).done).toBe(0)
   })
@@ -384,7 +392,7 @@ describe('a session split across categories', () => {
   it('fills the daily squares with the share too', () => {
     const daily = a({
       category: 'Scales', dailyTargetMinutes: 15,
-      createdAt: '2026-09-02T00:00:00.000Z', dueDate: '2026-09-03',
+      createdAt: '2026-09-02T16:00:00.000Z', dueDate: '2026-09-03',
     })
     const days = deriveDailyProgress(daily, [split('2026-09-02')], new Date('2026-09-03T12:00:00Z'))
     expect(days.days.find((d) => d.date === '2026-09-02')?.minutes).toBe(20)

@@ -26,7 +26,7 @@ export default function AddFab({ id, label, visible = true, onAdd }: {
       aria-label={label}
       aria-hidden={native || undefined}
       tabIndex={native ? -1 : undefined}
-      className="glass glass-tint fixed right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full transition-transform active:scale-95 lg:right-6"
+      className="glass glass-tint fixed right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full transition-transform active:scale-95 lg:right-6 lg:!bottom-28"
       style={{ bottom: 'calc(92px + env(safe-area-inset-bottom))', visibility: native ? 'hidden' : undefined }}
     >
       <Plus size={26} strokeWidth={2.4} aria-hidden="true" />

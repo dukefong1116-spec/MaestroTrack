@@ -55,7 +55,7 @@ export default function SettingsSide({ teacher }: { teacher: boolean }) {
 
   return (
     // Pinned, with a scroll of its own: the page beside it scrolls separately.
-    <aside aria-label="Settings" className="no-scrollbar hidden flex-col gap-3.5 lg:sticky lg:top-0 lg:flex lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-4">
+    <aside aria-label="Settings" className="no-scrollbar hidden flex-col gap-3.5 [&>*]:shrink-0 lg:sticky lg:top-0 lg:flex lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-4">
       <p className="text-[28px] font-bold leading-tight" style={{ color: 'var(--clay-ink)', fontFamily: 'var(--clay-font)' }}>Settings</p>
 
       <div className={group} style={groupStyle}>

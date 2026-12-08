@@ -115,13 +115,22 @@ export interface AssignmentProgress {
  * assignment cannot be satisfied by practice that predates it. Sessions
  * reference their piece by id in the `pieceName` field.
  */
+/**
+ * The local day an assignment was set. createdAt is a UTC timestamp, so its
+ * first ten characters are the UTC date: set in a US evening, that is already
+ * tomorrow, and the practice done that evening would not count.
+ */
+function setOnDay(a: Assignment): string {
+  return format(parseISO(a.createdAt), 'yyyy-MM-dd')
+}
+
 export function deriveProgress(a: Assignment, sessions: PracticeSession[]): AssignmentProgress {
   const target = a.targetMinutes ?? 0
   if (target <= 0) {
     return { minutesDone: 0, percent: null, targetMet: false, tracked: false }
   }
 
-  const since = a.createdAt.substring(0, 10)
+  const since = setOnDay(a)
   const minutesDone = sessions
     .filter((s) => s.date.substring(0, 10) >= since)
     .reduce((sum, s) => sum + credited(a, s), 0)
@@ -236,7 +245,7 @@ export function deriveDailyProgress(
   }
   if (target <= 0 || !a.dueDate) return empty
 
-  const start = parseISO(a.createdAt.substring(0, 10))
+  const start = parseISO(setOnDay(a))
   const end = parseISO(a.dueDate.substring(0, 10))
   if (differenceInCalendarDays(end, start) < 0) return empty
 
