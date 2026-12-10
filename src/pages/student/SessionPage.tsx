@@ -1095,7 +1095,7 @@ export default function SessionPage() {
   // A keyboard (Mac, or an iPad with one): Space pauses, R records, M plays the metronome.
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
   keys.current = (e) => {
-    if (prepping || askingConfidence || deletingClip || renaming || e.metaKey || e.ctrlKey || e.altKey) return
+    if (prepping || askingConfidence || renaming || e.metaKey || e.ctrlKey || e.altKey) return
     const el = e.target as HTMLElement | null
     if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(el.tagName))) return
     if (e.code === 'Space') {
