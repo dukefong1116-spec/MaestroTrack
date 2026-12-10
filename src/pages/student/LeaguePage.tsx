@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import Femata, { type FemataMood } from '@/components/femata/Femata'
 import { Link, useNavigate } from 'react-router-dom'
-import { Clock, Crown, Info, ArrowBigUpDash, ArrowBigDownDash } from 'lucide-react'
+import { Clock, Crown, Info, ArrowBigUpDash, ArrowBigDownDash, ChevronLeft } from 'lucide-react'
+import { FRIENDS_ON } from '@/lib/friends/flag'
 import Modal from '@/components/ui/Modal'
 import { useAuth } from '@/hooks/useAuth'
 import { useLeagueStore, type Climb } from '@/stores/leagueStore'
@@ -83,6 +84,18 @@ export default function LeaguePage() {
     // right below.
     <div className="-mx-6 -mt-8 pb-6">
       <div className="relative">
+      {/* With Friends on, the league is a page under Friends, not a tab. */}
+      {FRIENDS_ON && (
+        <button
+          type="button"
+          onClick={() => navigate('/student/friends')}
+          aria-label="Back to Friends"
+          className="absolute left-3 z-10 rounded-full p-1.5 transition-opacity active:opacity-60"
+          style={{ top: 'calc(12px + env(safe-area-inset-top))', color: theme.ink, background: pill }}
+        >
+          <ChevronLeft size={20} />
+        </button>
+      )}
       <button
         type="button"
         onClick={() => setHowOpen(true)}
