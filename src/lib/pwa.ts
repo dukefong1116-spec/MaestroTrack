@@ -34,8 +34,11 @@ export function startServiceWorker(): void {
   let applying = false
 
   const busy = () => {
-    const { timerRunning, timerAccumulatedSec } = usePracticeStore.getState()
-    return timerRunning || timerAccumulatedSec > 0 || location.pathname.startsWith('/student/session')
+    // A paused clock left behind is not a reason to wait: it is saved on the
+    // device and comes back after the reload (practiceStore). Counting it
+    // held every update back for good, with nothing on screen to say why.
+    const { timerRunning } = usePracticeStore.getState()
+    return timerRunning || location.pathname.startsWith('/student/session')
   }
 
   const apply = () => {
