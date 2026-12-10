@@ -64,6 +64,9 @@ import { useWide } from '@/hooks/useWide'
 import ToolFan, { TOOL_ICONS } from '@/components/session/ToolFan'
 import { SmallTimer, Counter } from '@/components/session/MiniTools'
 import { FinishPieceSheet, PlanNextSheet } from '@/components/session/AfterSave'
+import { useFriendsStore } from '@/stores/friendsStore'
+import { writeCard } from '@/lib/firebase/friends'
+import { FRIENDS_ON } from '@/lib/friends/flag'
 
 type Clip = {
   /** Also the IndexedDB key, so the durable copy and this one stay paired. */
@@ -981,6 +984,19 @@ export default function SessionPage() {
       dailyGoalMinutes: Math.round((profile?.weeklyGoalMinutes ?? 300) / 7),
       plan: planOf(useAuthStore.getState().profile ?? profile),
     })
+
+    // Friends' feed: this session as they will see it. Fire and forget —
+    // saving never waits on it, and a failure here is not a failed save.
+    const friends = useFriendsStore.getState()
+    if (FRIENDS_ON && friends.friendships.length && friends.prefs.showPractice) {
+      void writeCard(uid, id, {
+        date,
+        minutes,
+        pieces: friends.prefs.showPieces ? pieceIds.map((p) => pieces.find((x) => x.id === p)?.title).filter((t): t is string => !!t) : [],
+        categories: Object.entries(split).sort(([, a], [, b]) => b - a).map(([c]) => c),
+        streak: earned.streakAfter,
+      }).catch(() => {})
+    }
 
     // The plan moves on: steps left unticked wait for "Add them?" next
     // time (with any still undecided from before), and what comes next is

@@ -90,7 +90,17 @@ service cloud.firestore {
         // Your league tier, room and results are the league server's to
         // write, never yours — otherwise anyone could promote themselves.
         // leagueSeen and leagueOptOut stay yours.
-        && d.get('league', null) == before.get('league', null);
+        && d.get('league', null) == before.get('league', null)
+        // Friends: the code, the block list and invite freezes are the
+        // friends server's alone. A birth year is given once and kept.
+        && d.get('friendCode', null) == before.get('friendCode', null)
+        && d.get('blocked', null) == before.get('blocked', null)
+        && d.get('bonusFreezes', null) == before.get('bonusFreezes', null)
+        && (d.get('birthYear', null) == before.get('birthYear', null)
+            || (before.get('birthYear', null) == null
+                && d.birthYear is int
+                && d.birthYear >= 1900
+                && d.birthYear <= request.time.year()));
     }
 
     function isTeacher() {
@@ -195,7 +205,9 @@ service cloud.firestore {
                     && (!('teacherId' in request.resource.data)
                         || request.resource.data.teacherId == null)
                     // Nor already holding a league tier.
-                    && !('league' in request.resource.data);
+                    && !('league' in request.resource.data)
+                    // Nor anything the friends server keeps.
+                    && !request.resource.data.keys().hasAny(['friendCode', 'blocked', 'bonusFreezes']);
 
       // Only ever your own profile, and not every field of it — see
       // validProfileChange, which is what stops a student walking into a
@@ -561,13 +573,20 @@ service cloud.firestore {
     match /recordings/{id} {
       allow read: if isMe(resource.data.userId)
                   || (resource.data.sharedWithTeacher == true
-                      && teaches(resource.data.userId));
-      allow create: if isMe(request.resource.data.userId) && dateStaysAString();
+                      && teaches(resource.data.userId))
+                  // A take sent to a friend, while you are still friends.
+                  || (signedIn()
+                      && uid() in resource.data.get('sharedWith', [])
+                      && friendsWith(resource.data.userId));
+      allow create: if isMe(request.resource.data.userId) && dateStaysAString()
+                    && request.resource.data.get('sharedWith', []).size() == 0;
       // userId is immutable: handing a record to someone else plants it in
       // their log, where it counts toward their streaks and their totals.
       allow update: if isMe(resource.data.userId)
                     && request.resource.data.userId == resource.data.userId
-                    && dateStaysAString();
+                    && dateStaysAString()
+                    && request.resource.data.get('sharedWith', []) is list
+                    && request.resource.data.get('sharedWith', []).size() <= 10;
       allow delete: if isMe(resource.data.userId);
     }
 
@@ -1040,6 +1059,116 @@ service cloud.firestore {
                     && request.resource.data.teacherId == uid()
                     && teaches(request.resource.data.studentId)
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['studentId', 'updatedAt']);
+    }
+
+    /* ── friends ─────────────────────────────────────────────────── */
+    //
+    // Two students are friends while friendships/{pair} exists, where pair
+    // is their uids sorted and joined by '_'. Only the friends server
+    // (api/friends.js) creates or ends one, after checking codes, blocks
+    // and limits; everything a friend may see or do is checked against it.
+
+    function pairOf(a, b) {
+      return a < b ? a + '_' + b : b + '_' + a;
+    }
+
+    function friendsWith(other) {
+      return signedIn() && other != uid()
+        && exists(/databases/$(database)/documents/friendships/$(pairOf(uid(), other)));
+    }
+
+    function inPair(pairId) {
+      return signedIn() && uid() in pairId.split('_');
+    }
+
+    function otherIn(pairId) {
+      return pairId.split('_')[0] == uid() ? pairId.split('_')[1] : pairId.split('_')[0];
+    }
+
+    match /friendships/{pairId} {
+      // On the data, not the id: the app lists its friendships with
+      // members array-contains uid, which only a data rule can allow.
+      allow read: if signedIn() && uid() in resource.data.members;
+      allow write: if false;
+    }
+
+    // Looked up by the server only, so codes cannot be listed or guessed in bulk.
+    match /friendCodes/{code} {
+      allow read, write: if false;
+    }
+
+    match /friendPrefs/{userId} {
+      allow read: if isMe(userId) || friendsWith(userId);
+      allow create, update: if isMe(userId)
+                            && request.resource.data.keys().hasOnly(['showPractice', 'showPieces', 'nudges', 'takes', 'quiet', 'updatedAt'])
+                            && request.resource.data.showPractice is bool
+                            && request.resource.data.showPieces is bool
+                            && request.resource.data.nudges is bool
+                            && request.resource.data.takes is bool
+                            && request.resource.data.quiet is map
+                            && request.resource.data.quiet.keys().hasOnly(['from', 'to'])
+                            && request.resource.data.quiet.from is int
+                            && request.resource.data.quiet.to is int;
+      allow delete: if isMe(userId);
+    }
+
+    function validCard(d, owner) {
+      return d.keys().hasOnly(['owner', 'date', 'minutes', 'pieces', 'categories', 'streak', 'takeId', 'big', 'bravos', 'createdAt'])
+        && d.owner == owner
+        && d.date is string && d.date.size() == 10
+        && d.minutes is int && d.minutes >= 0 && d.minutes <= 1440
+        && d.pieces is list && d.pieces.size() <= 3
+        && d.categories is list && d.categories.size() <= 8
+        && d.streak is int && d.streak >= 0
+        && (!('takeId' in d) || d.takeId is string)
+        && (!('big' in d) || (d.big is map && d.big.keys().hasOnly(['kind', 'label'])
+                              && d.big.kind in ['piece-done', 'best-streak', 'promoted']
+                              && d.big.label is string && d.big.label.size() <= 120))
+        && d.bravos is map
+        && d.createdAt is string;
+    }
+
+    match /friendCards/{owner}/cards/{cardId} {
+      allow read: if isMe(owner) || friendsWith(owner);
+      allow create: if isMe(owner)
+                    && validCard(request.resource.data, owner)
+                    && request.resource.data.bravos.size() == 0;
+      allow delete: if isMe(owner);
+      // A friend sets, changes or clears their own reaction — nothing else.
+      allow update: if friendsWith(owner)
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bravos'])
+                    && request.resource.data.bravos.diff(resource.data.bravos).affectedKeys().hasOnly([uid()])
+                    && (!(uid() in request.resource.data.bravos)
+                        || (request.resource.data.bravos[uid()].keys().hasOnly(['k', 'at'])
+                            && request.resource.data.bravos[uid()].k in ['bravo', 'encore', 'fermata']
+                            && request.resource.data.bravos[uid()].at is string));
+    }
+
+    function validFriendMessage(d, pairId) {
+      let kid = get(/databases/$(database)/documents/friendships/$(pairId)).data.get('kid', false) == true;
+      let other = otherIn(pairId);
+      return d.keys().hasOnly(['from', 'kind', 'text', 'sticker', 'cardId', 'takeId', 'createdAt'])
+        && d.from == uid()
+        && d.createdAt is string
+        && ((d.kind == 'text' && !kid && d.text is string && d.text.size() > 0 && d.text.size() <= 500)
+            || (d.kind == 'quick' && d.text in ['Bravo!', 'Your turn!', 'Same time tomorrow?', 'Practising now', 'Done for today', 'Nice!'])
+            || (d.kind == 'sticker' && d.sticker is string && d.sticker.size() <= 20)
+            || (d.kind == 'card' && d.cardId is string
+                && exists(/databases/$(database)/documents/friendCards/$(uid())/cards/$(d.cardId)))
+            || (d.kind == 'take' && !kid && d.takeId is string
+                && get(/databases/$(database)/documents/recordings/$(d.takeId)).data.userId == uid()
+                && other in get(/databases/$(database)/documents/recordings/$(d.takeId)).data.get('sharedWith', [])
+                && get(/databases/$(database)/documents/friendPrefs/$(other)).data.get('takes', false) == true));
+    }
+
+    match /chats/{pairId}/messages/{id} {
+      allow read: if inPair(pairId)
+                  && exists(/databases/$(database)/documents/friendships/$(pairId));
+      allow create: if inPair(pairId)
+                    && exists(/databases/$(database)/documents/friendships/$(pairId))
+                    && validFriendMessage(request.resource.data, pairId);
+      allow update: if false;
+      allow delete: if inPair(pairId) && resource.data.from == uid();
     }
 
     // Anything not named above is denied. New collections have to be

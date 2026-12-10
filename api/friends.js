@@ -1,0 +1,76 @@
+/**
+ * /api/friends — POST { action, ... } with the caller's ID token:
+ *
+ *   myCode                      your invite code (made once)
+ *   redeem   { code, tzOffset } become friends with the code's owner
+ *   remove   { friend }         stop being friends
+ *   block    { friend }         remove, and never again by code
+ *   unblock  { friend }
+ *   duet     { friend, on, tzOffset }  start or stop a duet streak
+ *   nudge    { friend }         a push asking them to practise today
+ *   quest    { friend, tzOffset }      this week's shared goal
+ *   report   { friend, reason } to help@, with the last messages
+ *
+ * GET /f/:code (vercel.json rewrites it here) is the invite link: the
+ * app's own page, with link-preview tags naming who invited you.
+ *
+ * Everything is in one function: the plan allows only a few.
+ */
+import { handler, callerUid, jsonBody, HttpError } from './_lib/admin.js'
+import * as F from './_lib/friends.js'
+
+const ACTIONS = {
+  myCode: (uid) => F.myCode(uid),
+  redeem: (uid, b) => F.redeem(uid, b.code, { tzOffset: Number(b.tzOffset) || 0 }),
+  remove: (uid, b) => F.removeFriend(uid, b.friend),
+  block: (uid, b) => F.block(uid, b.friend),
+  unblock: (uid, b) => F.unblock(uid, b.friend),
+  duet: (uid, b) => F.setDuet(uid, b.friend, b.on === true, { tzOffset: Number(b.tzOffset) || 0 }),
+  nudge: (uid, b) => F.nudge(uid, b.friend),
+  quest: (uid, b) => F.startQuest(uid, b.friend, { tzOffset: Number(b.tzOffset) || 0 }),
+  report: (uid, b) => F.report(uid, b.friend, b.reason),
+}
+
+const post = handler(async (req) => {
+  const uid = await callerUid(req)
+  const body = await jsonBody(req)
+  const run = Object.hasOwn(ACTIONS, body.action) ? ACTIONS[body.action] : null
+  if (!run) throw new HttpError(400, 'Unknown action.')
+  return run(uid, body)
+})
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+
+/** The app's index.html with this invite's preview tags in its head. */
+async function invitePage(req, res) {
+  const code = new URL(req.url, 'http://x').searchParams.get('code') ?? ''
+  const owner = await F.codeOwner(code).catch(() => null)
+  const title = owner ? `${owner.name} wants to practise with you` : 'Practise with a friend on Femata'
+  const description = owner
+    ? `Join ${owner.name} on Femata and keep a duet streak going together. Code ${code.toUpperCase()}.`
+    : 'Keep a duet streak going with a friend on Femata.'
+  let shell = ''
+  try {
+    const r = await fetch(`https://${req.headers.host}/index.html`)
+    if (r.ok) shell = await r.text()
+  } catch { /* falls through */ }
+  const tags = `<meta property="og:type" content="website">
+<meta property="og:site_name" content="Femata">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:image" content="https://${esc(req.headers.host)}/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="robots" content="noindex">`
+  const html = shell.includes('</head>')
+    ? shell.replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`).replace('</head>', `${tags}\n</head>`)
+    : `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title>${tags}<meta http-equiv="refresh" content="0;url=/"></head><body></body></html>`
+  res.statusCode = 200
+  res.setHeader('content-type', 'text/html; charset=utf-8')
+  res.setHeader('cache-control', 'public, s-maxage=300')
+  res.end(html)
+}
+
+export default async function friends(req, res) {
+  if (req.method === 'GET') return invitePage(req, res)
+  return post(req, res)
+}

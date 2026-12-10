@@ -41,6 +41,9 @@ import type { PracticeCategory, InstrumentType, PracticeSession, Piece, Recordin
 import PracticeTabs from '@/components/practice/PracticeTabs'
 import { haptic } from '@/lib/haptics'
 import { useNativeGlassButton } from '@/lib/nativeGlass'
+import SendTakeSheet from '@/components/friends/SendTakeSheet'
+import { useFriendsStore } from '@/stores/friendsStore'
+import { FRIENDS_ON } from '@/lib/friends/flag'
 
 const CATEGORIES: PracticeCategory[] = [
   'Scales', 'Technique', 'Sight Reading', 'Repertoire', 'Memorization', 'Ear Training', 'Improvisation',
@@ -91,7 +94,7 @@ const CATEGORY_STICKER: Record<PracticeCategory, 'note' | 'pencil' | 'clock'> = 
 
 /** Read-only view of one logged session: its data, notes and any takes. */
 function SessionDetailSheet({
-  session, pieces, recordings, takeNames, deleting, onDelete, onShare, onClose,
+  session, pieces, recordings, takeNames, deleting, onDelete, onShare, onClose, onSendTake,
 }: {
   session: PracticeSession | null
   pieces: Piece[]
@@ -102,6 +105,8 @@ function SessionDetailSheet({
   onDelete: () => void
   onShare: () => void
   onClose: () => void
+  /** Friends: send a take to a friend. */
+  onSendTake?: (id: string) => void
 }) {
   if (!session) return null
   const title = pieceLabel(session, pieces)
@@ -203,6 +208,7 @@ function SessionDetailSheet({
                   storedDuration={r.duration}
                   onRename={(title) => { void renameRecording(r.id, title) }}
                   onDelete={() => { void deleteRecording(r.id, r) }}
+                  onSend={onSendTake && r.storagePath ? () => onSendTake(r.id) : undefined}
                 />
               ))}
           </div>
@@ -255,6 +261,8 @@ export default function PracticeLogPage() {
   const [open, setOpen] = useState(false)
   const [detail, setDetail] = useState<PracticeSession | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
+  const [sendingTake, setSendingTake] = useState<string | null>(null)
+  const hasFriends = useFriendsStore((s) => s.friendships.some((f) => !f.kid))
   const [reward, setReward] = useState<SessionReward | null>(null)
   const [saveError, setSaveError] = useState('')
 
@@ -650,6 +658,7 @@ export default function PracticeLogPage() {
       </div>
       </div>
 
+      <SendTakeSheet takeId={sendingTake} onClose={() => setSendingTake(null)} />
       <SessionDetailSheet
         session={detail}
         pieces={pieces}
@@ -663,6 +672,7 @@ export default function PracticeLogPage() {
         }}
         onShare={() => setSharing(detail)}
         onClose={() => setDetail(null)}
+        onSendTake={FRIENDS_ON && hasFriends ? setSendingTake : undefined}
       />
 
       <AnimatePresence>

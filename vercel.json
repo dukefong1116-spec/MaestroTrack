@@ -59,6 +59,10 @@
       "destination": "/api/share?slug=:slug"
     },
     {
+      "source": "/f/:code",
+      "destination": "/api/friends?code=:code"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

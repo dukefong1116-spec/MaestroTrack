@@ -196,7 +196,7 @@ export default function StreakPage() {
         <Block>
           <Legend title="Freezes" />
           <div className="flex items-center gap-3">
-            {Array.from({ length: MAX_FREEZES }, (_, i) => (
+            {Array.from({ length: Math.max(MAX_FREEZES, live.held) }, (_, i) => (
               <span
                 key={i}
                 className="flex h-16 w-16 items-center justify-center rounded-2xl"
@@ -208,7 +208,7 @@ export default function StreakPage() {
               </span>
             ))}
             <span className="ml-2 text-[18px] font-bold" style={{ color: 'var(--clay-ink)' }}>
-              {live.held} of {MAX_FREEZES}
+              {live.held > MAX_FREEZES ? `${live.held} held` : `${live.held} of ${MAX_FREEZES}`}
             </span>
           </div>
           <div className="mt-4 h-2.5 overflow-hidden rounded-full" style={{ background: 'var(--clay-bg-deep)' }}>

@@ -5,7 +5,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing'
 import { ref, uploadBytes, getBytes, getDownloadURL, deleteObject } from 'firebase/storage'
-import { doc, setDoc, updateDoc } from 'firebase/firestore'
+import { doc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore'
 
 /**
  * The Storage rules, which nothing had tested.
@@ -232,6 +232,50 @@ describe('hearing a take that was handed in', () => {
   it('the student still uploads and deletes in the new layout', async () => {
     await assertSucceeds(uploadBytes(ref(as(ANA), path(ANA, 'new-take')), audio(), asAudio))
     await assertSucceeds(deleteObject(ref(as(ANA), path(ANA, 'private'))))
+  })
+})
+
+describe('hearing a take sent to a friend', () => {
+  const MIA = 'student-mia'
+  const path = (owner: string, id: string) => `recordings/${owner}/${id}/session.webm`
+
+  beforeEach(async () => {
+    await env.clearFirestore()
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      await setDoc(doc(db, 'friendships', [ANA, MIA].sort().join('_')), { members: [ANA, MIA].sort() })
+      await setDoc(doc(db, 'recordings', 'sent'), { userId: ANA, sharedWith: [MIA] })
+      await setDoc(doc(db, 'recordings', 'kept'), { userId: ANA })
+      const st = ctx.storage()
+      await uploadBytes(ref(st, path(ANA, 'sent')), audio(), asAudio)
+      await uploadBytes(ref(st, path(ANA, 'kept')), audio(), asAudio)
+    })
+  })
+
+  it('the friend it was sent to hears it', async () => {
+    await assertSucceeds(getBytes(ref(as(MIA), path(ANA, 'sent'))))
+  })
+
+  it('not a take that was not sent to them', async () => {
+    await assertFails(getBytes(ref(as(MIA), path(ANA, 'kept'))))
+  })
+
+  it('nobody else hears it', async () => {
+    await assertFails(getBytes(ref(as(BEN), path(ANA, 'sent'))))
+  })
+
+  it('not once they stop being friends', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await deleteDoc(doc(ctx.firestore(), 'friendships', [ANA, MIA].sort().join('_')))
+    })
+    await assertFails(getBytes(ref(as(MIA), path(ANA, 'sent'))))
+  })
+
+  it('not once it is unsent', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), 'recordings', 'sent'), { sharedWith: [] })
+    })
+    await assertFails(getBytes(ref(as(MIA), path(ANA, 'sent'))))
   })
 })
 

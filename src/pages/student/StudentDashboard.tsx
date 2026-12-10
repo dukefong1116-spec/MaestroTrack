@@ -36,6 +36,8 @@ import NextPlanCard from '@/components/session/NextPlanCard'
 import DayBars, { lastDays } from '@/components/charts/DayBars'
 import TodayLeagueCard from '@/components/league/TodayLeagueCard'
 import type { InstrumentType, Assignment, LessonSlot } from '@/types'
+import DuetRow from '@/components/friends/DuetRow'
+import { FRIENDS_ON } from '@/lib/friends/flag'
 
 function Snowflake({ size = 11 }: { size?: number }) {
   return (
@@ -319,6 +321,9 @@ export default function StudentDashboard() {
             </button>
           )}
         </Block>
+
+        {/* Duet streaks with friends: who has played today. */}
+        {FRIENDS_ON && <DuetRow />}
 
         {/* Start practice: the one thing to do here. */}
         <Block>

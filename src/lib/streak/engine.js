@@ -10,7 +10,9 @@
  *    that day (none set: any session at all).
  *  - Your lesson day, missed, holds the streak. It does not add a day.
  *  - A frozen day holds the streak too. Freezes are earned, one for every
- *    7 days in a row, and you hold at most 2.
+ *    7 days in a row, and you hold at most 2. Freezes given for inviting
+ *    friends (`bonus`, a count the server keeps) come on top, and are
+ *    spent only once the earned ones are gone.
  *  - A comeback: one missed day with nothing to cover it, then the next
  *    two days practised, brings the old streak back — once a month.
  *    The missed day is then recorded as repaired and holds like a freeze.
@@ -87,7 +89,7 @@ export function walkStreak(args) {
   // reminders… each ask) gets the same answer, worked out once. Keyed by
   // the session list itself, so new sessions are a new list and a fresh walk.
   const sessions = args?.sessions ?? []
-  const key = JSON.stringify([args?.rules ?? [], args?.frozen ?? [], args?.repaired ?? [], args?.today])
+  const key = JSON.stringify([args?.rules ?? [], args?.frozen ?? [], args?.repaired ?? [], args?.today, args?.bonus ?? 0])
   let byArgs = walks.get(sessions)
   if (!byArgs) { byArgs = new Map(); walks.set(sessions, byArgs) }
   const hit = byArgs.get(key)
@@ -100,7 +102,7 @@ export function walkStreak(args) {
 /** Walks already worked out, per session list (forgotten with the list). */
 const walks = new WeakMap()
 
-function walk({ sessions = [], rules = [], frozen = [], repaired = [], today }) {
+function walk({ sessions = [], rules = [], frozen = [], repaired = [], today, bonus = 0 }) {
   const totals = new Map()
   for (const s of sessions) {
     const day = String(s?.date ?? '').slice(0, 10)
@@ -136,6 +138,8 @@ function walk({ sessions = [], rules = [], frozen = [], repaired = [], today }) 
   let streak = 0
   let longest = 0
   let held = 0
+  // Invite freezes not yet spent; `held` in what comes out includes them.
+  let extra = Math.max(0, Math.floor(Number(bonus) || 0))
   let lastMissed = null
   let lastBreak = null
   let next = 0 // index into `practised` of the next practised day from `d`
@@ -178,19 +182,20 @@ function walk({ sessions = [], rules = [], frozen = [], repaired = [], today }) 
       // Honoured even with none held — a freeze spent under the old rules
       // was a promise kept, and taking it back now would break a streak.
       status = 'frozen'
-      held = Math.max(0, held - 1)
+      if (held > 0) held--
+      else extra = Math.max(0, extra - 1)
     } else {
       status = 'missed'
       lastMissed = d
       if (streak > 0) lastBreak = { date: d, before: streak }
       streak = 0
     }
-    out.days.push({ date: d, status, minutes: t?.minutes ?? 0, streak, held })
+    out.days.push({ date: d, status, minutes: t?.minutes ?? 0, streak, held: held + extra })
   }
 
   out.current = streak
   out.longest = longest
-  out.held = held
+  out.held = held + extra
   out.nextFreezeIn = held >= MAX_FREEZES ? null : DAYS_PER_FREEZE - (streak % DAYS_PER_FREEZE)
   out.todayLit = out.days[out.days.length - 1].status === 'done'
 
@@ -245,7 +250,7 @@ export function freezesToSpend(walk) {
     if (s === 'missed') { gap.push(days[i].date); continue }
     break
   }
-  if (gap.length === 0 || gap.length > MAX_FREEZES || i < 0) return []
+  if (gap.length === 0 || i < 0) return []
   const before = days[i]
   if (!(before.streak > 0) || before.held < gap.length) return []
   return gap.reverse()

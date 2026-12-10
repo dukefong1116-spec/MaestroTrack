@@ -122,7 +122,7 @@ describe('the teacher’s', () => {
 
 describe('the words', () => {
   it('every wording of every kind fills in when its fields are known', () => {
-    const vars = { name: 'Ana', streak: 5, next: 6, left: 10, piece: 'Minuet', days: 3, performance: 'Recital', month: 'March', instrument: 'piano', teacher: 'Chen', title: 'Scales', when: 'today', note: 'Slower', time: '4 PM', preview: 'Hi', studio: 'Chen Music', rival: 'Ben', rank: 4, student: 'Kai', minutes: 30, count: 2, step: 'Minuet', more: ' + 2 more' }
+    const vars = { name: 'Ana', streak: 5, next: 6, left: 10, piece: 'Minuet', days: 3, performance: 'Recital', month: 'March', instrument: 'piano', teacher: 'Chen', title: 'Scales', when: 'today', note: 'Slower', time: '4 PM', preview: 'Hi', studio: 'Chen Music', rival: 'Ben', rank: 4, student: 'Kai', minutes: 30, count: 2, step: 'Minuet', more: ' + 2 more', friend: 'Mia', reaction: 'Bravo' }
     for (const kind of Object.keys(COPY)) {
       for (let seed = 0; seed < COPY[kind].lines.length; seed++) {
         const c = compose(kind, vars, [], seed)!

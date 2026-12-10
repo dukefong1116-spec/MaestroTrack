@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Bell, Clock, MessageSquare, CalendarDays, Inbox, Lightbulb, Trophy, Flame, MoonStar, Users, BarChart3, BellRing } from 'lucide-react'
+import { FRIENDS_ON } from '@/lib/friends/flag'
 import { useAuth } from '@/hooks/useAuth'
 import { usePrefs } from '@/hooks/usePrefs'
 import { Panel, Block, Legend, ToggleRow, SettingsScreen } from '@/components/ui/Panel'
@@ -88,6 +89,7 @@ export default function NotificationsPage() {
             <ToggleRow icon={<CalendarDays size={19} />} label="Lesson reminders" hint="The evening before, and an hour before" checked={prefs.notify.lessons} onChange={toggle('lessons')} />
             <ToggleRow icon={<Users size={19} />} label="Studio" hint="Messages from your teacher, and joining a studio" checked={prefs.notify.studio} onChange={toggle('studio')} />
             <ToggleRow icon={<Trophy size={19} />} label="League" hint="When someone passes you, and the last day" checked={prefs.notify.league} onChange={toggle('league')} />
+            {FRIENDS_ON && <ToggleRow icon={<Users size={19} />} label="Friends" hint="Nudges, reactions, messages and duet milestones" checked={prefs.notify.friends} onChange={toggle('friends')} />}
             <ToggleRow icon={<Lightbulb size={19} />} label="Prompts on Today" hint="Nudges about your goal and your streak, in the app" checked={prefs.notify.nudges} onChange={toggle('nudges')} />
 
             <Block>

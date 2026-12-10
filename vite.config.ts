@@ -61,6 +61,14 @@ function leagueApiUnderEmulator(): Plugin {
           next(e)
         }
       })
+      server.middlewares.use('/api/friends', async (req, res, next) => {
+        try {
+          const mod = await server.ssrLoadModule('/api/friends.js')
+          await mod.default(req, res)
+        } catch (e) {
+          next(e)
+        }
+      })
       server.middlewares.use('/api/league', async (req, res, next) => {
         const name = (req.url ?? '').split('?')[0].replace(/^\/+/, '')
         if (name !== 'ticket' && name !== 'sync') return next()

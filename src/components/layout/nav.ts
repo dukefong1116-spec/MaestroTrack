@@ -1,5 +1,6 @@
 import { LayoutDashboard } from 'lucide-react'
 import type { StickerName } from '@/components/stickers/Sticker'
+import { FRIENDS_ON } from '@/lib/friends/flag'
 
 /**
  * The one list of destinations, shared by the sidebar (desktop) and the
@@ -19,7 +20,8 @@ export const studentNav: NavItem[] = [
   { to: '/student', icon: LayoutDashboard, label: 'Today', end: true },
   { to: '/student/practice', icon: 'metro', label: 'Practice' },
   { to: '/student/library', icon: 'book', label: 'Library' },
-  { to: '/student/league', icon: 'trophy', label: 'League' },
+  // Friends took League's tab; the league is a row at the top of Friends.
+  FRIENDS_ON ? { to: '/student/friends', icon: 'users', label: 'Friends' } : { to: '/student/league', icon: 'trophy', label: 'League' },
 ]
 
 // A teacher's menu is the studio rail and tab bar (components/teacher/

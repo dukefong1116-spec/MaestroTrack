@@ -87,6 +87,32 @@ const TYPES = {
     const teacher = await get(`users/${uid}`)
     return { to: r.studentId, kind: 'joined-studio', event: `joined:${id}:${r.decidedAt}`, vars: { teacher: firstName(teacher?.displayName) ?? 'Your teacher', studio: teacher?.studioName || 'the studio' } }
   },
+  // A friend reacted to your practice. id: '<owner>--<cardId>'. One push
+  // an hour at most, so a busy evening is one note, not a stream.
+  async 'friend-bravo'(uid, id) {
+    const [owner, cardId] = id.split('--')
+    if (!owner || !cardId) return null
+    const card = await get(`friendCards/${owner}/cards/${cardId}`)
+    const r = card?.bravos?.[uid]
+    if (!r || !fresh(r.at) || !(await get(`friendships/${[uid, owner].sort().join('_')}`))) return null
+    const me = await get(`users/${uid}`)
+    const reaction = { bravo: 'Bravo', encore: 'Encore', fermata: 'Fermata' }[r.k] ?? 'Bravo'
+    return { to: owner, kind: 'friend-bravo', event: `bravo:${owner}:${new Date().toISOString().slice(0, 13)}`, vars: { friend: firstName(me?.displayName) ?? 'A friend', reaction } }
+  },
+  // A message to a friend. id: '<pairId>--<messageId>'.
+  async 'friend-message'(uid, id) {
+    const [pair, msgId] = id.split('--')
+    if (!pair || !msgId || !pair.split('_').includes(uid)) return null
+    const m = await get(`chats/${pair}/messages/${msgId}`)
+    if (!m || m.from !== uid || !fresh(m.createdAt) || !(await get(`friendships/${pair}`))) return null
+    const me = await get(`users/${uid}`)
+    const to = pair.split('_').find((u) => u !== uid)
+    const preview = m.kind === 'text' || m.kind === 'quick' ? clip(m.text, 80)
+      : m.kind === 'sticker' ? 'Sent you a sticker'
+      : m.kind === 'take' ? 'Sent you a recording 🎧'
+      : 'Shared their practice'
+    return { to, kind: 'friend-message', event: `fmsg:${pair}:${msgId}`, vars: { friend: firstName(me?.displayName) ?? 'Your friend', preview } }
+  },
 }
 
 export default handler(async (req) => {

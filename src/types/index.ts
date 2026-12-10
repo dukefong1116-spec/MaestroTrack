@@ -36,6 +36,8 @@ export type NotifyKind =
   | 'nudges'
   /** league-passed, league-last-day, league-results — students only */
   | 'league'
+  /** Friends: nudges, reactions, messages, duet milestones — students only */
+  | 'friends'
   /** Practice reminders on the phone: the daily one, the evening one, freezes, pieces, performances. */
   | 'streak'
   /** The late-evening "your streak ends at midnight", even in quiet hours. */
@@ -231,6 +233,14 @@ export interface UserProfile {
   leagueOptOut?: boolean
   /** Settings → Privacy → "Show my profile to my league". On unless false. */
   leagueProfile?: boolean
+  /** Friends: this student's invite code. Written only by the friends server. */
+  friendCode?: string
+  /** Friends: people this student blocked. Written only by the friends server. */
+  blocked?: string[]
+  /** Streak freezes earned by inviting friends. Written only by the friends server. */
+  bonusFreezes?: number
+  /** Students: year of birth, asked once before Friends. Kept for safety limits; never shown. */
+  birthYear?: number
   /** The strip behind the profile photo: an uploaded picture, else a plain colour (#rrggbb). */
   bannerImage?: string
   bannerColor?: string
@@ -386,6 +396,8 @@ export interface Recording {
    * default and a teacher hears only what was handed to them.
    */
   sharedWithTeacher?: boolean
+  /** Friends this take was sent to. The rules check it before anyone else can play it. */
+  sharedWith?: string[]
 }
 
 export interface Goal {
@@ -890,4 +902,77 @@ export interface RepertoireItem {
   notes?: string
   /** Each change of status, for the progress report. */
   history: { at: string; status: RepertoireStatus }[]
+}
+
+/* ── friends ─────────────────────────────────────────────────────── */
+
+export type Reaction = 'bravo' | 'encore' | 'fermata'
+
+/** What a friend sees of you: copied onto the friendship by the server. */
+export interface FriendPerson {
+  name: string
+  avatar?: string
+  instrument?: InstrumentType
+}
+
+/** friendships/{pairId} — the two uids sorted and joined by '_'. Written only by the server. */
+export interface Friendship {
+  id: string
+  members: [string, string]
+  people: Record<string, FriendPerson>
+  since: string
+  by: string
+  /** Either friend is under 13: chat is stickers and quick replies only, no recordings. */
+  kid: boolean
+  /** Each friend's practice days (10+ minutes, or a freeze), their own local dates, newest last. */
+  days: Record<string, string[]>
+  duet: {
+    on: boolean
+    startedAt?: string
+    count: number
+    best: number
+    through?: string
+    milestone?: number
+  }
+  /** Each friend's last known time zone, minutes east of UTC. */
+  tz?: Record<string, number>
+  quest?: { week: string; goal: number; minutes: Record<string, number>; done: boolean }
+  updatedAt: string
+}
+
+/** friendPrefs/{uid}: what this student shares and allows. Friends can read it. */
+export interface FriendPrefs {
+  showPractice: boolean
+  showPieces: boolean
+  nudges: boolean
+  takes: boolean
+  quiet: { from: number; to: number }
+  updatedAt?: string
+}
+
+/** friendCards/{uid}/cards/{sessionId}: one saved session, as friends see it. */
+export interface FriendCard {
+  id: string
+  owner: string
+  date: string
+  minutes: number
+  pieces: string[]
+  categories: string[]
+  streak: number
+  takeId?: string
+  big?: { kind: 'piece-done' | 'best-streak' | 'promoted'; label: string }
+  bravos: Record<string, { k: Reaction; at: string }>
+  createdAt: string
+}
+
+/** chats/{pairId}/messages/{id}. */
+export interface FriendMessage {
+  id: string
+  from: string
+  kind: 'text' | 'quick' | 'sticker' | 'card' | 'take'
+  text?: string
+  sticker?: string
+  cardId?: string
+  takeId?: string
+  createdAt: string
 }

@@ -108,6 +108,20 @@ describe('freezes', () => {
   it('spends even when today is already practised', () => {
     expect(freezesToSpend(walkStreak({ sessions: [s(0), ...run(7, 2)], today: TODAY }))).toEqual([back(1)])
   })
+  it('invite freezes add on top, and are spent after the earned ones', () => {
+    // No bonus: exactly as before.
+    expect(walkStreak({ sessions: run(7, 3), today: TODAY, bonus: 0 })).toMatchObject({ held: 1 })
+    // One earned and one invite freeze cover two missed days.
+    const w = walkStreak({ sessions: run(7, 3), today: TODAY, bonus: 1 })
+    expect(w).toMatchObject({ held: 2, nextFreezeIn: 7 })
+    expect(freezesToSpend(w)).toEqual([back(2), back(1)])
+    const after = walkStreak({ sessions: run(7, 3), frozen: [back(2), back(1)], today: TODAY, bonus: 1 })
+    expect(after).toMatchObject({ current: 7, held: 0 })
+    // Earned ones go first.
+    expect(walkStreak({ sessions: run(7, 2), frozen: [back(1)], today: TODAY, bonus: 3 })).toMatchObject({ held: 3 })
+    // A streak with none earned can still be saved by an invite freeze.
+    expect(freezesToSpend(walkStreak({ sessions: run(3, 2), today: TODAY, bonus: 1 }))).toEqual([back(1)])
+  })
   it('is idempotent once recorded', () => {
     const w = walkStreak({ sessions: run(7, 2), frozen: [back(1)], today: TODAY })
     expect(freezesToSpend(w)).toEqual([])

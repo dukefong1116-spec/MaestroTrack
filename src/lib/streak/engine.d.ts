@@ -49,6 +49,8 @@ export interface StreakInput {
   frozen?: ReadonlyArray<string>
   repaired?: ReadonlyArray<string>
   today: string
+  /** Freezes given for inviting friends, on top of the earned ones. */
+  bonus?: number
 }
 
 export function addDays(day: string, n: number): string

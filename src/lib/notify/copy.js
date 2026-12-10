@@ -139,6 +139,32 @@ export const COPY = {
     ['Final day of the league week', 'One more session could move you up.'],
   ] },
 
+  // ── Friends ─────────────────────────────────────────────────────────
+  'friend-joined': { cat: 'friends', mood: 'Celebrate', to: '/student/friends', exempt: true, lines: [
+    ['{friend} joined with your link 🎉', 'Start a duet streak together?'],
+    ['You and {friend} are friends now', 'Practise on the same days to build a duet streak.'],
+  ] },
+  'friend-nudge': { cat: 'friends', mood: 'Wink', to: '/student/session', lines: [
+    ['{friend} is waiting for you 🎵', 'Your {count}-day duet needs your practice today.'],
+    ['{friend} practised. Your turn!', 'Keep your {count}-day duet going.'],
+    ['A nudge from {friend} 👋', '10 minutes keeps your duet alive.'],
+  ] },
+  'friend-nudge-new': { cat: 'friends', mood: 'Wink', to: '/student/session', lines: [
+    ['A nudge from {friend} 👋', 'Practise today and start a duet streak.'],
+    ['{friend} wants to practise with you', '10 minutes today makes day 1.'],
+  ] },
+  'duet-milestone': { cat: 'friends', mood: 'Celebrate', to: '/student/friends', lines: [
+    ['{count} days with {friend}! 🔥', 'Your duet streak just hit {count}.'],
+    ['Duet milestone: {count} days', 'You and {friend} kept it going 🎉'],
+  ] },
+  'friend-bravo': { cat: 'friends', mood: 'Proud', to: '/student/friends', lines: [
+    ['{friend} said {reaction}', 'On your practice today 🎵'],
+    ['{reaction} from {friend}', 'They saw your practice.'],
+  ] },
+  'friend-message': { cat: 'friends', mood: 'Wink', to: '/student/friends', lines: [
+    ['{friend}', '{preview}'],
+  ] },
+
   // ── Teacher ─────────────────────────────────────────────────────────
   'work-handed-in': { cat: 'submissions', mood: 'Thinking', to: '/teacher/review', lines: [
     ['{student} handed in “{title}” 🎧', 'Ready for you to listen.'],

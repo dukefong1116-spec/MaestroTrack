@@ -29,6 +29,7 @@ import {
   finalResults, publicName, colourFor, ROOM_MAX, MAX_BAND_REACH, STREAK_LOOKBACK,
 } from '../../src/lib/league/rules.js'
 import { holdDays } from '../../src/lib/streak/engine.js'
+import { syncDuets } from './friends.js'
 
 const iso = (ms) => new Date(ms).toISOString()
 
@@ -111,6 +112,9 @@ export async function syncLeague(uid, { tzOffset = 0, nowMs = Date.now() } = {})
   // log; this is the figure that is checked. Kept whether or not they
   // play in the league.
   await writeVerified(uid, credited, from, nowMs)
+  // Friends' duet streaks are counted from the same verified days. Never
+  // allowed to hold up or break the league itself.
+  await syncDuets(uid, { tzOffset: offset, nowMs }).catch((e) => console.error('[friends] sync', e))
 
   if (user.leagueOptOut) {
     if (room) await leaveRoom(uid, roomId)
@@ -166,7 +170,7 @@ export async function syncLeague(uid, { tzOffset = 0, nowMs = Date.now() } = {})
  */
 // The same bucket the storage rules and share links are pinned to.
 const BUCKET = process.env.VITE_FIREBASE_STORAGE_BUCKET || 'maestrotrack-3c2cf.firebasestorage.app'
-function ownPicture(url, uid) {
+export function ownPicture(url, uid) {
   if (typeof url !== 'string' || url.length > 1000) return null
   const folder = `/o/avatars%2F${encodeURIComponent(uid)}%2F`
   if (url.startsWith(`https://firebasestorage.googleapis.com/v0/b/${BUCKET}${folder}`)) return url

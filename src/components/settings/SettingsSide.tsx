@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { Bell, Palette, ShieldCheck, Tags, BookOpen, LifeBuoy, ChevronRight, GraduationCap } from 'lucide-react'
+import { Bell, Palette, ShieldCheck, Tags, BookOpen, LifeBuoy, ChevronRight, GraduationCap, Users } from 'lucide-react'
+import { FRIENDS_ON } from '@/lib/friends/flag'
 import { useAuth } from '@/hooks/useAuth'
 import { usePrefs } from '@/hooks/usePrefs'
 import { INSTRUMENT_THEMES } from '@/lib/utils/instruments'
@@ -80,6 +81,7 @@ export default function SettingsSide({ teacher }: { teacher: boolean }) {
         <Row to={`${root}/notifications`} icon={<Bell size={18} />} label="Notifications" value={remind} />
         <Row to={`${root}/appearance`} icon={<Palette size={18} />} label="Appearance" value={prefs.theme[0].toUpperCase() + prefs.theme.slice(1)} />
         <Row to={`${root}/privacy`} icon={<ShieldCheck size={18} />} label="Privacy & Security" />
+        {!teacher && FRIENDS_ON && <Row to="/student/settings/friends" icon={<Users size={18} />} label="Friends" />}
       </div>
 
       <p className="mt-1 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--clay-dim)' }}>{teacher ? 'Help' : 'Your studio'}</p>

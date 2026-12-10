@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { boost, wakeAudio } from '@/lib/audio/loudness'
 import { motion } from 'framer-motion'
-import { Pause, Pencil, Play, Trash2 } from 'lucide-react'
+import { Pause, Pencil, Play, Send, Trash2 } from 'lucide-react'
 import ConfirmSheet from '@/components/ui/ConfirmSheet'
 import { isNativeApp } from '@/lib/native'
 import { NativeAudio } from '@/lib/audio/nativePlayer'
@@ -50,7 +50,7 @@ function clock(seconds: number): string {
 }
 
 export default function TakePlayer({
-  src, load, label, storedDuration, onRename, onDelete, wave, onTime,
+  src, load, label, storedDuration, onRename, onDelete, wave, onTime, onSend,
 }: {
   /** The audio, where it is already at hand — a take just recorded. */
   src?: string
@@ -75,6 +75,8 @@ export default function TakePlayer({
   wave?: boolean
   /** Told the playback position as it moves, e.g. to stamp a time into feedback. */
   onTime?: (seconds: number) => void
+  /** Send this take to a friend (Friends). */
+  onSend?: () => void
 }) {
   // In the iPhone app the take plays natively (lib/audio/nativePlayer),
   // through an object shaped like the <audio> element used on the web.
@@ -325,6 +327,17 @@ export default function TakePlayer({
               <span className="ml-auto shrink-0 text-[11px]" style={{ color: 'var(--clay-dim)' }}>
                 {undecodable ? "can't play here" : 'unavailable'}
               </span>
+            )}
+            {onSend && (
+              <button
+                type="button"
+                aria-label={`Send ${label} to a friend`}
+                onClick={onSend}
+                className="ml-auto shrink-0"
+                style={{ color: 'var(--clay-faint)' }}
+              >
+                <Send size={13} />
+              </button>
             )}
             {onDelete && (
               <button

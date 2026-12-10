@@ -1,4 +1,5 @@
-import { Check, ChevronLeft, ChevronRight, Bell, Palette, ShieldCheck, LifeBuoy, GraduationCap, Pencil, BookOpen } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Bell, Palette, ShieldCheck, LifeBuoy, GraduationCap, Pencil, BookOpen, Users } from 'lucide-react'
+import { FRIENDS_ON } from '@/lib/friends/flag'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useStepBack } from '@/hooks/useStepBack'
@@ -103,6 +104,7 @@ export default function SettingsPage() {
           <NavRow icon={<Bell size={19} />} label="Notifications" to="/student/settings/notifications" />
           <NavRow icon={<Palette size={19} />} label="Appearance" to="/student/settings/appearance" />
           <NavRow icon={<ShieldCheck size={19} />} label="Privacy & Security" to="/student/settings/privacy" />
+          {FRIENDS_ON && <NavRow icon={<Users size={19} />} label="Friends" to="/student/settings/friends" />}
 
           {/* Studio. A row like its neighbours either way — being in one
               is a fact, joining one is a screen. The form that used to sit

@@ -21,9 +21,10 @@ export function useStreak(): Streak {
   const rules = profile?.streakRules
   const frozen = profile?.streakFreezesUsed
   const repaired = profile?.streakRepaired
+  const bonus = profile?.bonusFreezes
   return useMemo(
-    () => ({ ...walkStreak({ sessions, rules, frozen, repaired, today }), today }),
-    [sessions, rules, frozen, repaired, today]
+    () => ({ ...walkStreak({ sessions, rules, frozen, repaired, today, bonus }), today }),
+    [sessions, rules, frozen, repaired, today, bonus]
   )
 }
 
@@ -83,6 +84,7 @@ export function useStreakUpkeep(uid: string | undefined) {
             frozen,
             repaired: latest?.streakRepaired,
             today: streak.today,
+            bonus: latest?.bonusFreezes,
           })
           useStreakMoments.getState().setFreeze({ uid, streak: after.current, days: spend, remaining: after.held })
         })

@@ -14,6 +14,9 @@ import { useStudioUpkeep } from '@/hooks/useStudioData'
 import { useStudioNameSync } from '@/hooks/useStudioNameSync'
 import { useLessonDaySync } from '@/hooks/useLessonDaySync'
 import { useLeagueSync } from '@/hooks/useLeagueSync'
+import { useFriends } from '@/hooks/useFriends'
+import DuetMoment from '@/components/friends/DuetMoment'
+import { FRIENDS_ON } from '@/lib/friends/flag'
 import { useStreakUpkeep } from '@/hooks/useStreak'
 import LeagueResultGate from '@/components/league/LeagueResultGate'
 import BadgeMomentHost from '@/components/celebration/BadgeMomentHost'
@@ -78,6 +81,13 @@ const SessionPage = loadSessionPage.Page
 const LibraryPage = loadLibraryPage.Page
 const PracticeProgressPage = loadPracticeProgressPage.Page
 const LeaguePage = loadLeaguePage.Page
+const loadFriendsPage = lazyPage(() => import('@/pages/student/FriendsPage'))
+const FriendsPage = loadFriendsPage.Page
+const DuetPage = lazy(() => import('@/pages/student/DuetPage'))
+const FriendChatPage = lazy(() => import('@/pages/student/FriendChatPage'))
+const FriendQuestPage = lazy(() => import('@/pages/student/FriendQuestPage'))
+const FriendInvitePage = lazy(() => import('@/pages/FriendInvitePage'))
+const FriendsSettingsPage = lazy(() => import('@/pages/settings/FriendsSettingsPage'))
 const StreakPage = loadStreakPage.Page
 const StudioPage = loadStudioPage.Page
 const loadStudioMessagesPage = lazyPage(() => import('@/pages/student/StudioMessagesPage'))
@@ -147,6 +157,7 @@ const OPENING: [RegExp, () => Promise<unknown>][] = [
   [/^\/student\/library/, loadLibrary],
   [/^\/student\/league\/./, loadLeaguePlayerPage.load],
   [/^\/student\/league/, loadLeague],
+  [/^\/student\/friends\/?$/, loadFriendsPage.load],
   [/^\/student\/streak/, loadStreak],
   [/^\/student\/practice\/badges/, loadBadgesPage.load],
   [/^\/student\/studio\/messages/, loadStudioMessagesPage.load],
@@ -230,6 +241,8 @@ function DataProvider({ children }: { children: React.ReactNode }) {
   useLessonDaySync()
   // The weekly league follows the session log; students only.
   useLeagueSync(profile?.role === 'student' ? profile?.uid : undefined, profile?.leagueOptOut, profile?.league?.roomId)
+  // Friendships and duets, live; an invite link opened before signing up.
+  useFriends(profile?.role === 'student' ? profile?.uid : undefined, profile?.birthYear)
   // Spends a freeze on a missed day and records a finished comeback.
   useStreakUpkeep(profile?.role === 'student' ? profile?.uid : undefined)
   usePrefetchTabs(profile?.role === 'student' || profile?.role === 'teacher' ? profile.role : undefined)
@@ -260,6 +273,8 @@ function DataProvider({ children }: { children: React.ReactNode }) {
       <StudioJoinedMoment />
       {/* A badge, the moment it is won, from any page. */}
       {profile?.role === 'student' && <BadgeMomentHost />}
+      {/* A duet streak reaching 7, 30 or 100 days. */}
+      {FRIENDS_ON && profile?.role === 'student' && <DuetMoment />}
       {/* The share window, opened from any celebration or page. */}
       <ShareHost />
       {/* The streak goal: the first commitment, and each one after. */}
@@ -279,6 +294,7 @@ const STUDENT_TAB_PAGES = {
   '/student/practice/progress': <PracticeProgressPage />,
   '/student/library': <LibraryPage />,
   '/student/league': <LeaguePage />,
+  ...(FRIENDS_ON ? { '/student/friends': <FriendsPage /> } : {}),
   '/student/studio': <StudioPage />,
   '/student/settings': <SettingsPage />,
 }
@@ -315,6 +331,8 @@ function AppRoutes() {
           to very often has no account yet, and the page is what tells them
           whose studio they are being asked into. */}
       <Route path="/join/:token" element={<JoinPage />} />
+      {/* A friend's invite link — public for the same reason. */}
+      {FRIENDS_ON && <Route path="/f/:code" element={<Suspense fallback={null}><FriendInvitePage /></Suspense>} />}
 
       {/*
         Every student page under one data layer. The full-screen ones
@@ -339,6 +357,7 @@ function AppRoutes() {
           any messaging app's conversation, so outside AppLayout. */}
       <Route path="/student/studio/messages" element={<StudioMessagesPage />} />
       <Route path="/student/studio/assignments" element={<StudioAssignmentsPage />} />
+      {FRIENDS_ON && <Route path="/student/friends/:friend/chat" element={<Suspense fallback={null}><FriendChatPage /></Suspense>} />}
 
       <Route path="/student" element={<AppLayout tabs={STUDENT_TAB_PAGES} />}>
         <Route index element={<StudentDashboard />} />
@@ -350,6 +369,12 @@ function AppRoutes() {
         <Route path="progress" element={<Navigate to="/student/practice/progress" replace />} />
         <Route path="league" element={<LeaguePage />} />
         <Route path="league/:uid" element={<LeaguePlayerPage />} />
+        {FRIENDS_ON && <>
+          <Route path="friends" element={<FriendsPage />} />
+          <Route path="friends/:friend" element={<DuetPage />} />
+          <Route path="friends/:friend/quest" element={<FriendQuestPage />} />
+          <Route path="settings/friends" element={<FriendsSettingsPage />} />
+        </>}
         <Route path="streak" element={<StreakPage />} />
         <Route path="studio" element={<StudioPage />} />
         <Route path="settings" element={<SettingsPage />} />

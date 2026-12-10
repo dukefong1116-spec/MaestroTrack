@@ -2,7 +2,7 @@
 
 export type NotifyCategory =
   | 'streak' | 'lateStreak' | 'assignments' | 'feedback' | 'lessons'
-  | 'studio' | 'league' | 'submissions' | 'digest'
+  | 'studio' | 'league' | 'submissions' | 'digest' | 'friends'
 
 export interface CopyEntry {
   cat: NotifyCategory

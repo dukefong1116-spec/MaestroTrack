@@ -25,7 +25,17 @@ service firebase.storage {
     // same three things the Firestore rule on the document asks.
     match /recordings/{userId}/{recordingId}/{fileName} {
       allow read: if request.auth != null
-                  && handedInTo(request.auth.uid, userId, recordingId);
+                  && (handedInTo(request.auth.uid, userId, recordingId)
+                      || sentToFriend(request.auth.uid, userId, recordingId));
+    }
+
+    // A take its owner sent to a friend, while they are still friends.
+    function sentToFriend(reader, owner, recordingId) {
+      let rec = firestore.get(/databases/(default)/documents/recordings/$(recordingId)).data;
+      let pair = reader < owner ? reader + '_' + owner : owner + '_' + reader;
+      return rec.userId == owner
+        && reader in rec.get('sharedWith', [])
+        && firestore.exists(/databases/(default)/documents/friendships/$(pair));
     }
 
     // Real audio formats only — what the app's recorder produces in each

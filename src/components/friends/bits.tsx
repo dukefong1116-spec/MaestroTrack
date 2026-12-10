@@ -1,0 +1,100 @@
+import type { CSSProperties, ReactNode } from 'react'
+import Avatar from '@/components/profile/Avatar'
+import { DUET_MIN, localDay } from '@/lib/friends/duet'
+import type { FriendPerson, Friendship } from '@/types'
+
+export const ink = 'var(--clay-ink)'
+export const dim = 'var(--clay-dim)'
+export const accent = 'var(--clay-accent)'
+export const accentInk = 'var(--clay-accent-ink)'
+/** The friend's colour beside yours, on a duet's week. */
+export const FRIEND_DOT = '#E07A9B'
+
+export function Face({ p, size = 44 }: { p?: FriendPerson; size?: number }) {
+  return <Avatar src={p?.avatar} name={p?.name ?? 'Friend'} instrument={p?.instrument} size={size} />
+}
+
+export const firstOf = (p?: FriendPerson) => (p?.name ?? 'Friend').split(' ')[0]
+
+export function Chip({ children, kind = 'soft', onClick, disabled, style, label }: {
+  children: ReactNode
+  kind?: 'solid' | 'soft' | 'grey'
+  onClick?: () => void
+  disabled?: boolean
+  style?: CSSProperties
+  label?: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      className="inline-flex h-[34px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-bold transition-transform active:scale-95 disabled:opacity-50"
+      style={{
+        ...(kind === 'solid' ? { background: accent, color: 'var(--clay-on-accent)' }
+          : kind === 'soft' ? { background: 'var(--clay-accent-soft)', color: accentInk }
+          : { background: 'var(--clay-bg)', color: ink }),
+        ...style,
+      }}
+    >
+      {children}
+    </button>
+  )
+}
+
+export function BigButton({ children, onClick, kind = 'solid', disabled }: { children: ReactNode; onClick?: () => void; kind?: 'solid' | 'grey'; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="flex min-h-[54px] w-full items-center justify-center gap-2.5 text-[17px] font-bold transition-transform active:scale-[.98] disabled:opacity-50"
+      style={{ borderRadius: 'var(--clay-r-md)', ...(kind === 'solid' ? { background: accent, color: 'var(--clay-on-accent)' } : { background: 'var(--clay-bg)', color: ink }) }}
+    >
+      {children}
+    </button>
+  )
+}
+
+/** A friend's own calendar day right now. */
+export function theirDay(f: Friendship, who: string, nowMs = Date.now()) {
+  return localDay(nowMs, f.tz?.[who] ?? -new Date(nowMs).getTimezoneOffset())
+}
+
+export interface DuetView {
+  f: Friendship
+  friend: string
+  person?: FriendPerson
+  on: boolean
+  count: number
+  best: number
+  me: boolean
+  them: boolean
+}
+
+/**
+ * One friendship as the app shows it: who the friend is, and where today
+ * stands. The server's days, plus today's own minutes so your half shows
+ * the moment you save (the server catches up on the next sync).
+ */
+export function duetView(f: Friendship, uid: string, myMinutesToday: number, today: string): DuetView {
+  const friend = f.members.find((m) => m !== uid) ?? ''
+  return {
+    f,
+    friend,
+    person: f.people?.[friend],
+    on: Boolean(f.duet?.on),
+    count: f.duet?.on ? f.duet.count ?? 0 : 0,
+    best: f.duet?.best ?? 0,
+    me: myMinutesToday >= DUET_MIN || (f.days?.[uid] ?? []).includes(today),
+    them: (f.days?.[friend] ?? []).includes(theirDay(f, friend)),
+  }
+}
+
+export const NUDGE_SAID: Record<string, string> = {
+  off: 'They’ve turned nudges off.',
+  later: 'Nudges send from 4 PM their time, outside quiet hours.',
+  done: 'They’ve already practised today.',
+  already: 'You’ve nudged them today.',
+}
