@@ -44,12 +44,15 @@ export default function DuetRow() {
       <div className="flex justify-between">
         {views.map((v) => (
           <div key={v.friend} className="flex w-[72px] flex-col items-center">
-            <button type="button" onClick={() => navigate(`/student/friends/${v.friend}`)} className="rounded-full" style={{ boxShadow: v.them ? '0 0 0 3px var(--clay-success-fg)' : '0 0 0 3px var(--clay-line)' }} aria-label={firstOf(v.person)}>
+            <button type="button" onClick={() => navigate(`/student/friends/${v.friend}`)} className="relative rounded-full" aria-label={v.on ? `${firstOf(v.person)}, ${v.count}-day duet` : firstOf(v.person)}>
               <Face p={v.person} size={54} />
+              {v.on && (
+                <span className="absolute -bottom-1 -right-1.5 flex h-[22px] items-center gap-0.5 rounded-full pl-1 pr-1.5 text-[12px] font-bold" style={{ background: 'var(--clay-surface)', boxShadow: '0 0 0 1px var(--clay-line)', color: v.them ? ink : dim }}>
+                  <StreakFlame streak={Math.max(1, v.count)} size={14} state={v.them ? 'lit' : 'unlit'} still />{v.count}
+                </span>
+              )}
             </button>
-            <span className="mt-2 flex items-center gap-0.5 text-[13px] font-bold" style={{ color: ink }}>
-              {v.on ? <><StreakFlame streak={v.count} size={15} still />{v.count}</> : firstOf(v.person)}
-            </span>
+            <span className="mt-2 text-[13px] font-bold" style={{ color: ink }}>{firstOf(v.person)}</span>
             {v.them ? <span className="mt-1 text-[11.5px] font-semibold" style={{ color: 'var(--clay-success-fg)' }}>Played</span>
               : said[v.friend] ? <span className="mt-1 text-[11.5px] font-semibold" style={{ color: dim }}>{said[v.friend]}</span>
               : <button type="button" onClick={() => nudge(v.friend)} className="mt-1 rounded-full px-2.5 py-[3px] text-[11.5px] font-bold" style={{ background: 'var(--clay-accent-soft)', color: accentInk }}>Nudge</button>}
