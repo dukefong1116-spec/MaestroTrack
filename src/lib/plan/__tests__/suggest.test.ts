@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { suggestSteps } from '../suggest'
+import { suggestSteps, completeName, linkStep, type PlanName } from '../suggest'
 import type { Assignment, Piece, PracticeSession } from '@/types'
 
 const piece = (id: string, status = 'active') => ({ id, title: `Piece ${id}`, status }) as unknown as Piece
@@ -25,5 +25,25 @@ describe('plan suggestions', () => {
     expect(out.map((s) => s.text)).not.toContain('Scale of D')
     expect(out.map((s) => s.ref)).not.toContain('d')
     expect(out.map((s) => s.ref)).not.toContain('z')
+  })
+})
+
+describe('typing a step', () => {
+  const names: PlanName[] = [
+    { text: 'Chopin Ballade No 3', source: 'piece', ref: 'p1' },
+    { text: 'Scales', source: 'category' },
+  ]
+  it('completes the name being typed, after any words before it', () => {
+    expect(completeName('c', names)).toMatchObject({ rest: 'hopin Ballade No 3', start: 0 })
+    expect(completeName('Work on the ch', names)).toMatchObject({ rest: 'opin Ballade No 3', start: 12 })
+    expect(completeName('Chopin Ba', names)?.rest).toBe('llade No 3')
+    expect(completeName('Work on ', names)).toBeNull()
+    expect(completeName('Chopin Ballade No 3', names)).toBeNull()
+    expect(completeName('xyz', names)).toBeNull()
+  })
+  it('links a step to the piece it names, with words before or after', () => {
+    expect(linkStep('s', 'Slow practice on Chopin Ballade No 3 coda', names)).toEqual({ id: 's', text: 'Slow practice on Chopin Ballade No 3 coda', source: 'piece', ref: 'p1' })
+    expect(linkStep('s', 'scales in thirds', names)).toEqual({ id: 's', text: 'scales in thirds', source: 'category' })
+    expect(linkStep('s', 'Memorise the concerto', names)).toEqual({ id: 's', text: 'Memorise the concerto', source: 'own' })
   })
 })

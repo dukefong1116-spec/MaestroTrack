@@ -25,6 +25,8 @@ interface SessionPlanState {
   newPieces: string[]
   setUp: (p: { mode: 'free' | 'timed'; goalMin: number; steps: PlanItem[] }) => void
   toggleStep: (id: string) => void
+  /** The plan changed mid-session: ticks kept on the steps that stay. */
+  editSteps: (items: PlanItem[]) => void
   setTitle: (title: string | null) => void
   toggleTool: (id: ToolId) => void
   closeTool: (id: ToolId) => void
@@ -39,6 +41,10 @@ export const useSessionPlan = create<SessionPlanState>((set, get) => ({
   ...EMPTY,
   setUp: ({ mode, goalMin, steps }) => set({ ...EMPTY, mode, goalMin, steps: steps.map((s) => ({ ...s, done: false })) }),
   // Ticked steps go to the bottom, in the order they were ticked.
+  editSteps: (items) => set({ steps: items.map((i) => {
+    const was = get().steps.find((s) => s.id === i.id)
+    return { ...i, done: was?.done ?? false, ...(was?.doneAt ? { doneAt: was.doneAt } : {}) }
+  }) }),
   toggleStep: (id) => set({ steps: get().steps.map((s) => (s.id === id ? { ...s, done: !s.done, doneAt: s.done ? undefined : Date.now() } : s)) }),
   setTitle: (title) => set({ title: title?.trim() ? title.trim().slice(0, 60) : null }),
   toggleTool: (id) => {

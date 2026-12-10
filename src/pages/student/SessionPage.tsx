@@ -34,7 +34,6 @@ import { useTourStore } from '@/stores/tourStore'
 import { useHoldMoment } from '@/stores/momentStore'
 import { useAuthStore } from '@/stores/authStore'
 import { updateUserProfile } from '@/lib/firebase/teacher'
-import ConfirmSheet from '@/components/ui/ConfirmSheet'
 import ShareSheet from '@/components/share/ShareSheet'
 import { useStreak } from '@/hooks/useStreak'
 import { planOf } from '@/lib/streak/plan'
@@ -144,9 +143,9 @@ export default function SessionPage() {
       // Into the store as well as Firestore, so the dropdown has it before
       // the subscription catches up.
       addPieceToStore({ id, userId: uid, ...pieceData })
-      // Selected straight away: adding one mid-session means you are
+      // Switched to straight away: adding one mid-session means you are
       // playing it now.
-      pickPieces(pieceIdsRef.current.includes(id) ? pieceIdsRef.current : [...pieceIdsRef.current, id])
+      pickPieces([id])
       useSessionPlan.getState().addNewPiece(id)
       return true
     } catch {
@@ -250,9 +249,6 @@ export default function SessionPage() {
   const [discarded, setDiscarded] = useState<Set<string>>(new Set())
   const discardedRef = useRef<Set<string>>(new Set())
 
-  /** The take being deleted (names are edited in the take's own player). */
-  const [deletingClip, setDeletingClip] = useState<Clip | null>(null)
-
   /**
    * Naming a take mid-session.
    *
@@ -331,6 +327,9 @@ export default function SessionPage() {
     const uid = profile?.uid ?? user?.uid
     // Edits made on the prep page are kept even if this session is discarded.
     if (r.keep && uid) void saveNextPlan(uid, r.keep).catch(() => {})
+    // No piece picked yet: the clock starts on the first piece the plan names.
+    const planned = r.steps.find((x) => x.source === 'piece' && x.ref && pieces.some((p) => p.id === x.ref))?.ref
+    if (!pieceIdsRef.current.length && planned) { pieceIdsRef.current = [planned]; setPieceIds([planned]) }
     usePieceTimer.getState().begin(pieceIdsRef.current, 0)
     useCategoryTimer.getState().begin(category, 0)
     startTimer()
@@ -401,6 +400,9 @@ export default function SessionPage() {
 
   // Seconds per category so far, the live stretch included.
   const liveSecByCategory = clock.secondsAt(elapsedSec)
+  // And per piece, for the minutes beside each one in the Piece menu.
+  const pieceClock = usePieceTimer()
+  const liveSecByPiece = pieceClock.secondsAt(elapsedSec)
   // As whole minutes summing to the clock: what an assignment bar adds while you play.
   const liveSplit: CategoryMinutes = apportion(liveSecByCategory, Math.floor(elapsedSec / 60))
   // And exactly as finish() will save it, for the "won't count" check.
@@ -1028,7 +1030,11 @@ export default function SessionPage() {
     if (inTour) { setTour('streak'); useTourStore.getState().setSub(null) }
   }
 
-  const activePieces = useMemo(() => pieces.filter((p) => p.status === 'active'), [pieces])
+  // Every piece you might play: the ones you're learning first, then the mastered ones.
+  const activePieces = useMemo(() => [
+    ...pieces.filter((p) => p.status === 'active'),
+    ...pieces.filter((p) => p.status === 'mastered'),
+  ], [pieces])
   const pickedTitles = pieceIds
     .map((id) => pieces.find((p) => p.id === id)?.title)
     .filter(Boolean)
@@ -1219,7 +1225,7 @@ export default function SessionPage() {
           )}
         </div>
 
-        <div className="lg:col-start-1"><PlanList steps={sp.steps} folded={!wide && big >= 2} onToggle={sp.toggleStep} /></div>
+        <div className="lg:col-start-1"><PlanList steps={sp.steps} folded={!wide && big >= 2} onToggle={sp.toggleStep} onEdit={sp.editSteps} /></div>
 
         {/* the clock, and below it what you're playing; centred while no tool is open */}
         <div className={`${clockBig === 0 ? 'flex flex-1 flex-col justify-center pb-6' : 'mt-3'} lg:col-start-1 lg:row-start-3`}>
@@ -1238,11 +1244,12 @@ export default function SessionPage() {
               onCategory={pickCategory}
               categories={CATEGORIES}
               minutesIn={(c) => Math.floor((liveSecByCategory[c] ?? 0) / 60)}
+              pieceMinutes={(id) => Math.floor((liveSecByPiece[id] ?? 0) / 60)}
             />
           </div>
           {/* Today's assignment target, counting the session in progress. */}
           <div className="mt-3">
-            <DailyToday liveMinutes={Math.floor(elapsedSec / 60)} liveByCategory={liveSplit} livePieceIds={pieceIds} compact />
+            <DailyToday liveMinutes={Math.floor(elapsedSec / 60)} liveByCategory={liveSplit} liveByPiece={Object.fromEntries(Object.entries(liveSecByPiece).map(([id, sec]) => [id, Math.floor(sec / 60)]))} compact />
           </div>
           <p className="mt-4 hidden justify-center gap-4 text-[12px] lg:pointer-fine:flex" style={{ color: 'var(--clay-dim)' }}>
             {[['Space', 'pause'], ['R', 'record'], ['M', 'metronome']].map(([k, what]) => (
@@ -1358,7 +1365,7 @@ export default function SessionPage() {
                             label={c.title?.trim() || clipName(i)}
                             storedDuration={c.seconds}
                             onRename={(t) => nameClip(c.id, t)}
-                            onDelete={() => setDeletingClip(c)}
+                            onDelete={() => removeClip(c)}
                           />
                           {typeof c.leadIn === 'number' && c.leadIn > 0.25 && (
                             <p className="mt-1 text-[10.5px]" style={{ color: 'var(--clay-danger)' }}>
@@ -1599,15 +1606,6 @@ export default function SessionPage() {
         )}
       </AnimatePresence>
 
-      <ConfirmSheet
-        open={!!deletingClip}
-        title="Delete this take?"
-        body={deletingClip
-          ? `“${deletingClip.title?.trim() || 'This take'}” has not been saved yet, so it will be gone the moment you confirm.`
-          : undefined}
-        onCancel={() => setDeletingClip(null)}
-        onConfirm={() => { if (deletingClip) removeClip(deletingClip); setDeletingClip(null) }}
-      />
 
       <StreakLitMoment
         open={!!reward && intro[0] === 'streak'}

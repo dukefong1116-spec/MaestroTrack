@@ -53,3 +53,31 @@ export function suggestSteps(input: {
 
   return out.slice(0, input.max ?? 6)
 }
+
+/** Something a plan step can name: a piece, an assignment or a category. */
+export type PlanName = { text: string; source: PlanItem['source']; ref?: string }
+
+/**
+ * The name being typed at the end of a step, for the grey completion after
+ * the cursor: "Work on ch" → Chopin Ballade No 3, completing from "ch".
+ * The longest fragment that starts a word and starts a name wins, so
+ * words before the name are left alone.
+ */
+export function completeName(draft: string, names: PlanName[]): { name: PlanName; rest: string; start: number } | null {
+  const low = draft.toLowerCase()
+  for (let i = 0; i < low.length; i++) {
+    if (i > 0 && low[i - 1] !== ' ') continue
+    const frag = low.slice(i)
+    if (!frag.trim()) continue
+    const name = names.find((n) => n.text.length > frag.length && n.text.toLowerCase().startsWith(frag))
+    if (name) return { name, rest: name.text.slice(frag.length), start: i }
+  }
+  return null
+}
+
+/** A step as saved: linked to the longest piece, assignment or category its text names. */
+export function linkStep(id: string, text: string, names: PlanName[]): PlanItem {
+  const low = text.toLowerCase()
+  const hit = names.filter((n) => low.includes(n.text.toLowerCase())).sort((a, b) => b.text.length - a.text.length)[0]
+  return { id, text, source: hit?.source ?? 'own', ...(hit?.ref ? { ref: hit.ref } : {}) }
+}
