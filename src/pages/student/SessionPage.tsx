@@ -22,6 +22,7 @@ import { unlock, peek } from '@/lib/audio/engine'
 import { Metronome, TapTempo } from '@/lib/audio/metronome'
 import { detectPitch, toNote, type PitchReading } from '@/lib/audio/pitch'
 import SessionCelebration from '@/components/celebration/SessionCelebration'
+import FriendsMoment from '@/components/friends/FriendsMoment'
 import StreakLitMoment from '@/components/celebration/StreakLitMoment'
 import { openShare } from '@/stores/shareStore'
 import { streakShare } from '@/lib/share/moments'
@@ -195,7 +196,9 @@ export default function SessionPage() {
    * next practice?". Each step is skippable; the last one goes home.
    */
   const [after, setAfter] = useState<{ pieces: string[]; done: number; total: number; leftover: PlanItem[] } | null>(null)
-  const [afterStep, setAfterStep] = useState<'pieces' | 'plan' | null>(null)
+  const [afterStep, setAfterStep] = useState<'friends' | 'pieces' | 'plan' | null>(null)
+  // Today's minutes before this session, so the friends step knows what it just lit.
+  const [minutesBefore, setMinutesBefore] = useState(0)
   const [afterPiece, setAfterPiece] = useState(0)
   /** The league's word on the session just saved, for the celebration. */
   const [league, setLeague] = useState<{ result: SyncResult; climb: Climb | null } | null>(null)
@@ -1143,8 +1146,12 @@ export default function SessionPage() {
   function leaveAfterSave() {
     const tour = useAuthStore.getState().profile?.onboarding?.tour
     if (!tour || tour === 'done') {
+      if (FRIENDS_ON && afterStep === null && useFriendsStore.getState().friendships.length) {
+        setMinutesBefore(reward ? reward.minutesToday - reward.minutes : 0)
+        setReward(null); setSharing(null); setAfterStep('friends'); return
+      }
       const pending = (after?.pieces ?? []).filter((id) => pieces.some((p) => p.id === id))
-      if (pending.length && afterStep === null) { setReward(null); setSharing(null); setAfterPiece(0); setAfterStep('pieces'); return }
+      if (pending.length && (afterStep === null || afterStep === 'friends')) { setReward(null); setSharing(null); setAfterPiece(0); setAfterStep('pieces'); return }
       if (afterStep !== 'plan' && (profile?.uid ?? user?.uid)) { setReward(null); setSharing(null); setAfterStep('plan'); return }
     }
     navigate(tour === 'streak' ? '/student' : '/student/practice')
@@ -1665,6 +1672,7 @@ export default function SessionPage() {
         onShare={justSaved ? () => { setReward(null); setSharing(justSaved) } : undefined}
       />
 
+      {afterStep === 'friends' && <FriendsMoment minutesBefore={minutesBefore} onDone={leaveAfterSave} />}
       {afterStep === 'pieces' && (() => {
         const list = (after?.pieces ?? []).map((id) => pieces.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p)
         const piece = list[afterPiece]

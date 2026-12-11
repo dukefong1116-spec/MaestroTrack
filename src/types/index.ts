@@ -241,6 +241,8 @@ export interface UserProfile {
   bonusFreezes?: number
   /** Students: year of birth, asked once before Friends. Kept for safety limits; never shown. */
   birthYear?: number
+  /** When each friend chat (by pair) was last opened, for the bell. */
+  friendChatsReadAt?: Record<string, string>
   /** The strip behind the profile photo: an uploaded picture, else a plain colour (#rrggbb). */
   bannerImage?: string
   bannerColor?: string
@@ -937,7 +939,20 @@ export interface Friendship {
   /** Each friend's last known time zone, minutes east of UTC. */
   tz?: Record<string, number>
   quest?: { week: string; goal: number; minutes: Record<string, number>; done: boolean }
+  /** A duet asked for and not yet answered. */
+  duetInvite?: { by: string; at: string }
+  /** When each friend last nudged the other. */
+  nudged?: Record<string, string>
   updatedAt: string
+}
+
+/** friendRequests/{from}_{to} — asked by Femata ID. Written only by the server. */
+export interface FriendRequest {
+  id: string
+  from: string
+  to: string
+  people: Record<string, FriendPerson>
+  at: string
 }
 
 /** friendPrefs/{uid}: what this student shares and allows. Friends can read it. */

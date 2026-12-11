@@ -6,8 +6,9 @@ import { useTeacherStore } from '@/stores/teacherStore'
 import { useLeagueStore } from '@/stores/leagueStore'
 import { updateUserProfile } from '@/lib/firebase/teacher'
 import { acceptedAt } from '@/lib/firebase/requests'
+import { useFriendsStore } from '@/stores/friendsStore'
 import {
-  applyNotifyPrefs, buildStudentNotifications, buildTeacherNotifications, unreadCount,
+  applyNotifyPrefs, buildFriendNotifications, buildStudentNotifications, buildTeacherNotifications, unreadCount,
   type AppNotification,
 } from '@/lib/utils/notifications'
 import { useCalendar } from '@/hooks/useStudioData'
@@ -88,6 +89,10 @@ export function useNotifications(): {
       }))
     : [], [isTeacher, recentLessons, lessonNotes, now])
   const studioName = profile?.studioName
+  const incoming = useFriendsStore((s) => s.incoming)
+  const friendships = useFriendsStore((s) => s.friendships)
+  const lastMessages = useFriendsStore((s) => s.lastMessages)
+  const chatsReadAt = profile?.friendChatsReadAt
   const items = useMemo(() => {
     if (!uid) return []
     // Only messages not yet read in the conversation itself: reading them
@@ -102,11 +107,13 @@ export function useNotifications(): {
           league: uid && !leagueOff ? { uid, room: leagueRoom, result: leagueResult, seenWeek: leagueSeen } : undefined,
           joined: teacherId && joinedAt ? { teacherId, at: joinedAt, studioName } : undefined,
           messages: studentMessages.filter((m) => m.from === 'teacher' && m.teacherId === teacherId && m.createdAt > (messagesReadAt ?? '')),
-        })
+        }).concat(buildFriendNotifications({ uid, incoming, friendships, lastMessages, chatsReadAt, now: +now }))
+          .sort((a, b) => b.at.localeCompare(a.at))
     return applyNotifyPrefs(all, notify ?? {})
   }, [uid, isTeacher, assignments, students, requests, lessons, pieces, now, notify,
       teacherMessages, studentMessages, threadsReadAt, messagesReadAt, teacherId, teacherName,
-      leagueRoom, leagueResult, leagueSeen, leagueOff, joinedAt, studioName, notesDue])
+      leagueRoom, leagueResult, leagueSeen, leagueOff, joinedAt, studioName, notesDue,
+      incoming, friendships, lastMessages, chatsReadAt])
 
   const markAllRead = useCallback(() => {
     if (!uid) return

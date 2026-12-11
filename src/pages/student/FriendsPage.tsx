@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ChevronRight, Plus } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import PageHeader from '@/components/common/PageHeader'
 import Femata from '@/components/femata/Femata'
 import StreakFlame from '@/components/icons/StreakFlame'
 import Sticker from '@/components/stickers/Sticker'
 import { Panel, Legend } from '@/components/ui/Panel'
 import InviteSheet from '@/components/friends/InviteSheet'
+import { AddByIdSheet, AddMenu, RequestsSheet, ScanSheet, type AddWhat } from '@/components/friends/AddFriends'
 import FeedCard from '@/components/friends/FeedCard'
 import { Chip, Face, NUDGE_SAID, dim, duetView, firstOf, ink, type DuetView } from '@/components/friends/bits'
 import { useAuthStore } from '@/stores/authStore'
@@ -30,7 +31,9 @@ export default function FriendsPage() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') === 'feed' ? 'feed' : 'duets'
-  const [inviting, setInviting] = useState(false)
+  const [sheet, setSheet] = useState<AddWhat | null>(params.get('requests') ? 'requests' : null)
+  const setInviting = (on: boolean) => setSheet(on ? 'invite' : null)
+  const incoming = useFriendsStore((s) => s.incoming)
   const [said, setSaid] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState('')
 
@@ -60,7 +63,10 @@ export default function FriendsPage() {
 
   async function start(v: DuetView) {
     setBusy(v.friend)
-    try { await setDuet(v.friend, true) } catch (e) { setSaid((s) => ({ ...s, [v.friend]: (e as Error).message })) }
+    try {
+      const r = await setDuet(v.friend, true)
+      if (r.invited) setSaid((s) => ({ ...s, [v.friend]: `Duet invite sent. It starts when ${firstOf(v.person)} says yes.` }))
+    } catch (e) { setSaid((s) => ({ ...s, [v.friend]: (e as Error).message })) }
     setBusy('')
   }
 
@@ -94,13 +100,15 @@ export default function FriendsPage() {
             <span className="block text-[15.5px] font-bold" style={{ color: ink }}>{firstOf(v.person)}</span>
             <span className="block truncate text-[12.5px]" style={{ color: v.them ? 'var(--clay-success-fg)' : dim }}>
               {v.on ? (v.them && v.me ? 'Both played today' : v.them ? 'Played today. Your turn!' : v.me ? 'You played. Waiting on them' : 'Not played yet')
-                : v.them ? 'Practised today' : 'Friends'}
+                : v.invite === 'them' ? 'Wants to start a duet with you' : v.them ? 'Practised today' : 'Friends'}
             </span>
           </span>
           {v.on && <span className="flex items-center gap-0.5 text-[15px] font-extrabold tabular-nums" style={{ color: ink }}><StreakFlame streak={v.count} size={19} still />{v.count}</span>}
         </button>
         {v.on ? (!v.them && <Chip onClick={() => nudge(v)} disabled={busy === v.friend} style={{ height: 30, fontSize: 12.5, paddingInline: 11 }}>Nudge</Chip>)
-          : <Chip kind="grey" onClick={() => start(v)} disabled={busy === v.friend || duets.length >= DUET_MAX} style={{ height: 30, fontSize: 12.5, paddingInline: 11 }}>Start duet</Chip>}
+          : v.invite === 'them' ? <Chip kind="solid" onClick={() => start(v)} disabled={busy === v.friend || duets.length >= DUET_MAX} style={{ height: 30, fontSize: 12.5, paddingInline: 11 }}>Accept duet</Chip>
+          : v.invite === 'me' ? <span className="text-[12.5px] font-semibold" style={{ color: dim }}>Invited</span>
+          : <Chip kind="grey" onClick={() => start(v)} disabled={busy === v.friend || duets.length >= DUET_MAX} style={{ height: 30, fontSize: 12.5, paddingInline: 11 }}>Invite to duet</Chip>}
       </div>
       {said[v.friend] && <p className="-mt-2 px-5 pb-3 text-[12px]" style={{ color: dim }}>{said[v.friend]}</p>}
     </div>
@@ -124,11 +132,19 @@ export default function FriendsPage() {
         actions={
           <div className="flex items-center gap-3">
             <div className="hidden w-[260px] lg:block">{switcher('mb-0')}</div>
-            <button type="button" onClick={() => setInviting(true)} aria-label="Invite a friend" className="glass flex h-11 w-11 items-center justify-center rounded-full" style={{ color: ink }}><Plus size={22} /></button>
+            <AddMenu onPick={setSheet} />
           </div>
         }
       />
       <div className="lg:hidden">{switcher('mb-4')}</div>
+
+      {incoming.length > 0 && (
+        <button type="button" onClick={() => setSheet('requests')} className="mb-4 flex w-full items-center gap-3 rounded-[var(--clay-r-md)] px-4 py-3 text-left" style={{ background: 'var(--clay-accent-soft)' }}>
+          <span className="flex -space-x-2">{incoming.slice(0, 3).map((r) => <span key={r.id} className="rounded-full" style={{ boxShadow: '0 0 0 2px var(--clay-surface)' }}><Face p={r.people?.[r.from]} size={30} /></span>)}</span>
+          <span className="flex-1 text-[14px] font-bold" style={{ color: 'var(--clay-accent-ink)' }}>{incoming.length === 1 ? `${firstOf(incoming[0].people?.[incoming[0].from])} wants to be friends` : `${incoming.length} friend requests`}</span>
+          <ChevronRight size={18} style={{ color: 'var(--clay-accent-ink)' }} />
+        </button>
+      )}
 
       {justAdded && (
         <p className="mb-4 rounded-[var(--clay-r-md)] px-4 py-3 text-[14px] font-semibold" style={{ background: 'rgba(75,192,142,.14)', color: 'var(--clay-success-fg)' }}>
@@ -155,7 +171,7 @@ export default function FriendsPage() {
                 <div className="flex flex-col items-center px-6 py-8 text-center">
                   <Femata mood="happy" size={92} />
                   <p className="mt-2 text-[16px] font-bold" style={{ color: ink }}>No friends here yet</p>
-                  <p className="mt-1 max-w-xs text-[13.5px]" style={{ color: dim }}>Send your link to someone who plays. Friends join only with your link, QR code or friend code.</p>
+                  <p className="mt-1 max-w-xs text-[13.5px]" style={{ color: dim }}>Send your link to someone who plays. Share your link, or tap + to add someone by their Femata ID.</p>
                 </div>
               </Panel>
             )}
@@ -190,7 +206,10 @@ export default function FriendsPage() {
         </div>
       )}
 
-      <InviteSheet open={inviting} onClose={() => setInviting(false)} />
+      <InviteSheet open={sheet === 'invite'} onClose={() => setSheet(null)} />
+      <ScanSheet open={sheet === 'scan'} onClose={() => setSheet(null)} />
+      <AddByIdSheet open={sheet === 'id'} onClose={() => setSheet(null)} />
+      <RequestsSheet open={sheet === 'requests'} onClose={() => { setSheet(null); if (params.get('requests')) setParams({}, { replace: true }) }} />
     </div>
   )
 }

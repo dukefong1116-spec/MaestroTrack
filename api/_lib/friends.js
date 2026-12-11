@@ -94,9 +94,9 @@ async function practiceOf(uid, user, tz, nowMs) {
 
 /* ── codes ─────────────────────────────────────────────────────────── */
 
+/** Your Femata ID: made once, the first time the app asks (right after sign-up). */
 export async function myCode(uid) {
   const user = await student(uid)
-  if (!Number.isInteger(user.birthYear)) throw new HttpError(400, 'Add your birth year first.')
   if (user.friendCode) return { code: user.friendCode }
   for (let i = 0; i < 8; i++) {
     const code = Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')
@@ -131,22 +131,35 @@ async function limitTries(uid, nowMs) {
   })
 }
 
-export async function redeem(uid, raw, { tzOffset = 0, nowMs = Date.now() } = {}) {
+/** The person behind a code or ID, checked: both students, nobody blocked, friends allowed. */
+async function reach(uid, raw, nowMs, what = 'code') {
   const code = String(raw ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '')
-  if (!CODE_RE.test(code)) throw new HttpError(400, 'That code isn’t right.')
+  const wrong = `That ${what} isn’t right.`
+  if (!CODE_RE.test(code)) throw new HttpError(400, wrong)
   await limitTries(uid, nowMs)
   const me = await student(uid)
   if (!Number.isInteger(me.birthYear)) throw new HttpError(400, 'Add your birth year first.')
   const c = await data(`friendCodes/${code}`)
-  if (!c) throw new HttpError(404, 'That code isn’t right.')
+  if (!c) throw new HttpError(404, wrong)
   const other = c.uid
-  if (other === uid) throw new HttpError(400, 'That’s your own code.')
+  if (other === uid) throw new HttpError(400, `That’s your own ${what}.`)
   const them = await data(`users/${other}`)
-  if (!them || them.role !== 'student') throw new HttpError(404, 'That code isn’t right.')
-  if ((me.blocked ?? []).includes(other) || (them.blocked ?? []).includes(uid)) throw new HttpError(404, 'That code isn’t right.')
+  if (!them || them.role !== 'student') throw new HttpError(404, wrong)
+  if ((me.blocked ?? []).includes(other) || (them.blocked ?? []).includes(uid)) throw new HttpError(404, wrong)
   if (!(await studioAllows(me)) || !(await studioAllows(them))) throw new HttpError(403, 'Friends are switched off in your studio.')
+  return { me, other, them }
+}
 
+/** An invite link or its QR: the owner shared it, so you're friends straight away. */
+export async function redeem(uid, raw, { tzOffset = 0, nowMs = Date.now() } = {}) {
+  const { me, other, them } = await reach(uid, raw, nowMs)
+  return befriend(uid, me, other, them, { by: other, kind: 'friend-joined', tzOffset, nowMs })
+}
+
+/** Makes the friendship, clears any requests between the two, and tells the other one. */
+async function befriend(uid, me, other, them, { by, kind, tzOffset = 0, nowMs = Date.now() }) {
   const pair = pairOf(uid, other)
+  await Promise.all([`${uid}_${other}`, `${other}_${uid}`].map((id) => db().doc(`friendRequests/${id}`).delete()))
   const ref = db().doc(`friendships/${pair}`)
   if ((await ref.get()).exists) return { pair, friend: person(other, them), already: true }
   const [mine, theirs] = await Promise.all([friendships(uid), friendships(other)])
@@ -158,8 +171,8 @@ export async function redeem(uid, raw, { tzOffset = 0, nowMs = Date.now() } = {}
     members,
     people: { [uid]: person(uid, me), [other]: person(other, them) },
     since: iso(nowMs),
-    by: other, // the code's owner invited
-    joined: uid,
+    by, // who invited or asked
+    joined: by === uid ? other : uid,
     kid: isKid(me, nowMs) || isKid(them, nowMs),
     days: {},
     tz: { [uid]: clampTz(tzOffset) },
@@ -167,8 +180,56 @@ export async function redeem(uid, raw, { tzOffset = 0, nowMs = Date.now() } = {}
     updatedAt: iso(nowMs),
   }).catch(() => {}) // made a moment ago by the other side: fine
   await syncDuets(uid, { tzOffset, nowMs }).catch((e) => console.error('[friends] sync', e))
-  sendToUser(other, 'friend-joined', { friend: firstName(me.displayName) ?? 'A friend' }, `joined:${pair}`).catch(() => {})
+  sendToUser(other, kind, { friend: firstName(me.displayName) ?? 'A friend' }, `joined:${pair}`).catch(() => {})
   return { pair, friend: person(other, them) }
+}
+
+/* ── requests: adding someone by their ID ─────────────────────────── */
+
+/** Asks to be friends. If they'd already asked you, that's a yes from both. */
+export async function request(uid, rawId, { tzOffset = 0, nowMs = Date.now() } = {}) {
+  const { me, other, them } = await reach(uid, rawId, nowMs, 'ID')
+  if ((await db().doc(`friendships/${pairOf(uid, other)}`).get()).exists) return { friend: person(other, them), already: true }
+  if ((await db().doc(`friendRequests/${other}_${uid}`).get()).exists) {
+    const r = await befriend(uid, me, other, them, { by: other, kind: 'friend-accepted', tzOffset, nowMs })
+    return { ...r, friends: true }
+  }
+  const sent = await db().collection('friendRequests').where('from', '==', uid).get()
+  if (sent.size >= FRIENDS_MAX) throw new HttpError(400, 'You have too many requests waiting.')
+  await db().doc(`friendRequests/${uid}_${other}`).set({
+    from: uid, to: other, people: { [uid]: person(uid, me), [other]: person(other, them) }, at: iso(nowMs),
+  })
+  sendToUser(other, 'friend-request', { friend: firstName(me.displayName) ?? 'Someone' }, `request:${uid}:${other}`, nowMs).catch(() => {})
+  return { friend: person(other, them), requested: true }
+}
+
+/** Yes to a request sent to you. */
+export async function accept(uid, from, { tzOffset = 0, nowMs = Date.now() } = {}) {
+  if (!UID_RE.test(String(from))) throw new HttpError(400, 'Who?')
+  if (!(await db().doc(`friendRequests/${from}_${uid}`).get()).exists) throw new HttpError(404, 'That request has gone.')
+  const me = await student(uid)
+  if (!Number.isInteger(me.birthYear)) throw new HttpError(400, 'Add your birth year first.')
+  const them = await data(`users/${from}`)
+  if (!them || them.role !== 'student' || (me.blocked ?? []).includes(from) || (them.blocked ?? []).includes(uid)) {
+    await db().doc(`friendRequests/${from}_${uid}`).delete()
+    throw new HttpError(404, 'That request has gone.')
+  }
+  if (!(await studioAllows(me)) || !(await studioAllows(them))) throw new HttpError(403, 'Friends are switched off in your studio.')
+  return befriend(uid, me, from, them, { by: from, kind: 'friend-accepted', tzOffset, nowMs })
+}
+
+/** No to a request sent to you, quietly: they aren't told. */
+export async function ignore(uid, from) {
+  if (!UID_RE.test(String(from))) throw new HttpError(400, 'Who?')
+  await db().doc(`friendRequests/${from}_${uid}`).delete()
+  return { ignored: true }
+}
+
+/** Takes back a request you sent. */
+export async function cancel(uid, to) {
+  if (!UID_RE.test(String(to))) throw new HttpError(400, 'Who?')
+  await db().doc(`friendRequests/${uid}_${to}`).delete()
+  return { cancelled: true }
 }
 
 /* ── ending ────────────────────────────────────────────────────────── */
@@ -224,7 +285,15 @@ async function mustBeFriends(uid, friend) {
 
 export async function setDuet(uid, friend, on, { tzOffset = 0, nowMs = Date.now() } = {}) {
   const { pair, f } = await mustBeFriends(uid, friend)
-  if (Boolean(on) === Boolean(f.duet?.on)) return { on: Boolean(on) }
+  if (Boolean(on) === Boolean(f.duet?.on) && !(on === false && f.duetInvite)) return { on: Boolean(on) }
+  // Starting is an invite until the other one says yes (by starting too).
+  if (on && f.duetInvite?.by !== friend) {
+    if (f.duetInvite?.by === uid) return { on: false, invited: true }
+    await db().doc(`friendships/${pair}`).update({ duetInvite: { by: uid, at: iso(nowMs) }, updatedAt: iso(nowMs) })
+    const me = await data(`users/${uid}`)
+    sendToUser(friend, 'duet-invite', { friend: firstName(me?.displayName) ?? 'Your friend' }, `duet-invite:${pair}:${uid}:${localDay(nowMs, clampTz(tzOffset))}`, nowMs).catch(() => {})
+    return { on: false, invited: true }
+  }
   if (on) {
     for (const who of [uid, friend]) {
       const running = (await friendships(who)).filter((d) => d.data().duet?.on).length
@@ -232,11 +301,12 @@ export async function setDuet(uid, friend, on, { tzOffset = 0, nowMs = Date.now(
     }
     await db().doc(`friendships/${pair}`).update({
       duet: { on: true, startedAt: localDay(nowMs, clampTz(tzOffset)), count: 0, best: f.duet?.best ?? 0 },
+      duetInvite: FieldValue.delete(),
       updatedAt: iso(nowMs),
     })
     await syncDuets(uid, { tzOffset, nowMs })
   } else {
-    await db().doc(`friendships/${pair}`).update({ duet: { on: false, count: 0, best: f.duet?.best ?? 0 }, updatedAt: iso(nowMs) })
+    await db().doc(`friendships/${pair}`).update({ duet: { on: false, count: 0, best: f.duet?.best ?? 0 }, duetInvite: FieldValue.delete(), updatedAt: iso(nowMs) })
   }
   return { on: Boolean(on) }
 }
@@ -265,6 +335,8 @@ export async function nudge(uid, friend, { nowMs = Date.now() } = {}) {
     `nudge:${pair}:${uid}:${theirs.today}`,
     nowMs,
   )
+  // Kept on the friendship too, so the bell shows it even without a push.
+  if (sent) await db().doc(`friendships/${pair}`).update({ [`nudged.${uid}`]: iso(nowMs) }).catch(() => {})
   return { sent, reason: sent ? undefined : 'already' }
 }
 

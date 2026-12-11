@@ -1,5 +1,5 @@
 import { addDays, getDay, parseISO, set, startOfDay, differenceInCalendarDays } from 'date-fns'
-import type { Assignment, LeagueResult, LeagueRoom, LessonSlot, Message, NotifyKind, Piece, StudioRequest, UserProfile } from '@/types'
+import type { Assignment, FriendMessage, FriendPerson, FriendRequest, Friendship, LeagueResult, LeagueRoom, LessonSlot, Message, NotifyKind, Piece, StudioRequest, UserProfile } from '@/types'
 import { moveCounts, rankMembers, zoneOf, TIERS } from '@/lib/league/rules'
 import type { StickerName } from '@/components/stickers/Sticker'
 
@@ -32,6 +32,10 @@ export type NotificationKind =
   | 'studio-joined'
   | 'piece-from-teacher'
   | 'lesson-note-due'
+  | 'friend-request'
+  | 'duet-invite'
+  | 'friend-nudge'
+  | 'friend-message'
 
 export interface AppNotification {
   /** Deterministic, so "seen" survives a reload without storing anything. */
@@ -54,8 +58,7 @@ export const KINDS_BY_CATEGORY: Record<NotifyKind, readonly NotificationKind[]> 
   lessons: ['lesson-tomorrow', 'lesson-soon', 'lesson-note-due'],
   submissions: ['submission-received'],
   league: ['league-passed', 'league-last-day', 'league-results'],
-  // Pushes only; friends have their own tab.
-  friends: [],
+  friends: ['friend-request', 'duet-invite', 'friend-nudge', 'friend-message'],
   // Phone reminders and pushes only; nothing on the bell.
   streak: [],
   lateStreak: [],
@@ -497,6 +500,46 @@ export function leagueNotifications(
       priority: 75,
       sticker: 'trophy',
     })
+  }
+  return out
+}
+
+/**
+ * Friends on the bell: requests waiting for you, duet invites, nudges in
+ * the last day, and chats whose newest message is theirs and unread.
+ */
+export function buildFriendNotifications(input: {
+  uid: string
+  incoming: FriendRequest[]
+  friendships: Friendship[]
+  lastMessages: Record<string, FriendMessage | null>
+  chatsReadAt?: Record<string, string>
+  now: number
+}): AppNotification[] {
+  const { uid, now } = input
+  const first = (p?: FriendPerson) => (p?.name ?? 'A friend').split(' ')[0]
+  const out: AppNotification[] = input.incoming.map((r) => ({
+    id: `friend-request:${r.id}`, kind: 'friend-request', title: `${first(r.people?.[r.from])} wants to be friends`,
+    body: 'Accept or ignore in Friends', at: r.at, to: '/student/friends?requests=1', priority: 85, sticker: 'users',
+  }))
+  for (const f of input.friendships) {
+    const friend = f.members.find((m) => m !== uid) ?? ''
+    const name = first(f.people?.[friend])
+    if (f.duetInvite?.by === friend) {
+      out.push({ id: `duet-invite:${f.id}:${f.duetInvite.at}`, kind: 'duet-invite', title: `${name} wants to start a duet`, body: 'Say yes and you each get a freeze',
+        at: f.duetInvite.at, to: `/student/friends/${friend}`, priority: 84, sticker: 'flame' })
+    }
+    const nudged = f.nudged?.[friend]
+    if (nudged && now - Date.parse(nudged) < 86_400_000) {
+      out.push({ id: `friend-nudge:${f.id}:${nudged}`, kind: 'friend-nudge', title: `${name} nudged you 👋`, body: 'Practise today to keep your duet going',
+        at: nudged, to: '/student/session', priority: 70, sticker: 'bell' })
+    }
+    const m = input.lastMessages[f.id]
+    if (m && m.from === friend && m.createdAt > (input.chatsReadAt?.[f.id] ?? '')) {
+      out.push({ id: `friend-message:${m.id}`, kind: 'friend-message', title: `${name} sent you a message`,
+        body: m.kind === 'text' || m.kind === 'quick' ? m.text : m.kind === 'sticker' ? 'Sent a sticker' : m.kind === 'take' ? 'Sent a recording' : 'Shared a practice',
+        at: m.createdAt, to: `/student/friends/${friend}/chat`, priority: 80, sticker: 'message' })
+    }
   }
   return out
 }

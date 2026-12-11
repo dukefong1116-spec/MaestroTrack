@@ -24,11 +24,14 @@ import { enableNotifications } from '@/lib/notify/push'
  * Answers are kept for the visit (sessionStorage), so a reload mid-way
  * does not start over.
  */
-type Step = 'instrument' | 'name' | 'experience' | 'days' | 'minutes' | 'email' | 'code' | 'password' | 'photo' | 'commit' | 'welcome' | 'notify' | 'widget'
-const ORDER: Step[] = ['instrument', 'name', 'experience', 'days', 'minutes', 'email', 'code', 'password', 'photo', 'commit', 'welcome', 'notify', 'widget']
+type Step = 'instrument' | 'name' | 'born' | 'experience' | 'days' | 'minutes' | 'email' | 'code' | 'password' | 'photo' | 'commit' | 'welcome' | 'notify' | 'widget'
+const ORDER: Step[] = ['instrument', 'name', 'born', 'experience', 'days', 'minutes', 'email', 'code', 'password', 'photo', 'commit', 'welcome', 'notify', 'widget']
 
 interface Answers {
-  picked: string[]; other: string; name: string; level: ExperienceLevel | null; days: number | null; minutes: number
+  picked: string[]; other: string; name: string
+  /** Year born: friends' chat is stickers-only under 13. */
+  born?: number
+  level: ExperienceLevel | null; days: number | null; minutes: number
   /** The account: its email, the Terms ticked, and the ticket its code earned. */
   email: string; legal: boolean; ticket: string; devCode?: string
 }
@@ -65,6 +68,10 @@ export default function SetupPage() {
     if (user && !accountMade) navigate('/student', { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // The birth year goes on the profile once the account exists.
+  useEffect(() => {
+    if (user && accountMade && a.born) void updateUserProfile(user.uid, { birthYear: a.born }).catch(() => {})
+  }, [user, accountMade, a.born])
 
   const go = (to: Step) => { setDir(ORDER.indexOf(to) >= ORDER.indexOf(step) ? 1 : -1); setStep(to) }
   const next = () => go(ORDER[ORDER.indexOf(step) + 1])
@@ -145,6 +152,23 @@ export default function SetupPage() {
               <p className="mt-2 text-[13px] font-semibold" style={{ color: STAGE.muted }}>You can change it later in your profile.</p>
               <div className="mt-auto pt-4"><BigButton type="submit" disabled={a.name.trim().length < 2}>CONTINUE</BigButton></div>
             </form>
+          )}
+          {step === 'born' && (
+            <div className="flex flex-1 flex-col">
+              <Ask mood="thinking">What year were you born{first ? `, ${first}` : ''}?</Ask>
+              <select
+                value={a.born ?? ''}
+                onChange={(e) => set({ born: Number(e.target.value) || undefined })}
+                aria-label="Year you were born"
+                className="w-full appearance-none rounded-[16px] px-4 py-3.5 text-center text-[20px] font-extrabold outline-none"
+                style={{ background: 'rgba(14,22,38,.55)', border: `2px solid ${a.born ? STAGE.sky : STAGE.ink3}`, color: STAGE.cream }}
+              >
+                <option value="">Choose a year</option>
+                {Array.from({ length: 95 }, (_, i) => new Date().getFullYear() - 4 - i).map((y) => <option key={y} value={y}>{y}</option>)}
+              </select>
+              <p className="mt-2 text-[13px] font-semibold" style={{ color: STAGE.muted }}>Nobody sees it. It keeps chats with friends right for your age.</p>
+              <div className="mt-auto pt-4"><BigButton disabled={!a.born} onClick={next}>CONTINUE</BigButton></div>
+            </div>
           )}
           {step === 'experience' && (
             <div className="flex flex-1 flex-col">

@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
-import { Bell, ChevronLeft, MessageCircle, MoreHorizontal, Snowflake, Target } from 'lucide-react'
+import { Bell, ChevronLeft, MessageCircle, MoreHorizontal, Snowflake } from 'lucide-react'
 import StreakFlame from '@/components/icons/StreakFlame'
 import Femata from '@/components/femata/Femata'
 import { Panel } from '@/components/ui/Panel'
 import ConfirmSheet from '@/components/ui/ConfirmSheet'
+import QuestCard from '@/components/friends/QuestCard'
 import Modal from '@/components/ui/Modal'
 import { BigButton, Chip, FRIEND_DOT, Face, NUDGE_SAID, accent, dim, duetView, firstOf, ink, theirDay } from '@/components/friends/bits'
 import { useAuthStore } from '@/stores/authStore'
@@ -84,7 +85,10 @@ export default function DuetPage() {
           <>
             <p className="mt-3 text-[22px] font-bold" style={{ color: ink }}>You and {name}</p>
             <p className="mt-1 text-[14px]" style={{ color: dim }}>Start a duet: practise 10 minutes on the same days and it grows.{v.best ? ` Your best was ${v.best}.` : ''}</p>
-            <div className="mt-4"><Chip kind="solid" onClick={() => run(() => setDuet(friend, true))} disabled={busy}>Start a duet streak</Chip></div>
+            <div className="mt-4">
+              {v.invite === 'me' ? <p className="text-[14px] font-semibold" style={{ color: dim }}>Duet invite sent. It starts when {name} says yes.</p>
+                : <Chip kind="solid" onClick={() => run(() => setDuet(friend, true))} disabled={busy}>{v.invite === 'them' ? `${name} invited you. Start the duet!` : 'Invite to a duet streak'}</Chip>}
+            </div>
           </>
         )}
       </div>
@@ -130,11 +134,9 @@ export default function DuetPage() {
           <span style={{ color: '#2F6FA8' }}><Snowflake size={20} /></span>
           <div className="flex-1"><p className="text-[14.5px] font-semibold" style={{ color: ink }}>You hold {streak.held} freeze{streak.held === 1 ? '' : 's'}</p><p className="text-[12px]" style={{ color: dim }}>A freeze on your own streak covers your half of a duet day too</p></div>
         </div>
-        <button type="button" onClick={() => navigate(`/student/friends/${friend}/quest`)} className="flex w-full items-center gap-3 px-5 py-3.5 text-left" style={{ borderTop: '1px solid var(--clay-line)' }}>
-          <span style={{ color: 'var(--clay-accent-ink)' }}><Target size={20} /></span>
-          <div className="flex-1"><p className="text-[14.5px] font-semibold" style={{ color: ink }}>Friend quest</p><p className="text-[12px]" style={{ color: dim }}>{f.quest ? `${(f.quest.minutes?.[uid] ?? 0) + (f.quest.minutes?.[friend] ?? 0)} of ${f.quest.goal} minutes this week` : 'A shared goal for this week'}</p></div>
-        </button>
       </Panel>
+
+      <div className="mt-3"><QuestCard f={f} friend={friend} /></div>
 
       {said && <p className="mt-3 text-center text-[13px]" style={{ color: dim }}>{said}</p>}
 

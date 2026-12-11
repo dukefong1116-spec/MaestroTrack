@@ -5,7 +5,7 @@ import {
 } from 'firebase/firestore'
 import { auth, db } from './config'
 import { apiUrl } from '@/lib/native'
-import type { FriendCard, FriendMessage, FriendPerson, FriendPrefs, Friendship, Reaction } from '@/types'
+import type { FriendCard, FriendMessage, FriendPerson, FriendPrefs, FriendRequest, Friendship, Reaction } from '@/types'
 
 /**
  * The app's side of friends. Friendships, duets and codes are the server's
@@ -39,7 +39,11 @@ export const redeemCode = (code: string) => call<{ pair: string; friend: FriendP
 export const removeFriend = (friend: string) => call('remove', { friend })
 export const blockFriend = (friend: string) => call('block', { friend })
 export const unblockFriend = (friend: string) => call('unblock', { friend })
-export const setDuet = (friend: string, on: boolean) => call('duet', { friend, on })
+export const setDuet = (friend: string, on: boolean) => call<{ on: boolean; invited?: boolean }>('duet', { friend, on })
+export const sendRequest = (id: string) => call<{ friend: FriendPerson; requested?: boolean; friends?: boolean; already?: boolean }>('request', { id })
+export const acceptRequest = (from: string) => call<{ friend: FriendPerson }>('accept', { from })
+export const ignoreRequest = (from: string) => call('ignore', { from })
+export const cancelRequest = (to: string) => call('cancel', { to })
 export const nudgeFriend = (friend: string) => call<{ sent: boolean; reason?: 'off' | 'later' | 'done' | 'already' }>('nudge', { friend })
 export const startQuest = (friend: string) => call('quest', { friend })
 export const reportFriend = (friend: string, reason: string) => call('report', { friend, reason })
@@ -62,6 +66,27 @@ export function subscribeFriendships(uid: string, cb: (list: Friendship[]) => vo
     query(collection(db, 'friendships'), where('members', 'array-contains', uid)),
     (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Friendship)),
     () => cb([]),
+  )
+}
+
+/** Requests sent to you and by you, live. */
+export function subscribeRequests(uid: string, cb: (incoming: FriendRequest[], outgoing: FriendRequest[]) => void): Unsubscribe {
+  let incoming: FriendRequest[] = []
+  let outgoing: FriendRequest[] = []
+  const map = (docs: { id: string; data: () => unknown }[]) => docs.map((d) => ({ id: d.id, ...(d.data() as object) }) as FriendRequest)
+  const a = onServerSnapshot(query(collection(db, 'friendRequests'), where('to', '==', uid)),
+    (snap) => { incoming = map(snap.docs); cb(incoming, outgoing) }, () => cb([], outgoing))
+  const b = onServerSnapshot(query(collection(db, 'friendRequests'), where('from', '==', uid)),
+    (snap) => { outgoing = map(snap.docs); cb(incoming, outgoing) }, () => cb(incoming, []))
+  return () => { a(); b() }
+}
+
+/** The newest message in a chat, for the bell. */
+export function subscribeLastMessage(pair: string, cb: (m: FriendMessage | null) => void): Unsubscribe {
+  return onServerSnapshot(
+    query(collection(db, 'chats', pair, 'messages'), orderBy('createdAt', 'desc'), limit(1)),
+    (snap) => cb(snap.empty ? null : ({ id: snap.docs[0].id, ...snap.docs[0].data() }) as FriendMessage),
+    () => cb(null),
   )
 }
 

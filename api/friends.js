@@ -1,12 +1,14 @@
 /**
  * /api/friends — POST { action, ... } with the caller's ID token:
  *
- *   myCode                      your invite code (made once)
- *   redeem   { code, tzOffset } become friends with the code's owner
+ *   myCode                      your Femata ID (made once), also your invite code
+ *   redeem   { code, tzOffset } become friends with the code's owner (link or QR)
+ *   request  { id }             ask to be friends with the owner of an ID
+ *   accept   { from }           yes to a request; ignore { from } no; cancel { to } take yours back
  *   remove   { friend }         stop being friends
  *   block    { friend }         remove, and never again by code
  *   unblock  { friend }
- *   duet     { friend, on, tzOffset }  start or stop a duet streak
+ *   duet     { friend, on, tzOffset }  invite to (or accept) a duet streak, or stop one
  *   nudge    { friend }         a push asking them to practise today
  *   quest    { friend, tzOffset }      this week's shared goal
  *   report   { friend, reason } to help@, with the last messages
@@ -22,6 +24,10 @@ import * as F from './_lib/friends.js'
 const ACTIONS = {
   myCode: (uid) => F.myCode(uid),
   redeem: (uid, b) => F.redeem(uid, b.code, { tzOffset: Number(b.tzOffset) || 0 }),
+  request: (uid, b) => F.request(uid, b.id, { tzOffset: Number(b.tzOffset) || 0 }),
+  accept: (uid, b) => F.accept(uid, b.from, { tzOffset: Number(b.tzOffset) || 0 }),
+  ignore: (uid, b) => F.ignore(uid, b.from),
+  cancel: (uid, b) => F.cancel(uid, b.to),
   remove: (uid, b) => F.removeFriend(uid, b.friend),
   block: (uid, b) => F.block(uid, b.friend),
   unblock: (uid, b) => F.unblock(uid, b.friend),

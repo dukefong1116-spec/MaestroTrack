@@ -10,6 +10,7 @@ import { useFriendsStore } from '@/stores/friendsStore'
 import { useStreak } from '@/hooks/useStreak'
 import { deleteFriendMessage, getFriendTake, sendFriendMessage, subscribeChat } from '@/lib/firebase/friends'
 import { recordingAudio } from '@/lib/firebase/recordings'
+import { updateUserProfile } from '@/lib/firebase/teacher'
 import { FRIEND_STICKERS, QUICK_REPLIES } from '@/lib/friends/flag'
 import { pairOf } from '@/lib/friends/duet'
 import type { FriendMessage } from '@/types'
@@ -35,6 +36,15 @@ export default function FriendChatPage() {
 
   useEffect(() => (pair && f ? subscribeChat(pair, setMessages) : undefined), [pair, f])
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [messages.length])
+  // Seen: the bell stops showing this chat until a newer message arrives.
+  const newest = messages[messages.length - 1]?.createdAt
+  useEffect(() => {
+    if (!uid || !pair || !newest) return
+    const at = new Date().toISOString()
+    const profile = useAuthStore.getState().profile
+    if (profile) useAuthStore.getState().setProfile({ ...profile, friendChatsReadAt: { ...profile.friendChatsReadAt, [pair]: at } })
+    void updateUserProfile(uid, { friendChatsReadAt: { [pair]: at } }).catch(() => {})
+  }, [uid, pair, newest])
 
   const v = useMemo(() => (f ? duetView(f, uid, streak.todayMinutes, streak.today) : null), [f, uid, streak.todayMinutes, streak.today])
   if (!f || !v) return loaded ? <Navigate to="/student/friends" replace /> : null

@@ -85,7 +85,6 @@ const loadFriendsPage = lazyPage(() => import('@/pages/student/FriendsPage'))
 const FriendsPage = loadFriendsPage.Page
 const DuetPage = lazy(() => import('@/pages/student/DuetPage'))
 const FriendChatPage = lazy(() => import('@/pages/student/FriendChatPage'))
-const FriendQuestPage = lazy(() => import('@/pages/student/FriendQuestPage'))
 const FriendInvitePage = lazy(() => import('@/pages/FriendInvitePage'))
 const FriendsSettingsPage = lazy(() => import('@/pages/settings/FriendsSettingsPage'))
 const StreakPage = loadStreakPage.Page
@@ -242,7 +241,7 @@ function DataProvider({ children }: { children: React.ReactNode }) {
   // The weekly league follows the session log; students only.
   useLeagueSync(profile?.role === 'student' ? profile?.uid : undefined, profile?.leagueOptOut, profile?.league?.roomId)
   // Friendships and duets, live; an invite link opened before signing up.
-  useFriends(profile?.role === 'student' ? profile?.uid : undefined, profile?.birthYear)
+  useFriends(profile?.role === 'student' ? profile?.uid : undefined, profile?.birthYear, profile?.friendCode)
   // Spends a freeze on a missed day and records a finished comeback.
   useStreakUpkeep(profile?.role === 'student' ? profile?.uid : undefined)
   usePrefetchTabs(profile?.role === 'student' || profile?.role === 'teacher' ? profile.role : undefined)
@@ -372,7 +371,7 @@ function AppRoutes() {
         {FRIENDS_ON && <>
           <Route path="friends" element={<FriendsPage />} />
           <Route path="friends/:friend" element={<DuetPage />} />
-          <Route path="friends/:friend/quest" element={<FriendQuestPage />} />
+          <Route path="friends/:friend/quest" element={<Navigate to=".." relative="path" replace />} />
           <Route path="settings/friends" element={<FriendsSettingsPage />} />
         </>}
         <Route path="streak" element={<StreakPage />} />

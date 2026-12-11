@@ -144,6 +144,18 @@ export const COPY = {
     ['{friend} joined with your link 🎉', 'Start a duet streak together?'],
     ['You and {friend} are friends now', 'Practise on the same days to build a duet streak.'],
   ] },
+  'friend-request': { cat: 'friends', mood: 'Wink', to: '/student/friends?requests=1', exempt: true, lines: [
+    ['{friend} wants to be friends', 'Open Femata to accept or ignore.'],
+    ['Friend request from {friend} 👋', 'Say yes and you can start a duet streak.'],
+  ] },
+  'friend-accepted': { cat: 'friends', mood: 'Celebrate', to: '/student/friends', exempt: true, lines: [
+    ['You and {friend} are friends now 🎉', 'Start a duet streak together?'],
+    ['{friend} said yes!', 'Practise on the same days to build a duet streak.'],
+  ] },
+  'duet-invite': { cat: 'friends', mood: 'Wink', to: '/student/friends', exempt: true, lines: [
+    ['{friend} wants to start a duet 🔥', 'Practise 10 minutes on the same days. Tap to say yes.'],
+    ['Duet invite from {friend}', 'Say yes and you each get a freeze.'],
+  ] },
   'friend-nudge': { cat: 'friends', mood: 'Wink', to: '/student/session', lines: [
     ['{friend} is waiting for you 🎵', 'Your {count}-day duet needs your practice today.'],
     ['{friend} practised. Your turn!', 'Keep your {count}-day duet going.'],

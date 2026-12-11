@@ -71,6 +71,8 @@ export interface DuetView {
   best: number
   me: boolean
   them: boolean
+  /** A duet asked for and not answered: by you, or by them. */
+  invite?: 'me' | 'them'
 }
 
 /**
@@ -89,6 +91,7 @@ export function duetView(f: Friendship, uid: string, myMinutesToday: number, tod
     best: f.duet?.best ?? 0,
     me: myMinutesToday >= DUET_MIN || (f.days?.[uid] ?? []).includes(today),
     them: (f.days?.[friend] ?? []).includes(theirDay(f, friend)),
+    invite: f.duet?.on || !f.duetInvite ? undefined : f.duetInvite.by === uid ? 'me' : 'them',
   }
 }
 

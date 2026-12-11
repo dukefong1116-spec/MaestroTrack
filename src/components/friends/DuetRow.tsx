@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ChevronRight, Plus } from 'lucide-react'
+import { Bell, Check, ChevronRight, Plus } from 'lucide-react'
 import StreakFlame from '@/components/icons/StreakFlame'
 import { Block } from '@/components/ui/Panel'
 import { useFriendsStore } from '@/stores/friendsStore'
@@ -14,6 +14,8 @@ import { Face, accentInk, dim, duetView, firstOf, ink } from './bits'
  * Today's duet streaks: up to three friends, whether they've played, and
  * a nudge for the ones who haven't. Shown once there's a friend at all.
  */
+const pill = 'mt-1.5 inline-flex h-[24px] min-w-[68px] items-center justify-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[11.5px] font-bold'
+
 export default function DuetRow() {
   const uid = useAuthStore((s) => s.profile?.uid) ?? ''
   const friendships = useFriendsStore((s) => s.friendships)
@@ -31,7 +33,7 @@ export default function DuetRow() {
     setSaid((s) => ({ ...s, [friend]: '…' }))
     try {
       const r = await nudgeFriend(friend)
-      setSaid((s) => ({ ...s, [friend]: r.sent ? 'Sent' : r.reason === 'done' ? 'Played' : 'Later' }))
+      setSaid((s) => ({ ...s, [friend]: r.sent ? 'Nudged' : r.reason === 'done' ? 'Played' : r.reason === 'later' ? 'After 4 PM' : r.reason === 'off' ? 'Nudges off' : 'Nudged' }))
     } catch { setSaid((s) => ({ ...s, [friend]: 'Try again' })) }
   }
 
@@ -52,10 +54,11 @@ export default function DuetRow() {
                 </span>
               )}
             </button>
-            <span className="mt-2 text-[13px] font-bold" style={{ color: ink }}>{firstOf(v.person)}</span>
-            {v.them ? <span className="mt-1 text-[11.5px] font-semibold" style={{ color: 'var(--clay-success-fg)' }}>Played</span>
-              : said[v.friend] ? <span className="mt-1 text-[11.5px] font-semibold" style={{ color: dim }}>{said[v.friend]}</span>
-              : <button type="button" onClick={() => nudge(v.friend)} className="mt-1 rounded-full px-2.5 py-[3px] text-[11.5px] font-bold" style={{ background: 'var(--clay-accent-soft)', color: accentInk }}>Nudge</button>}
+            <span className="mt-2 max-w-full truncate text-[13px] font-bold" style={{ color: ink }}>{firstOf(v.person)}</span>
+            {/* One pill shape for every state, so the row never jumps. */}
+            {v.them ? <span className={pill} style={{ background: 'rgba(75,192,142,.14)', color: 'var(--clay-success-fg)' }}><Check size={12} strokeWidth={3} />Played</span>
+              : said[v.friend] ? <span className={pill} style={{ background: 'var(--clay-bg)', color: dim }}>{said[v.friend] === 'Nudged' && <Check size={12} strokeWidth={3} />}{said[v.friend]}</span>
+              : <button type="button" onClick={() => nudge(v.friend)} className={`${pill} active:scale-95`} style={{ background: 'var(--clay-surface)', color: accentInk, boxShadow: 'inset 0 0 0 1.5px var(--clay-accent)' }}><Bell size={12} strokeWidth={2.5} />Nudge</button>}
           </div>
         ))}
         {Array.from({ length: 3 - views.length }, (_, i) => <div key={i} className="w-[72px]" />)}

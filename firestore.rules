@@ -1092,6 +1092,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // A friend request (by Femata ID): seen by the two people in it, made
+    // and answered only by the server (api/friends.js).
+    match /friendRequests/{requestId} {
+      allow read: if signedIn() && (uid() == resource.data.from || uid() == resource.data.to);
+      allow write: if false;
+    }
+
     // Looked up by the server only, so codes cannot be listed or guessed in bulk.
     match /friendCodes/{code} {
       allow read, write: if false;
