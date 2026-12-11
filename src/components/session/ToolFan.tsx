@@ -24,7 +24,8 @@ export function fanShape(cx: number, cy: number, w: number, h: number): { a0: nu
   const y = cy > h - 170 ? 'bottom' : cy < 170 ? 'top' : null
   if (x && y) {
     const a0 = x === 'right' ? (y === 'bottom' ? 180 : 90) : (y === 'bottom' ? 270 : 0)
-    return { a0, a1: a0 + 90, r: 168 }
+    // Six tools on a quarter turn need the wider radius to sit ~54px apart.
+    return { a0, a1: a0 + 90, r: 205 }
   }
   if (x === 'right') return { a0: 90, a1: 270, r: 118 }
   if (x === 'left') return { a0: -90, a1: 90, r: 118 }
