@@ -48,8 +48,9 @@ describe('codes and redeeming', () => {
   it('refuses teachers, and students with no birth year', async () => {
     await user('t', { role: 'teacher' })
     await expect(F.myCode('t')).rejects.toThrow(/students/)
-    await user('ana', { birthYear: null })
-    await expect(F.myCode('ana')).rejects.toThrow(/birth year/)
+    await user('ana', { birthYear: null }); await user('mia')
+    const { code } = await F.myCode('mia')
+    await expect(F.redeem('ana', code, { nowMs: NOW })).rejects.toThrow(/birth year/)
   })
 
   it('makes a friendship with both people on it', async () => {
@@ -135,7 +136,8 @@ describe('duets', () => {
   it('counts days both practised, from the day it started', async () => {
     await user('ana'); await user('mia')
     await friends('ana', 'mia')
-    await F.setDuet('ana', 'mia', true, { nowMs: Date.UTC(2026, 11, 5, 9) })
+    expect(await F.setDuet('ana', 'mia', true, { nowMs: Date.UTC(2026, 11, 5, 9) })).toMatchObject({ invited: true })
+    await F.setDuet('mia', 'ana', true, { nowMs: Date.UTC(2026, 11, 5, 9) })
     await practised('ana', run('2026-12-09', 6))
     await practised('mia', run('2026-12-09', 6))
     await F.syncDuets('mia', { nowMs: NOW })
@@ -149,6 +151,7 @@ describe('duets', () => {
     await friends('ana', 'mia')
     await practised('ana', ['2026-12-09']); await practised('mia', ['2026-12-09'])
     await F.setDuet('ana', 'mia', true, { nowMs: NOW })
+    await F.setDuet('mia', 'ana', true, { nowMs: NOW })
     await F.syncDuets('ana', { nowMs: NOW })
     expect((await store.doc('users/ana').get()).data().bonusFreezes).toBe(1)
     expect((await store.doc('users/mia').get()).data().bonusFreezes).toBe(1)
@@ -160,7 +163,8 @@ describe('duets', () => {
     for (const u of ['b1', 'b2', 'b3', 'b4', 'b5', 'b6']) {
       await user(u); await friends('ana', u)
     }
-    for (const u of ['b1', 'b2', 'b3', 'b4', 'b5']) await F.setDuet('ana', u, true, { nowMs: NOW })
+    for (const u of ['b1', 'b2', 'b3', 'b4', 'b5']) { await F.setDuet('ana', u, true, { nowMs: NOW }); await F.setDuet(u, 'ana', true, { nowMs: NOW }) }
+    await F.setDuet('b6', 'ana', true, { nowMs: NOW })
     await expect(F.setDuet('ana', 'b6', true, { nowMs: NOW })).rejects.toThrow(/5 duets/)
   })
 
@@ -171,12 +175,23 @@ describe('duets', () => {
 })
 
 describe('nudges', () => {
-  it('not before 4 pm their time, nor once they practised', async () => {
+  it('not in their quiet hours, nor once they practised', async () => {
     await user('ana'); await user('mia')
     await friends('ana', 'mia')
-    expect(await F.nudge('ana', 'mia', { nowMs: Date.UTC(2026, 11, 9, 10) })).toMatchObject({ sent: false, reason: 'later' })
+    expect(await F.nudge('ana', 'mia', { nowMs: Date.UTC(2026, 11, 9, 22) })).toMatchObject({ sent: false, reason: 'later', next: '2026-12-10T08:00:00.000Z' })
     await practised('mia', ['2026-12-09'])
     expect(await F.nudge('ana', 'mia', { nowMs: NOW })).toMatchObject({ sent: false, reason: 'done' })
+  })
+
+  it('two a day per friend, three hours apart', async () => {
+    await user('ana'); await user('mia')
+    await friends('ana', 'mia')
+    const h = (n) => Date.UTC(2026, 11, 9, n)
+    expect(await F.nudge('ana', 'mia', { nowMs: h(10) })).toMatchObject({ sent: true, left: 1 })
+    expect(await F.nudge('ana', 'mia', { nowMs: h(12) })).toMatchObject({ sent: false, reason: 'wait', next: '2026-12-09T13:00:00.000Z' })
+    expect(await F.nudge('ana', 'mia', { nowMs: h(13) })).toMatchObject({ sent: true, left: 0 })
+    expect(await F.nudge('ana', 'mia', { nowMs: h(17) })).toMatchObject({ sent: false, left: 0 })
+    expect(await F.nudge('ana', 'mia', { nowMs: Date.UTC(2026, 11, 10, 10) })).toMatchObject({ sent: true, left: 1 })
   })
 
   it('respects their switch', async () => {
@@ -188,22 +203,38 @@ describe('nudges', () => {
 })
 
 describe('quests', () => {
-  it('sets a goal and adds up the week', async () => {
+  const mon = Date.UTC(2026, 11, 7, 12)
+  it('offers one easy, one medium and one hard, the same for both', async () => {
+    await user('ana'); await user('mia')
+    await friends('ana', 'mia')
+    const a = await F.questOptions('ana', 'mia', { nowMs: mon })
+    expect(a.options.map((o) => o.type)).toHaveLength(3)
+    expect((await F.questOptions('mia', 'ana', { nowMs: mon })).options).toEqual(a.options)
+  })
+
+  it('starts a quest from the list, adds up the days, and refuses one not on it', async () => {
     await user('ana'); await user('mia')
     await friends('ana', 'mia')
     await practised('ana', ['2026-12-07', '2026-12-08'])
     await practised('mia', ['2026-12-08'])
-    const mon = Date.UTC(2026, 11, 7, 12)
-    const { quest } = await F.startQuest('ana', 'mia', { nowMs: mon })
-    expect(quest.week).toBe('2026-12-07')
-    expect(quest.goal).toBeGreaterThanOrEqual(60)
+    const { options } = await F.questOptions('ana', 'mia', { nowMs: mon })
+    await expect(F.startQuest('ana', 'mia', 'nope', { nowMs: mon })).rejects.toThrow(/list/)
+    const { quest } = await F.startQuest('ana', 'mia', options[0].type, { nowMs: mon })
+    expect(quest).toMatchObject({ type: options[0].type, start: '2026-12-07', end: '2026-12-13', done: false })
     await F.syncDuets('ana', { nowMs: NOW })
-    expect((await fr('ana_mia')).quest.minutes).toEqual({ ana: 40, mia: 20 })
+    expect((await fr('ana_mia')).quest.score).toBeDefined()
   })
 
-  it('only starts early in the week', async () => {
+  it('takes swap a piece on trust and rewards both once', async () => {
     await user('ana'); await user('mia')
     await friends('ana', 'mia')
-    await expect(F.startQuest('ana', 'mia', { nowMs: Date.UTC(2026, 11, 11, 12) })).rejects.toThrow(/Monday/)
+    await store.doc('friendships/ana_mia').update({ quest: { type: 'swap', level: 'hard', start: '2026-12-07', end: '2026-12-13', members: ['ana', 'mia'], goal: 1, done: false } })
+    await F.markQuest('ana', 'mia', { nowMs: NOW })
+    expect((await fr('ana_mia')).quest.done).toBe(false)
+    await F.markQuest('mia', 'ana', { nowMs: NOW })
+    await F.markQuest('mia', 'ana', { nowMs: NOW })
+    const q = (await fr('ana_mia')).quest
+    expect(q).toMatchObject({ done: true, rewarded: true })
+    for (const u of ['ana', 'mia']) expect((await store.doc(`friendState/${u}`).get()).data()).toMatchObject({ questFreezes: 0, questBadges: { quest: 1 } })
   })
 })

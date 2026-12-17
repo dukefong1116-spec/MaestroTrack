@@ -1,3 +1,4 @@
+import type { Quest } from '@/lib/friends/quests'
 export type UserRole = 'student' | 'teacher'
 
 export type InstrumentType =
@@ -938,11 +939,16 @@ export interface Friendship {
   }
   /** Each friend's last known time zone, minutes east of UTC. */
   tz?: Record<string, number>
-  quest?: { week: string; goal: number; minutes: Record<string, number>; done: boolean }
+  /** The friend quest: today's shape (lib/friends/quests), or a week of minutes from before the bank. */
+  quest?: Quest | { week: string; goal: number; minutes: Record<string, number>; done: boolean }
+  /** Quests done before, newest last, so the draw stays fresh. */
+  questLog?: { type: string; start: string; done: boolean }[]
   /** A duet asked for and not yet answered. */
   duetInvite?: { by: string; at: string }
   /** When each friend last nudged the other. */
   nudged?: Record<string, string>
+  /** Each friend's nudges today (the other's day), for the limits. */
+  nudges?: Record<string, string[]>
   updatedAt: string
 }
 

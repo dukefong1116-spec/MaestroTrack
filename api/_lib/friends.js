@@ -21,11 +21,16 @@ import { db, HttpError } from './admin.js'
 import { sendToUser, firstName, clip } from './push.js'
 import { sendMail, HELP_EMAIL } from './mail.js'
 import { ownPicture } from './league.js'
+import { creditedSessions } from './ticket.js'
 import { holdDays } from '../../src/lib/streak/engine.js'
 import { publicName } from '../../src/lib/league/rules.js'
 import {
   pairOf, coveredDays, duetAfter, localDay, addDays, DUET_MAX, FRIENDS_MAX, KEEP_DAYS,
 } from '../../src/lib/friends/duet.js'
+import {
+  QUESTS, REWARD, QUEST_DAYS, QUESTS_MAX, QUEST_FREEZES_PER_MONTH, FRESH_DAYS, SWAP_HOURS,
+  eligible, weeklyDraw, questGoals, questProgress, questOf, mondayOf,
+} from '../../src/lib/friends/quests.js'
 
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
 const CODE_RE = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/
@@ -34,8 +39,10 @@ const UID_RE = /^[\w-]{1,128}$/
 const TRIES_PER_HOUR = 10
 /** Invite freezes one person can earn in a calendar month. */
 const REWARDS_PER_MONTH = 5
-/** Nudges arrive from this hour of the friend's day until their quiet hours. */
-const NUDGE_FROM = 16
+/** Nudges: to one friend a day (their day), hours apart, and to everyone a day (yours). */
+const NUDGES_PER_FRIEND = 2
+const NUDGE_GAP_MS = 3 * 3_600_000
+const NUDGES_PER_DAY = 6
 const DEFAULT_QUIET = { from: 21, to: 8 }
 
 const iso = (ms) => new Date(ms).toISOString()
@@ -315,57 +322,186 @@ export async function setDuet(uid, friend, on, { tzOffset = 0, nowMs = Date.now(
 const hourAt = (tz, nowMs) => new Date(nowMs + tz * 60_000).getUTCHours()
 const inQuiet = (h, q) => (q.from > q.to ? h >= q.from || h < q.to : h >= q.from && h < q.to)
 
-export async function nudge(uid, friend, { nowMs = Date.now() } = {}) {
+/** When their quiet hours end next, from `nowMs`. */
+function quietEnds(tz, q, nowMs) {
+  const local = new Date(nowMs + tz * 60_000)
+  const end = new Date(local)
+  end.setUTCHours(q.to, 0, 0, 0)
+  if (end <= local) end.setUTCDate(end.getUTCDate() + 1)
+  return end.getTime() - tz * 60_000
+}
+
+/**
+ * A push asking a friend to practise today. Two a day to one friend (by
+ * their calendar), three hours apart, six a day to everyone (by yours),
+ * only while they haven't played today, never in their quiet hours, and
+ * never to someone who has nudges off. Says how many are left and when
+ * the next can go.
+ */
+export async function nudge(uid, friend, { tzOffset = 0, nowMs = Date.now() } = {}) {
   const { pair, f } = await mustBeFriends(uid, friend)
   const prefs = (await data(`friendPrefs/${friend}`)) ?? {}
   if (prefs.nudges === false) return { sent: false, reason: 'off' }
   const tz = clampTz(f.tz?.[friend] ?? 0)
-  const hour = hourAt(tz, nowMs)
-  const quiet = prefs.quiet && Number.isInteger(prefs.quiet.from) ? prefs.quiet : DEFAULT_QUIET
-  if (hour < NUDGE_FROM || inQuiet(hour, quiet)) return { sent: false, reason: 'later' }
   const them = await data(`users/${friend}`)
   const theirs = await practiceOf(friend, them, tz, nowMs)
   if (theirs.covered.includes(theirs.today)) return { sent: false, reason: 'done' }
+
+  const mine = (f.nudges?.[uid] ?? []).filter((t) => localDay(Date.parse(t), tz) === theirs.today)
+  const left = NUDGES_PER_FRIEND - mine.length
+  if (left <= 0) return { sent: false, reason: 'already', left: 0 }
+  const last = mine.length ? Date.parse(mine[mine.length - 1]) : 0
+  if (last && nowMs - last < NUDGE_GAP_MS) return { sent: false, reason: 'wait', left, next: iso(last + NUDGE_GAP_MS) }
+  const quiet = prefs.quiet && Number.isInteger(prefs.quiet.from) ? prefs.quiet : DEFAULT_QUIET
+  if (inQuiet(hourAt(tz, nowMs), quiet)) return { sent: false, reason: 'later', left, next: iso(quietEnds(tz, quiet, nowMs)) }
+
+  // Six a day in all, by your own calendar.
+  const myTz = clampTz(tzOffset)
+  const myDay = localDay(nowMs, myTz)
+  const stateRef = db().doc(`friendState/${uid}`)
+  const allowed = await db().runTransaction(async (tx) => {
+    const st = (await tx.get(stateRef)).data() ?? {}
+    const sent = st.nudgeDay === myDay ? st.nudgeCount ?? 0 : 0
+    if (sent >= NUDGES_PER_DAY) return false
+    tx.set(stateRef, { nudgeDay: myDay, nudgeCount: sent + 1 }, { merge: true })
+    return true
+  })
+  if (!allowed) return { sent: false, reason: 'daily', left }
+
   const me = await data(`users/${uid}`)
   const count = f.duet?.on ? f.duet.count ?? 0 : 0
-  const sent = await sendToUser(
+  const at = iso(nowMs)
+  // Kept on the friendship whether or not a push could go: the bell and the
+  // "nudged you" screen show it, and the limits count it.
+  await db().doc(`friendships/${pair}`).update({ [`nudged.${uid}`]: at, [`nudges.${uid}`]: [...mine, at] })
+  await sendToUser(
     friend,
     count > 0 ? 'friend-nudge' : 'friend-nudge-new',
     { friend: firstName(me?.displayName) ?? 'Your friend', count },
-    `nudge:${pair}:${uid}:${theirs.today}`,
+    `nudge:${pair}:${uid}:${theirs.today}:${mine.length}`,
     nowMs,
-  )
-  // Kept on the friendship too, so the bell shows it even without a push.
-  if (sent) await db().doc(`friendships/${pair}`).update({ [`nudged.${uid}`]: iso(nowMs) }).catch(() => {})
-  return { sent, reason: sent ? undefined : 'already' }
+  ).catch(() => false)
+  return { sent: true, left: left - 1, next: left - 1 > 0 ? iso(nowMs + NUDGE_GAP_MS) : undefined }
 }
 
-/** Monday of a day's week. */
-function mondayOf(day) {
-  const dow = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7
-  return addDays(day, -dow)
+/* ── quests ────────────────────────────────────────────────────────── */
+
+/** Either friend has a performance in the next 14 days. */
+async function concertSoon(members, today) {
+  for (const u of members) {
+    const snap = await db().collection('performances').where('userId', '==', u).get()
+    if (snap.docs.some((d) => { const day = String(d.data().date ?? '').slice(0, 10); return day >= today && day <= addDays(today, 14) })) return true
+  }
+  return false
 }
 
-/** This week's goal for two friends: a bit more than they've been doing together. */
-export function questGoal(a, b, today) {
-  let sum = 0
-  for (const m of [a, b]) for (const [d, v] of Object.entries(m ?? {})) if (d >= addDays(today, -14) && d < today) sum += v
-  const weekly = Math.round((sum / 2) * 1.1 / 10) * 10
-  return Math.max(60, Math.min(600, weekly))
+/** What the draw and the goals need to know about the two. */
+async function questCtx(f, today) {
+  const [a, b] = f.members
+  const [va, vb] = await Promise.all([data(`verifiedPractice/${a}`), data(`verifiedPractice/${b}`)])
+  const from = addDays(today, -FRESH_DAYS)
+  const recent = (f.questLog ?? []).filter((l) => l.start >= from).map((l) => l.type)
+  const cur = questOf(f)
+  if (cur) recent.push(cur.type)
+  return {
+    today,
+    members: f.members,
+    minutes: { [a]: va?.days ?? {}, [b]: vb?.days ?? {} },
+    since: f.since,
+    duet: f.duet,
+    concert: await concertSoon(f.members, today),
+    recent,
+  }
 }
 
-export async function startQuest(uid, friend, { tzOffset = 0, nowMs = Date.now() } = {}) {
+/** This week's three quests for the two of you: one easy, one medium, one hard. */
+export async function questOptions(uid, friend, { tzOffset = 0, nowMs = Date.now() } = {}) {
   const { pair, f } = await mustBeFriends(uid, friend)
   const today = localDay(nowMs, clampTz(tzOffset))
-  const week = mondayOf(today)
-  if (f.quest?.week === week) return { quest: f.quest }
-  const dow = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7
-  if (dow > 2) throw new HttpError(400, 'Quests start Monday to Wednesday.')
-  const [ma, mb] = await Promise.all([data(`verifiedPractice/${uid}`), data(`verifiedPractice/${friend}`)])
-  const quest = { week, goal: questGoal(ma?.days, mb?.days, today), minutes: {}, done: false }
-  await db().doc(`friendships/${pair}`).update({ quest, updatedAt: iso(nowMs) })
+  const ctx = await questCtx(f, today)
+  const types = weeklyDraw(pair, mondayOf(today), eligible(ctx))
+  return { options: types.map((type) => ({ type, ...questGoals(type, ctx) })) }
+}
+
+/** How many quests a student is running now, across friends. */
+async function running(uid, today) {
+  return (await friendships(uid)).filter((d) => { const q = questOf(d.data()); return q && !q.done && today <= q.end }).length
+}
+
+export async function startQuest(uid, friend, type, { tzOffset = 0, nowMs = Date.now() } = {}) {
+  const { pair, f } = await mustBeFriends(uid, friend)
+  const today = localDay(nowMs, clampTz(tzOffset))
+  const cur = questOf(f)
+  const active = Boolean(cur && !cur.done && today <= cur.end)
+  if (active) {
+    // Swappable for a day after it starts, while nobody has played toward it.
+    const fresh = cur.at && nowMs - Date.parse(cur.at) < SWAP_HOURS * 3_600_000
+    const untouched = !Object.values(cur.score ?? {}).some((n) => n > 0)
+    if (!(fresh && untouched) || cur.type === type) return { quest: cur }
+  }
+  const ctx = await questCtx(f, today)
+  const draw = weeklyDraw(pair, mondayOf(today), eligible(ctx))
+  if (!draw.includes(type)) throw new HttpError(400, 'That quest isn’t on this week’s list.')
+  if (!active) {
+    for (const who of [uid, friend]) {
+      if ((await running(who, today)) >= QUESTS_MAX) throw new HttpError(400, who === uid ? `You can run ${QUESTS_MAX} quests at once.` : 'They already have all the quests they can run.')
+    }
+  }
+  const quest = {
+    type, level: QUESTS[type].level, start: today, end: addDays(today, QUEST_DAYS - 1),
+    members: f.members, by: uid, at: iso(nowMs), ...questGoals(type, ctx), score: {}, done: false,
+  }
+  const log = [...(f.questLog ?? []), ...(cur && !active ? [{ type: cur.type, start: cur.start, done: Boolean(cur.done) }] : [])].slice(-6)
+  await db().doc(`friendships/${pair}`).update({ quest, questLog: log, updatedAt: iso(nowMs) })
+  const me = await data(`users/${uid}`)
+  sendToUser(friend, 'friend-quest', { friend: firstName(me?.displayName) ?? 'Your friend', quest: QUESTS[type].title }, `quest:${pair}:${today}:${type}`, nowMs).catch(() => {})
   await syncDuets(uid, { tzOffset, nowMs })
   return { quest }
+}
+
+/** Swap a piece: "I learned it". The app can't check it, so it pays a badge only. */
+export async function markQuest(uid, friend, { tzOffset = 0, nowMs = Date.now() } = {}) {
+  const { pair, f } = await mustBeFriends(uid, friend)
+  const q = questOf(f)
+  if (!q || !QUESTS[q.type]?.trust) throw new HttpError(400, 'Nothing to mark.')
+  await db().doc(`friendships/${pair}`).update({ [`quest.marked.${uid}`]: true, updatedAt: iso(nowMs) })
+  await syncDuets(uid, { tzOffset, nowMs })
+  return { marked: true }
+}
+
+/** Quests that need each session, not just minutes a day. */
+const NEEDS_SESSIONS = new Set(['samehour', 'early', 'wheel', 'sight', 'scales', 'improv', 'polish', 'concert', 'deep', 'plan'])
+
+/** A friend's checked timer sessions over a quest's days. */
+async function questSessions(uid, quest) {
+  const snaps = await db().collection('practiceSessions')
+    .where('userId', '==', uid)
+    .where('date', '>=', addDays(quest.start, -1))
+    .where('date', '<=', addDays(quest.end, 1))
+    .orderBy('date', 'desc')
+    .get()
+  return creditedSessions(uid, snaps.docs.map((d) => ({ ...d.data(), id: d.id, createdMs: d.createTime.toMillis() })))
+}
+
+/** A finished quest: freezes and a badge each, once, with a monthly cap on freezes. */
+async function rewardQuest(ref, quest, nowMs) {
+  const month = iso(nowMs).slice(0, 7)
+  const r = QUESTS[quest.type]?.trust ? { freezes: 0, badge: 'quest' } : REWARD[quest.level] ?? REWARD.easy
+  await db().runTransaction(async (tx) => {
+    const fresh = (await tx.get(ref)).data()
+    if (!fresh?.quest || fresh.quest.rewarded || fresh.quest.start !== quest.start) return
+    const states = await Promise.all(quest.members.map((u) => tx.get(db().doc(`friendState/${u}`))))
+    tx.update(ref, { 'quest.rewarded': true })
+    quest.members.forEach((u, i) => {
+      const s = states[i].data() ?? {}
+      const used = s.questMonth === month ? s.questFreezes ?? 0 : 0
+      const give = Math.max(0, Math.min(r.freezes, QUEST_FREEZES_PER_MONTH - used))
+      const badges = { ...(s.questBadges ?? {}) }
+      if (r.badge) badges[r.badge] = (badges[r.badge] ?? 0) + 1
+      tx.set(db().doc(`friendState/${u}`), { questMonth: month, questFreezes: used + give, questBadges: badges }, { merge: true })
+      if (give) tx.update(db().doc(`users/${u}`), { bonusFreezes: FieldValue.increment(give) })
+    })
+  })
 }
 
 /* ── the recount ───────────────────────────────────────────────────── */
@@ -395,10 +531,15 @@ export async function syncDuets(uid, { tzOffset = 0, nowMs = Date.now() } = {}) 
       people: { [uid]: person(uid, me), [other]: person(other, them) },
       kid: isKid(me, nowMs) || isKid(them, nowMs),
     }
-    if (f.quest?.week) {
-      const sum = (p) => Object.entries(p.minutes).reduce((n, [d, m]) => (d >= f.quest.week && d <= addDays(f.quest.week, 6) ? n + m : n), 0)
-      const minutes = { [uid]: sum(mine), [other]: sum(theirs) }
-      update.quest = { ...f.quest, minutes, done: f.quest.done || minutes[uid] + minutes[other] >= f.quest.goal }
+    const quest = questOf(f)
+    if (quest && !quest.rewarded && mine.today <= addDays(quest.end, 1)) {
+      const p = { [uid]: { minutes: mine.minutes, tz }, [other]: { minutes: theirs.minutes, tz: theirTz } }
+      if (NEEDS_SESSIONS.has(quest.type)) {
+        const [sa, sb] = await Promise.all([questSessions(uid, quest), questSessions(other, quest)])
+        p[uid].sessions = sa
+        p[other].sessions = sb
+      }
+      update.quest = questProgress(quest, p)
     }
     const before = JSON.stringify([f.days, f.tz, f.duet, f.people, f.kid, f.quest])
     const after = JSON.stringify([update.days, update.tz, update.duet, update.people, update.kid, update.quest ?? f.quest])
@@ -411,6 +552,7 @@ export async function syncDuets(uid, { tzOffset = 0, nowMs = Date.now() } = {}) 
       }
     }
     if (update.duet.on && update.duet.count >= 1 && !f.rewarded) await reward(doc.ref, f, nowMs)
+    if (update.quest?.done && !update.quest.rewarded) await rewardQuest(doc.ref, update.quest, nowMs)
   }
 }
 

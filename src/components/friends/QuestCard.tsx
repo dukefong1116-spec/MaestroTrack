@@ -1,120 +1,215 @@
-import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { Trophy } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Check } from 'lucide-react'
 import Femata from '@/components/femata/Femata'
 import { useAuthStore } from '@/stores/authStore'
 import { useStreak } from '@/hooks/useStreak'
-import { startQuest } from '@/lib/firebase/friends'
+import { markQuest, questOptions, startQuest, type QuestOption } from '@/lib/firebase/friends'
 import { addDays } from '@/lib/friends/duet'
+import { QUESTS, SWAP_HOURS, goalFor, questOf, questShares, questText, type Quest, type QuestLevel } from '@/lib/friends/quests'
 import type { Friendship } from '@/types'
-import { BigButton, FRIEND_DOT, Face, accent, dim, firstOf, ink } from './bits'
+import QuestIcon from './QuestIcon'
+import { Chest, Grain, QuestRing, Staff, THEM, YOU, card } from './art'
+import { Face, dim, firstOf, ink } from './bits'
 
-const W = 300
-const H = 92
-const A = 16
-/** The trail: a gentle wave from start to the trophy. */
-const at = (t: number) => ({ x: 18 + t * (W - 54), y: H / 2 + A * Math.sin(t * Math.PI * 2) })
-const TRAIL = Array.from({ length: 61 }, (_, i) => at(i / 60))
-const d = (pts: { x: number; y: number }[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
+const LEVEL: Record<QuestLevel, { label: string; color: string; bg: string; ink: string }> = {
+  easy: { label: 'Easy', color: '#2FA36B', bg: 'linear-gradient(150deg,#E6F7EF,#C3EBD7)', ink: '#0E5A3A' },
+  medium: { label: 'Medium', color: '#4BB6EC', bg: 'linear-gradient(150deg,#DDF0FF,#BFE2FB)', ink: '#0F3F69' },
+  hard: { label: 'Hard', color: '#9B7BEA', bg: 'linear-gradient(150deg,#F1EAFF,#DCCDFB)', ink: '#53206E' },
+}
+const UNIT: Record<string, string> = { min: 'min', days: 'days', times: 'times', types: 'types', sessions: 'sessions' }
+const DAY = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 /**
- * This week's friend quest, on the friend's page: minutes the two of you
- * play together, Monday to Sunday, as a glowing trail to a trophy with
- * checkpoints that light up, or the card that starts one.
+ * The friend quest, on a friend's page: the one running (a ring of both
+ * your parts around a chest), the chest opened once it's done, or this
+ * week's three to pick from.
  */
-export default function QuestCard({ f, friend, compact = false }: { f: Friendship; friend: string; compact?: boolean }) {
+export default function QuestCard({ f, friend }: { f: Friendship; friend: string }) {
   const profile = useAuthStore((s) => s.profile)
   const uid = profile?.uid ?? ''
   const { today } = useStreak()
+  const q = questOf(f)
+  const [picking, setPicking] = useState(false)
+  const running = Boolean(q && today <= q.end)
+  const fresh = Boolean(q && !q.done && running && q.at && Date.now() - Date.parse(q.at) < SWAP_HOURS * 3_600_000 && !Object.values(q.score ?? {}).some((n) => n > 0))
+
+  if (q && running && !picking) {
+    return q.done ? <Done q={q} f={f} friend={friend} onNext={() => setPicking(true)} /> : <Running q={q} f={f} friend={friend} uid={uid} today={today} onSwap={fresh ? () => setPicking(true) : undefined} />
+  }
+  return <Picker f={f} friend={friend} uid={uid} current={running && q ? q.type : undefined} onStarted={() => setPicking(false)} />
+}
+
+function Header({ right, dark }: { right?: string; dark?: boolean }) {
+  return (
+    <div className="relative flex items-center justify-between">
+      <span className="rounded-full px-3 py-1 text-[11.5px] font-black tracking-[.12em]" style={dark ? { background: 'rgba(255,255,255,.12)', color: '#9AD3FF' } : { background: 'var(--clay-ink)', color: 'var(--clay-page)' }}>FRIEND QUEST</span>
+      {right && <span className="text-[13px] font-bold" style={{ color: 'var(--clay-accent-ink)' }}>{right}</span>}
+    </div>
+  )
+}
+
+function Running({ q, f, friend, uid, today, onSwap }: { q: Quest; f: Friendship; friend: string; uid: string; today: string; onSwap?: () => void }) {
+  const profile = useAuthStore((s) => s.profile)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
   const person = f.people?.[friend]
   const name = firstOf(person)
-  const dow = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7
-  const monday = addDays(today, -dow)
-  const q = f.quest?.week === monday ? f.quest : null
-  const mine = q?.minutes?.[uid] ?? 0
-  const theirs = q?.minutes?.[friend] ?? 0
-  const total = mine + theirs
-  const t = q ? Math.min(1, total / Math.max(1, q.goal)) : 0
-  const head = at(t)
-  const left = 6 - dow
-  const fmt = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString([], { month: 'short', day: 'numeric' })
+  const def = QUESTS[q.type]
+  const share = questShares(q, uid, friend)
+  const s = q.score ?? {}
+  const left = Math.max(1, Math.round((Date.parse(`${q.end}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000) + 1)
   const me = { name: profile?.displayName ?? 'You', avatar: profile?.avatar, instrument: profile?.instrument }
+  const unit = UNIT[def.unit] ?? ''
+  const forName = q.for === uid ? 'You' : name
+  const title = questText(q.type, q.goal ?? goalFor(q, uid), forName)
+
+  // The middle of the ring: the count toward one goal, or how far along.
+  const centre = def.kind === 'sum' ? { n: (s[uid] ?? 0) + (s[friend] ?? 0), of: `of ${q.goal} ${unit}` }
+    : def.kind === 'joint' ? { n: s.both ?? 0, of: `of ${q.goal} ${unit}` }
+    : def.kind === 'for' ? { n: s[q.for ?? ''] ?? 0, of: `of ${q.goal} ${unit}` }
+    : { n: `${Math.round(share.total * 100)}%`, of: 'of the way' }
+  const row = (who: string, p: typeof me | typeof person, label: string, color: string) => {
+    const n = s[who] ?? 0
+    const value = def.trust ? (n ? '✓' : '—') : def.kind === 'each' ? `${Math.min(n, goalFor(q, who))}/${goalFor(q, who)}` : String(n)
+    return (
+      <div className="flex items-center gap-2.5 rounded-[18px] px-3 py-2.5" style={{ background: 'color-mix(in srgb, var(--clay-surface) 80%, transparent)' }}>
+        <span className="inline-flex rounded-full" style={{ boxShadow: `0 0 0 2.5px ${color}` }}><Face p={p} size={32} /></span>
+        <span className="flex-1 truncate text-[15px] font-extrabold" style={{ color: ink }}>{label}</span>
+        <span className="text-[18px] font-black tabular-nums" style={{ color: ink }}>{value}{!def.trust && def.kind !== 'each' && <span className="text-[12px] font-bold" style={{ color: dim }}> {unit}</span>}</span>
+      </div>
+    )
+  }
+
+  // The week: who played each day, two halves of one bar.
+  const days = Array.from({ length: 7 }, (_, i) => addDays(q.start, i))
+  const played = (who: string, d: string) => (f.days?.[who] ?? []).includes(d)
+
+  return (
+    <div className="relative p-5" style={{ ...card, background: 'linear-gradient(160deg, color-mix(in srgb, var(--clay-accent) 8%, var(--clay-surface)) 0%, color-mix(in srgb, var(--clay-accent) 18%, var(--clay-surface)) 100%)' }}>
+      <Grain o={0.06} />
+      <Staff color="#A8DAF5" top={-30} o={0.3} notes={false} />
+      <Header right={`${left} day${left === 1 ? '' : 's'} left`} />
+      <p className="relative mt-3 text-[24px] font-black leading-tight" style={{ color: ink }}>{title}</p>
+      <div className="relative mt-3 flex items-center gap-3">
+        <div className="relative shrink-0">
+          <QuestRing mine={share.mine} theirs={share.theirs} size={150} />
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <QuestIcon type={q.type} size={40} />
+            <span className="mt-1 text-[22px] font-black leading-none tabular-nums" style={{ color: ink }}>{centre.n}</span>
+            <span className="mt-1 text-[11px] font-bold leading-none" style={{ color: dim }}>{centre.of}</span>
+          </div>
+        </div>
+        <div className="min-w-0 flex-1 space-y-2.5">
+          {row(uid, me, 'You', YOU)}
+          {row(friend, person, name, THEM)}
+        </div>
+      </div>
+      <div className="relative mt-4 flex justify-between rounded-[20px] px-3 pb-2.5 pt-3" style={{ background: 'color-mix(in srgb, var(--clay-surface) 70%, transparent)' }}>
+        {days.map((d) => {
+          const dow = (new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7
+          const a = played(uid, d), b = played(friend, d)
+          return (
+            <span key={d} className="flex flex-1 flex-col items-center gap-1.5">
+              <span className="flex h-[52px] w-[14px] flex-col justify-end overflow-hidden rounded-full" style={{ background: 'var(--clay-line)' }}>
+                {b && <span className="h-1/2 w-full" style={{ background: THEM }} />}
+                {a && <span className="h-1/2 w-full" style={{ background: YOU }} />}
+              </span>
+              <span className="text-[11px] font-bold" style={{ color: d === today ? ink : dim }}>{DAY[dow]}</span>
+            </span>
+          )
+        })}
+      </div>
+      {def.trust && !s[uid] && (
+        <button type="button" disabled={busy} onClick={async () => { setBusy(true); try { await markQuest(friend) } finally { setBusy(false) } }}
+          className="relative mt-3 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full text-[16px] font-black disabled:opacity-50" style={{ background: YOU, color: '#0E2347', boxShadow: '0 5px 0 #2C7FAA' }}>
+          <Check size={19} strokeWidth={3} />I learned it
+        </button>
+      )}
+      {onSwap && <button type="button" onClick={onSwap} className="relative mt-3 w-full text-center text-[13px] font-bold" style={{ color: 'var(--clay-accent-ink)' }}>Swap quest</button>}
+    </div>
+  )
+}
+
+function Done({ q, f, friend, onNext }: { q: Quest; f: Friendship; friend: string; onNext: () => void }) {
+  const name = firstOf(f.people?.[friend])
+  const reward = QUESTS[q.type]?.trust ? 'Quest badge' : q.level === 'hard' ? '+2 freezes each · gold badge' : q.level === 'medium' ? '+1 freeze each · Quest badge' : '+1 freeze each'
+  return (
+    <div className="relative overflow-hidden px-5 pb-5 pt-5 text-center" style={{ ...card, background: 'radial-gradient(120% 80% at 50% 30%, #1D3B6B 0%, #0E2347 70%)', color: '#F5F1E6' }}>
+      <Grain o={0.14} blend="overlay" />
+      <Header dark />
+      <div className="relative mx-auto mt-1 w-fit"><Chest open size={120} /></div>
+      <p className="relative text-[24px] font-black">You and {name} did it</p>
+      <p className="relative mt-1 text-[14px] font-semibold" style={{ color: '#FFD36B' }}>{reward}</p>
+      <button type="button" onClick={onNext} className="relative mt-4 flex min-h-[50px] w-full items-center justify-center rounded-full text-[16px] font-black" style={{ background: YOU, color: '#0E2347', boxShadow: '0 5px 0 #2C7FAA' }}>Pick the next quest</button>
+    </div>
+  )
+}
+
+function Picker({ f, friend, uid, current, onStarted }: { f: Friendship; friend: string; uid: string; current?: string; onStarted: () => void }) {
+  const name = firstOf(f.people?.[friend])
+  const [options, setOptions] = useState<QuestOption[] | null>(null)
+  const [pick, setPick] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let live = true
+    questOptions(friend).then((o) => { if (live) { setOptions(o); setPick(Math.min(1, o.length - 1)) } }).catch((e) => live && setError((e as Error).message))
+    return () => { live = false }
+  }, [friend])
 
   async function begin() {
+    const o = options?.[pick]
+    if (!o) return
     setBusy(true); setError('')
-    try { await startQuest(friend) } catch (e) { setError((e as Error).message) }
+    try { await startQuest(friend, o.type); onStarted() } catch (e) { setError((e as Error).message) }
     setBusy(false)
   }
 
   return (
-    <div className="relative overflow-hidden rounded-2xl px-4 py-4" style={{ background: 'linear-gradient(155deg,#FFF1DA 0%,#FFF9F0 45%,var(--clay-surface) 100%)', border: '1px solid rgba(255,138,61,.22)' }}>
-      <span aria-hidden className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full" style={{ background: 'radial-gradient(circle, rgba(255,200,92,.35), transparent 70%)' }} />
-      <div className="flex items-center justify-between gap-2">
-        <p className="flex items-baseline gap-2"><span className="text-xs font-bold uppercase tracking-widest" style={{ color: '#C2650A' }}>Friend quest</span><span className="text-[12px]" style={{ color: dim }}>{fmt(monday)} – {fmt(addDays(monday, 6))}</span></p>
-        {q && <span className="shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-bold" style={q.done ? { background: 'rgba(75,192,142,.14)', color: 'var(--clay-success-fg)' } : { background: 'rgba(255,138,61,.14)', color: '#C2650A' }}>{q.done ? 'Done! 🎉' : `${left} day${left === 1 ? '' : 's'} left`}</span>}
-      </div>
-
-      {q ? (
-        <>
-          <p className="mt-1.5 leading-none"><span className="text-[40px] font-extrabold tabular-nums" style={{ color: '#E8730C' }}>{total}</span><span className="text-[16px] font-bold" style={{ color: dim }}> / {q.goal} min together</span></p>
-          <div className="relative mt-2" style={{ aspectRatio: `${W} / ${H}` }}>
-            <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full overflow-visible">
-              <defs>
-                <linearGradient id="quest-fill" x1="0" x2="1"><stop offset="0" stopColor="#FFC85C" /><stop offset="1" stopColor="#FF8A3D" /></linearGradient>
-                <filter id="quest-glow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="3" /></filter>
-              </defs>
-              <path d={d(TRAIL)} fill="none" stroke="#FFE3C2" strokeWidth="9" strokeLinecap="round" />
-              <motion.path d={d(TRAIL)} fill="none" stroke="url(#quest-fill)" strokeWidth="9" strokeLinecap="round" filter="url(#quest-glow)" opacity={0.45}
-                initial={{ pathLength: 0 }} animate={{ pathLength: t }} transition={{ duration: 1.2, ease: 'easeOut' }} />
-              <motion.path d={d(TRAIL)} fill="none" stroke="url(#quest-fill)" strokeWidth="9" strokeLinecap="round"
-                initial={{ pathLength: 0 }} animate={{ pathLength: t }} transition={{ duration: 1.2, ease: 'easeOut' }} />
-              {[0.25, 0.5, 0.75].map((c) => {
-                const p = at(c)
-                const lit = t >= c
-                return (
-                  <g key={c} transform={`translate(${p.x} ${p.y})`}>
-                    <circle r="9.5" fill={lit ? '#FFC85C' : '#FFFFFF'} stroke={lit ? '#FF8A3D' : '#FFD3A8'} strokeWidth="2" />
-                    <path d="M0,-4.6 L1.35,-1.4 L4.6,-1.2 L2.1,1 L2.9,4.3 L0,2.5 L-2.9,4.3 L-2.1,1 L-4.6,-1.2 L-1.35,-1.4 Z" fill={lit ? '#FFFFFF' : '#FFC18A'} />
-                  </g>
-                )
-              })}
-            </svg>
-            <span className="absolute flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full"
-              style={{ left: `${(at(1).x / W) * 100}%`, top: `${(at(1).y / H) * 100}%`, background: q.done ? '#FFC85C' : '#FFF0DC', boxShadow: q.done ? '0 0 16px rgba(255,170,60,.6)' : 'inset 0 0 0 1.5px #FFD3A8' }}>
-              <Trophy size={18} color={q.done ? '#FFFFFF' : '#F0A04B'} />
-            </span>
-            <motion.span className="absolute flex -translate-x-1/2 -translate-y-1/2" initial={{ left: `${(at(0).x / W) * 100}%`, top: `${(at(0).y / H) * 100}%` }}
-              animate={{ left: `${(head.x / W) * 100}%`, top: `${(head.y / H) * 100}%` }} transition={{ duration: 1.2, ease: 'easeOut' }}>
-              <span className="rounded-full" style={{ boxShadow: '0 0 0 2px var(--clay-surface)' }}><Face p={me} size={26} /></span>
-              <span className="-ml-2 rounded-full" style={{ boxShadow: '0 0 0 2px var(--clay-surface)' }}><Face p={person} size={26} /></span>
-            </motion.span>
+    <div>
+      <div className="relative overflow-hidden px-5 pb-5 pt-5" style={{ ...card, background: 'linear-gradient(170deg,#1E3A6B 0%,#13284D 100%)' }}>
+        <Grain o={0.16} blend="overlay" />
+        <Staff color="#4F78BC" top={-20} o={0.5} />
+        <div className="relative flex items-center gap-3">
+          <div className="flex-1">
+            <Header dark />
+            <p className="mt-3 text-[24px] font-black leading-tight" style={{ color: '#F5F1E6' }}>Pick a quest<br />with {name}</p>
           </div>
-          <div className="mt-1 flex items-center gap-4 text-[13px] font-bold" style={{ color: ink }}>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: accent }} />You {mine}</span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: FRIEND_DOT }} />{name} {theirs}</span>
-          </div>
-          {!q.done && !compact && (
-            <div className="mt-3 flex items-center gap-2.5 rounded-xl px-3 py-2.5" style={{ background: 'var(--clay-accent-soft)' }}>
-              <Femata mood="focused" size={40} />
-              <p className="flex-1 text-[13px] leading-snug" style={{ color: 'var(--clay-accent-ink)' }}>About <b>{Math.ceil(Math.max(0, q.goal - total) / Math.max(1, left + 1))} min a day</b> between you finishes it by Sunday.</p>
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="mt-2 flex items-center gap-3">
-          <Femata mood="excited" size={64} />
-          <div className="min-w-0 flex-1">
-            <p className="text-[17px] font-bold leading-tight" style={{ color: ink }}>A goal for you and {name}</p>
-            <p className="mt-0.5 text-[12.5px]" style={{ color: dim }}>A week’s minutes together. Everything you both play counts.</p>
-          </div>
+          <Femata mood="excited" tone="glow" onDark size={88} />
         </div>
+      </div>
+      <div className="mt-3 space-y-3">
+        {!options && !error && [0, 1, 2].map((i) => <div key={i} className="h-[100px] animate-pulse rounded-[26px]" style={{ background: 'var(--clay-bg)' }} />)}
+        {options?.map((o, i) => {
+          const def = QUESTS[o.type]
+          const L = LEVEL[def.level]
+          const on = i === pick
+          const goal = o.goal ?? o.goals?.[uid] ?? def.goal ?? 0
+          const forName = o.for === uid ? 'You' : name
+          return (
+            <button key={o.type} type="button" onClick={() => setPick(i)} aria-pressed={on} disabled={o.type === current}
+              className="relative flex w-full items-center gap-3 overflow-hidden p-3.5 text-left disabled:opacity-50"
+              style={{ ...card, background: L.bg, boxShadow: on ? `0 0 0 3px ${YOU}` : card.boxShadow }}>
+              <Grain o={0.07} />
+              <span className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[20px]" style={{ background: 'rgba(255,255,255,.6)' }}><QuestIcon type={o.type} size={54} /></span>
+              <span className="relative min-w-0 flex-1">
+                <span className="mb-1 inline-block rounded-full px-2 py-0.5 text-[10.5px] font-black tracking-wider text-white" style={{ background: L.color }}>{L.label.toUpperCase()}</span>
+                <span className="block text-[17px] font-black" style={{ color: L.ink }}>{def.title}</span>
+                <span className="block text-[13px] font-semibold" style={{ color: L.ink, opacity: 0.75 }}>{questText(o.type, goal, forName)}</span>
+              </span>
+              <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full" style={on ? { background: YOU, color: '#fff' } : { boxShadow: `inset 0 0 0 2px ${L.ink}33` }}>{on && <Check size={16} strokeWidth={3.4} />}</span>
+            </button>
+          )
+        })}
+      </div>
+      {options && options.length > 0 && (
+        <button type="button" onClick={begin} disabled={busy || options[pick]?.type === current}
+          className="mt-4 flex h-[54px] w-full items-center justify-center rounded-full text-[17px] font-black text-white disabled:opacity-50"
+          style={{ background: 'linear-gradient(180deg,#7CCBF5,#4BB6EC)', boxShadow: '0 6px 0 #3791BE' }}>
+          Start quest · {name} joins in
+        </button>
       )}
-      {!q && !compact && (dow > 2
-        ? <p className="mt-3 text-[13px]" style={{ color: dim }}>Quests start Monday to Wednesday. Come back on Monday!</p>
-        : <div className="mt-3"><BigButton onClick={begin} disabled={busy}>Start this week’s quest</BigButton></div>)}
-      {error && <p className="mt-2 text-[13px]" style={{ color: 'var(--clay-danger-fg)' }}>{error}</p>}
+      {error && <p className="mt-2 text-center text-[13px]" style={{ color: 'var(--clay-danger-fg)' }}>{error}</p>}
     </div>
   )
 }

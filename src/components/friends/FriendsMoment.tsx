@@ -8,6 +8,7 @@ import { useStreak } from '@/hooks/useStreak'
 import { nudgeFriend } from '@/lib/firebase/friends'
 import { DUET_MIN, addDays } from '@/lib/friends/duet'
 import type { FriendPerson } from '@/types'
+import { QUESTS, questOf, questShares } from '@/lib/friends/quests'
 import { BigButton, Face, duetView, firstOf, type DuetView } from './bits'
 
 const SOFT = 'var(--clay-dim)'
@@ -91,8 +92,9 @@ function Row({ v, me, i, reduced, ignite, uid, monday, nudged }: {
     return () => clearTimeout(t)
   }, [ignite, i, reduced])
   const name = firstOf(v.person)
-  const q = v.f.quest?.week === monday ? v.f.quest : null
-  const total = q ? (q.minutes?.[uid] ?? 0) + (q.minutes?.[v.friend] ?? 0) : 0
+  const quest = questOf(v.f)
+  const q = quest && quest.end >= monday ? quest : null
+  const share = q ? questShares(q, uid, v.friend).total : 0
   const status = !v.on ? (v.them ? `${name} practised today` : `${name} hasn’t practised yet`)
     : v.me && v.them ? `${v.count}-day duet` : `${name}’s turn · ${v.count}-day duet`
 
@@ -130,12 +132,12 @@ function Row({ v, me, i, reduced, ignite, uid, monday, nudged }: {
       {q && (
         <div className="relative mt-3">
           <div className="flex items-center justify-between text-[12px] font-bold" style={{ color: SOFT }}>
-            <span className="flex items-center gap-1"><Trophy size={13} color={GOLD} />Quest with {name}</span>
-            <span className="tabular-nums">{q.done ? 'Done! 🎉' : `${total} / ${q.goal} min`}</span>
+            <span className="flex items-center gap-1"><Trophy size={13} color={GOLD} />{QUESTS[q.type]?.title ?? 'Quest'}</span>
+            <span className="tabular-nums">{q.done ? 'Done! 🎉' : `${Math.round(share * 100)}%`}</span>
           </div>
           <div className="mt-1.5 h-2.5 overflow-hidden rounded-full" style={{ background: '#FFE3C2' }}>
             <motion.div className="h-full rounded-full" style={{ background: 'linear-gradient(90deg,#FFE08A,#FF8A3D)', boxShadow: '0 0 8px rgba(255,170,60,.45)' }}
-              initial={{ width: 0 }} animate={{ width: `${Math.min(100, (total / Math.max(1, q.goal)) * 100)}%` }} transition={{ duration: reduced ? 0 : 1.1, delay: reduced ? 0 : 0.4 + i * 0.12, ease: 'easeOut' }} />
+              initial={{ width: 0 }} animate={{ width: `${Math.min(100, share * 100)}%` }} transition={{ duration: reduced ? 0 : 1.1, delay: reduced ? 0 : 0.4 + i * 0.12, ease: 'easeOut' }} />
           </div>
         </div>
       )}

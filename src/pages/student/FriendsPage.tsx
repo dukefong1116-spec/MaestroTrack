@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ChevronRight } from 'lucide-react'
+import { Bell, ChevronRight } from 'lucide-react'
 import PageHeader from '@/components/common/PageHeader'
 import Femata from '@/components/femata/Femata'
 import StreakFlame from '@/components/icons/StreakFlame'
@@ -9,7 +9,10 @@ import { Panel, Legend } from '@/components/ui/Panel'
 import InviteSheet from '@/components/friends/InviteSheet'
 import { AddByIdSheet, AddMenu, RequestsSheet, ScanSheet, type AddWhat } from '@/components/friends/AddFriends'
 import FeedCard from '@/components/friends/FeedCard'
-import { Chip, Face, NUDGE_SAID, dim, duetView, firstOf, ink, type DuetView } from '@/components/friends/bits'
+import { Chip, Face, dim, duetView, firstOf, ink, nudgeLeft, nudgeSaid, type DuetView } from '@/components/friends/bits'
+import { Grain, Pips, SplitFlame, TrophyArt, YOU, THEM, card } from '@/components/friends/art'
+import QuestIcon from '@/components/friends/QuestIcon'
+import { QUESTS, questOf, questShares } from '@/lib/friends/quests'
 import { useAuthStore } from '@/stores/authStore'
 import { useFriendsStore } from '@/stores/friendsStore'
 import { useStreak } from '@/hooks/useStreak'
@@ -56,7 +59,7 @@ export default function FriendsPage() {
     setBusy(v.friend)
     try {
       const r = await nudgeFriend(v.friend)
-      setSaid((s) => ({ ...s, [v.friend]: r.sent ? `Nudged ${firstOf(v.person)}` : NUDGE_SAID[r.reason ?? 'already'] }))
+      setSaid((s) => ({ ...s, [v.friend]: r.sent ? `Nudged ${firstOf(v.person)} · ${r.left ?? 0} left today` : nudgeSaid(r.reason, firstOf(v.person), r.next) }))
     } catch (e) { setSaid((s) => ({ ...s, [v.friend]: (e as Error).message })) }
     setBusy('')
   }
@@ -91,35 +94,69 @@ export default function FriendsPage() {
     </div>
   )
 
-  const row = (v: DuetView, i: number) => (
-    <div key={v.friend} style={i ? { borderTop: '1px solid var(--clay-line)' } : undefined}>
-      <div className="flex items-center gap-3 px-5 py-3.5">
-        <button type="button" onClick={() => navigate(`/student/friends/${v.friend}`)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-          <Face p={v.person} size={40} />
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15.5px] font-bold" style={{ color: ink }}>{firstOf(v.person)}</span>
-            <span className="block truncate text-[12.5px]" style={{ color: v.them ? 'var(--clay-success-fg)' : dim }}>
-              {v.on ? (v.them && v.me ? 'Both played today' : v.them ? 'Played today. Your turn!' : v.me ? 'You played. Waiting on them' : 'Not played yet')
-                : v.invite === 'them' ? 'Wants to start a duet with you' : v.them ? 'Practised today' : 'Friends'}
+  // Each duet its own coloured card; friends without one, plain.
+  const TINTS = [
+    { bg: 'linear-gradient(150deg,#DDF0FF,#BFE2FB)', ink: '#0F3F69', soft: '#3E6C93' },
+    { bg: 'linear-gradient(150deg,#E6F7EF,#C3EBD7)', ink: '#0E5A3A', soft: '#3C7A5C' },
+    { bg: 'linear-gradient(150deg,#F1EAFF,#DCCDFB)', ink: '#53206E', soft: '#7A4F92' },
+    { bg: 'linear-gradient(150deg,#FFF1E4,#FFDDBF)', ink: '#7A3A10', soft: '#9A5A30' },
+  ]
+  const row = (v: DuetView, i: number) => {
+    const t = v.on ? TINTS[i % TINTS.length] : null
+    const name = firstOf(v.person)
+    const q = questOf(v.f)
+    const quest = q && !q.done && streak.today <= q.end ? q : null
+    const share = quest ? questShares(quest, uid, v.friend) : null
+    const { left } = nudgeLeft(v.f, uid, v.friend)
+    const status = v.on ? (v.me && v.them ? 'Both played today' : v.me ? `Waiting for ${name}` : v.them ? `${name} played · your turn` : 'Nobody’s played yet')
+      : v.invite === 'them' ? 'Wants to start a duet' : v.invite === 'me' ? 'Duet invite sent' : v.them ? 'Practised today' : 'Friends'
+    return (
+      <div key={v.friend} className="relative p-4" style={{ ...card, ...(t ? { background: t.bg, boxShadow: 'none' } : {}) }}>
+        {t && <Grain o={0.07} />}
+        <div className="relative flex items-center gap-3">
+          <button type="button" onClick={() => navigate(`/student/friends/${v.friend}`)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+            <span className="inline-flex shrink-0 rounded-full" style={{ boxShadow: '0 0 0 3px rgba(255,255,255,.9)' }}><Face p={v.person} size={52} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[18px] font-black" style={{ color: t?.ink ?? ink }}>{name}</span>
+              <span className="block truncate text-[13.5px] font-semibold" style={{ color: t?.soft ?? dim }}>{status}</span>
             </span>
-          </span>
-          {v.on && <span className="flex items-center gap-0.5 text-[15px] font-extrabold tabular-nums" style={{ color: ink }}><StreakFlame streak={v.count} size={19} still />{v.count}</span>}
-        </button>
-        {v.on ? (!v.them && <Chip onClick={() => nudge(v)} disabled={busy === v.friend} style={{ height: 30, fontSize: 12.5, paddingInline: 11 }}>Nudge</Chip>)
-          : v.invite === 'them' ? <Chip kind="solid" onClick={() => start(v)} disabled={busy === v.friend || duets.length >= DUET_MAX} style={{ height: 30, fontSize: 12.5, paddingInline: 11 }}>Accept duet</Chip>
-          : v.invite === 'me' ? <span className="text-[12.5px] font-semibold" style={{ color: dim }}>Invited</span>
-          : <Chip kind="grey" onClick={() => start(v)} disabled={busy === v.friend || duets.length >= DUET_MAX} style={{ height: 30, fontSize: 12.5, paddingInline: 11 }}>Invite to duet</Chip>}
+            {v.on && (
+              <span className="flex shrink-0 flex-col items-center">
+                <SplitFlame left={v.them} right={v.me} size={38} streak={Math.max(1, v.count)} />
+                <span className="text-[17px] font-black tabular-nums leading-none" style={{ color: t?.ink ?? ink }}>{v.count}</span>
+              </span>
+            )}
+          </button>
+          {!v.on && (v.invite === 'them' ? <Chip kind="solid" onClick={() => start(v)} disabled={busy === v.friend || duets.length >= DUET_MAX} style={{ height: 32, fontSize: 13 }}>Accept duet</Chip>
+            : v.invite !== 'me' && <Chip kind="grey" onClick={() => start(v)} disabled={busy === v.friend || duets.length >= DUET_MAX} style={{ height: 32, fontSize: 13 }}>Start duet</Chip>)}
+        </div>
+        {quest && share && (
+          <button type="button" onClick={() => navigate(`/student/friends/${v.friend}`)} className="relative mt-3 flex w-full items-center gap-2.5 rounded-[16px] px-3 py-2" style={{ background: 'rgba(255,255,255,.55)' }}>
+            <QuestIcon type={quest.type} size={26} />
+            <span className="shrink-0 text-[13.5px] font-extrabold" style={{ color: t?.ink ?? ink }}>{QUESTS[quest.type].title}</span>
+            <span className="flex h-2 flex-1 overflow-hidden rounded-full" style={{ background: 'rgba(0,0,0,.08)' }}>
+              <span style={{ width: `${share.mine * 100}%`, background: YOU }} /><span style={{ width: `${share.theirs * 100}%`, background: THEM }} />
+            </span>
+            <span className="text-[12.5px] font-black tabular-nums" style={{ color: t?.ink ?? ink }}>{Math.round(share.total * 100)}%</span>
+          </button>
+        )}
+        {v.on && v.me && !v.them && (
+          <button type="button" onClick={() => nudge(v)} disabled={busy === v.friend || left === 0}
+            className="relative mt-3 flex h-[46px] w-full items-center justify-center gap-2 rounded-full text-[15px] font-black disabled:opacity-60" style={{ background: 'var(--clay-surface)', color: t?.ink ?? ink }}>
+            <Bell size={17} />Nudge {name}<Pips left={left} />
+          </button>
+        )}
+        {said[v.friend] && <p className="relative mt-2 text-center text-[12.5px] font-semibold" style={{ color: t?.soft ?? dim }}>{said[v.friend]}</p>}
       </div>
-      {said[v.friend] && <p className="-mt-2 px-5 pb-3 text-[12px]" style={{ color: dim }}>{said[v.friend]}</p>}
-    </div>
-  )
+    )
+  }
 
   const league = (
-    <Link to="/student/league" className="flex items-center gap-3 rounded-[var(--clay-r-md)] px-4 py-3.5" style={{ background: 'var(--clay-surface)', border: '1px solid var(--clay-line)' }}>
-      <Sticker name="trophy" size={26} tone="accent" />
+    <Link to="/student/league" className="flex items-center gap-3 px-4 py-3" style={card}>
+      <span className="flex h-11 w-11 items-center justify-center rounded-[14px]" style={{ background: 'color-mix(in srgb, var(--clay-accent) 12%, var(--clay-surface))' }}><TrophyArt size={32} /></span>
       <span className="flex-1">
-        <span className="block text-[15px] font-bold" style={{ color: ink }}>Weekly league</span>
-        <span className="block text-[12.5px]" style={{ color: dim }}>{profile?.leagueOptOut ? 'Switched off' : 'Your room and this week’s ranks'}</span>
+        <span className="block text-[15px] font-extrabold" style={{ color: ink }}>Weekly league</span>
+        {profile?.leagueOptOut && <span className="block text-[12.5px]" style={{ color: dim }}>Switched off</span>}
       </span>
       <ChevronRight size={18} style={{ color: 'var(--clay-faint)' }} />
     </Link>
@@ -159,7 +196,6 @@ export default function FriendsPage() {
               <Femata mood="excited" tone="glow" onDark size={64} />
               <div className="min-w-0 flex-1">
                 <p className="text-[16px] font-bold">Practise with a friend</p>
-                <p className="text-[12.5px]" style={{ color: '#B9C8E6' }}>Start a duet streak. You both get a freeze.</p>
               </div>
               <Chip kind="solid" onClick={() => setInviting(true)}>Invite</Chip>
             </div>
@@ -175,17 +211,12 @@ export default function FriendsPage() {
                 </div>
               </Panel>
             )}
-            {duets.length > 0 && (
-              <Panel>
-                <div className="px-5 pt-4"><Legend title={`Duet streaks · ${duets.length} of ${DUET_MAX}`} /></div>
-                {duets.map(row)}
-              </Panel>
-            )}
+            {duets.length > 0 && <div className="space-y-3">{duets.map(row)}</div>}
             {rest.length > 0 && (
-              <Panel>
-                <div className="px-5 pt-4"><Legend title={`Friends · ${friendships.length}`} /></div>
-                {rest.map(row)}
-              </Panel>
+              <div className="space-y-3">
+                <Legend title={`Friends · ${rest.length}`} />
+                {rest.map((v, i) => row(v, i))}
+              </div>
             )}
           </div>
         </div>

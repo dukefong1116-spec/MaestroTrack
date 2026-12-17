@@ -5,6 +5,7 @@ import {
 } from 'firebase/firestore'
 import { auth, db } from './config'
 import { apiUrl } from '@/lib/native'
+import type { QuestType } from '@/lib/friends/quests'
 import type { FriendCard, FriendMessage, FriendPerson, FriendPrefs, FriendRequest, Friendship, Reaction } from '@/types'
 
 /**
@@ -44,8 +45,12 @@ export const sendRequest = (id: string) => call<{ friend: FriendPerson; requeste
 export const acceptRequest = (from: string) => call<{ friend: FriendPerson }>('accept', { from })
 export const ignoreRequest = (from: string) => call('ignore', { from })
 export const cancelRequest = (to: string) => call('cancel', { to })
-export const nudgeFriend = (friend: string) => call<{ sent: boolean; reason?: 'off' | 'later' | 'done' | 'already' }>('nudge', { friend })
-export const startQuest = (friend: string) => call('quest', { friend })
+export interface NudgeResult { sent: boolean; reason?: 'off' | 'later' | 'done' | 'already' | 'wait' | 'daily'; left?: number; next?: string }
+export const nudgeFriend = (friend: string) => call<NudgeResult>('nudge', { friend })
+export interface QuestOption { type: QuestType; goal?: number; goals?: Record<string, number>; for?: string }
+export const questOptions = (friend: string) => call<{ options: QuestOption[] }>('quests', { friend }).then((r) => r.options)
+export const startQuest = (friend: string, type: QuestType) => call('quest', { friend, type })
+export const markQuest = (friend: string) => call('questMark', { friend })
 export const reportFriend = (friend: string, reason: string) => call('report', { friend, reason })
 
 /** Tell the other person, by push. Never in the way: a failure is ignored. */

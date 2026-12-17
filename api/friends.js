@@ -9,8 +9,10 @@
  *   block    { friend }         remove, and never again by code
  *   unblock  { friend }
  *   duet     { friend, on, tzOffset }  invite to (or accept) a duet streak, or stop one
- *   nudge    { friend }         a push asking them to practise today
- *   quest    { friend, tzOffset }      this week's shared goal
+ *   nudge    { friend, tzOffset }      a push asking them to practise today (limited)
+ *   quests   { friend, tzOffset }      this week's three quests to pick from
+ *   quest    { friend, type, tzOffset } start one of them
+ *   questMark { friend }        Swap a piece: "I learned it"
  *   report   { friend, reason } to help@, with the last messages
  *
  * GET /f/:code (vercel.json rewrites it here) is the invite link: the
@@ -32,8 +34,10 @@ const ACTIONS = {
   block: (uid, b) => F.block(uid, b.friend),
   unblock: (uid, b) => F.unblock(uid, b.friend),
   duet: (uid, b) => F.setDuet(uid, b.friend, b.on === true, { tzOffset: Number(b.tzOffset) || 0 }),
-  nudge: (uid, b) => F.nudge(uid, b.friend),
-  quest: (uid, b) => F.startQuest(uid, b.friend, { tzOffset: Number(b.tzOffset) || 0 }),
+  nudge: (uid, b) => F.nudge(uid, b.friend, { tzOffset: Number(b.tzOffset) || 0 }),
+  quests: (uid, b) => F.questOptions(uid, b.friend, { tzOffset: Number(b.tzOffset) || 0 }),
+  quest: (uid, b) => F.startQuest(uid, b.friend, String(b.type ?? ''), { tzOffset: Number(b.tzOffset) || 0 }),
+  questMark: (uid, b) => F.markQuest(uid, b.friend, { tzOffset: Number(b.tzOffset) || 0 }),
   report: (uid, b) => F.report(uid, b.friend, b.reason),
 }
 

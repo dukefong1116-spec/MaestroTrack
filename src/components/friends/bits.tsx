@@ -95,9 +95,28 @@ export function duetView(f: Friendship, uid: string, myMinutesToday: number, tod
   }
 }
 
-export const NUDGE_SAID: Record<string, string> = {
-  off: 'They’ve turned nudges off.',
-  later: 'Nudges send from 4 PM their time, outside quiet hours.',
-  done: 'They’ve already practised today.',
-  already: 'You’ve nudged them today.',
+/** A time of day, the way the phone shows it. */
+export const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+
+/** Why a nudge didn't go, in a few words. `next` is when one can. */
+export function nudgeSaid(reason: string | undefined, name: string, next?: string): string {
+  const at = next ? clock(Date.parse(next)) : ''
+  switch (reason) {
+    case 'off': return `${name} has nudges off`
+    case 'done': return `${name} already played today`
+    case 'later': return at ? `Quiet hours · next from ${at}` : 'Quiet hours'
+    case 'wait': return at ? `Next nudge from ${at}` : 'Wait a little'
+    case 'daily': return 'All 6 nudges used today'
+    default: return 'No nudges left today'
+  }
+}
+
+/** Nudges you can still send this friend today (their day), and when the next can go. */
+export const NUDGES_PER_FRIEND = 2
+export function nudgeLeft(f: Friendship, uid: string, friend: string, nowMs = Date.now()): { left: number; next?: number } {
+  const day = theirDay(f, friend, nowMs)
+  const tz = f.tz?.[friend] ?? -new Date(nowMs).getTimezoneOffset()
+  const mine = (f.nudges?.[uid] ?? []).filter((t) => localDay(Date.parse(t), tz) === day)
+  const last = mine.length ? Date.parse(mine[mine.length - 1]) + 3 * 3_600_000 : 0
+  return { left: Math.max(0, NUDGES_PER_FRIEND - mine.length), next: last > nowMs ? last : undefined }
 }
