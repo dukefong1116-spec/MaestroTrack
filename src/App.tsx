@@ -362,11 +362,12 @@ function AppRoutes() {
         <Route index element={<StudentDashboard />} />
         <Route path="practice" element={<PracticeLogPage />} />
         <Route path="library" element={<LibraryPage />} />
-        {/* Progress lives inside Practice now; League took its tab. */}
+        {/* Progress lives inside Practice now; League took its tab,
+            and with Friends on is a tab of that page. */}
         <Route path="practice/progress" element={<PracticeProgressPage />} />
         <Route path="practice/badges" element={<BadgesPage />} />
         <Route path="progress" element={<Navigate to="/student/practice/progress" replace />} />
-        <Route path="league" element={<LeaguePage />} />
+        <Route path="league" element={FRIENDS_ON ? <Navigate to="/student/friends?tab=league" replace /> : <LeaguePage />} />
         <Route path="league/:uid" element={<LeaguePlayerPage />} />
         {FRIENDS_ON && <>
           <Route path="friends" element={<FriendsPage />} />

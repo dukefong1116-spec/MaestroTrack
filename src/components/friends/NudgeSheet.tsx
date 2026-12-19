@@ -55,7 +55,7 @@ function NudgeSheet({ open, onClose, person, count, result }: { open: boolean; o
         <span className="absolute bottom-0 left-[14px]"><span className="inline-flex rounded-full" style={{ boxShadow: '0 0 0 4px var(--clay-surface)' }}><Face p={me} size={62} /></span></span>
         <span className="absolute bottom-0 right-[14px]">
           <span className="inline-flex rounded-full" style={{ boxShadow: '0 0 0 4px var(--clay-surface)' }}><Face p={person} size={66} /></span>
-          <motion.span className="absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full text-[13px] font-black text-white" style={{ background: YOU, boxShadow: '0 0 0 3px var(--clay-surface)' }}
+          <motion.span className="absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full text-[13px] font-semibold text-white" style={{ background: YOU, boxShadow: '0 0 0 3px var(--clay-surface)' }}
             initial={reduced ? false : { scale: 0 }} animate={{ scale: 1 }} transition={{ delay: reduced ? 0 : 0.9, type: 'spring', stiffness: 420, damping: 14 }}>
             {NUDGES_PER_FRIEND - left}
           </motion.span>
@@ -70,16 +70,16 @@ function NudgeSheet({ open, onClose, person, count, result }: { open: boolean; o
       <div className="mt-4 flex items-start gap-3 rounded-[20px] px-3.5 py-3" style={{ background: 'color-mix(in srgb, var(--clay-accent) 10%, var(--clay-surface))', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--clay-accent) 25%, transparent)' }}>
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px]" style={{ background: 'var(--clay-surface)' }}><Femata mood="happy" size={30} /></span>
         <span className="min-w-0">
-          <span className="block text-[13px] font-extrabold" style={{ color: ink }}>Femata · now</span>
+          <span className="block text-[13px] font-semibold" style={{ color: ink }}>Femata · now</span>
           <span className="block text-[13.5px] leading-snug" style={{ color: 'var(--clay-ink-soft)' }}>{myName} is waiting for you 🎵 {body}</span>
         </span>
       </div>
       <div className="mt-3 flex items-center gap-2.5 rounded-[18px] px-4 py-3" style={{ background: 'var(--clay-bg)' }}>
         <Pips left={left} of={NUDGES_PER_FRIEND} />
-        <span className="flex-1 text-[14px] font-extrabold" style={{ color: ink }}>{left ? `${left} left today` : 'None left today'}</span>
-        {left > 0 && result?.next && <span className="text-[13px] font-bold" style={{ color: dim }}>next from {clock(Date.parse(result.next))}</span>}
+        <span className="flex-1 text-[14px] font-semibold" style={{ color: ink }}>{left ? `${left} left today` : 'None left today'}</span>
+        {left > 0 && result?.next && <span className="text-[13px] font-medium" style={{ color: dim }}>next from {clock(Date.parse(result.next))}</span>}
       </div>
-      <button type="button" onClick={onClose} className="mt-4 flex min-h-[54px] w-full items-center justify-center rounded-full text-[17px] font-black" style={{ background: 'var(--clay-ink)', color: 'var(--clay-page)' }}>Done</button>
+      <button type="button" onClick={onClose} className="mt-4 flex min-h-[54px] w-full items-center justify-center rounded-full text-[17px] font-semibold" style={{ background: 'var(--clay-ink)', color: 'var(--clay-page)' }}>Done</button>
     </Modal>
   )
 }

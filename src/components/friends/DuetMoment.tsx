@@ -66,13 +66,13 @@ export default function DuetMoment() {
         <span className="relative z-10 -mx-4"><StreakFlame streak={show.n} size={128} /></span>
         <span className="rounded-full" style={{ boxShadow: '0 0 0 4px #0E2347' }}><Face p={person} size={76} /></span>
       </div>
-      <p className="mt-4 text-[88px] font-black leading-none">{show.n}</p>
-      <p className="text-[24px] font-bold">day duet with {firstOf(person)}</p>
+      <p className="mt-4 text-[88px] font-semibold leading-none">{show.n}</p>
+      <p className="text-[24px] font-medium">day duet with {firstOf(person)}</p>
       <p className="mt-2 text-[15px]" style={{ color: '#9FB3D6' }}>{show.n} days of practising on the same days. Keep it going!</p>
       <div className="mt-6"><Femata mood="celebrate" tone="glow" onDark size={120} /></div>
       <div className="mt-auto w-full max-w-sm space-y-2.5" style={{ marginBottom: 'calc(40px + env(safe-area-inset-bottom))' }}>
-        <button type="button" onClick={() => close(`/student/friends/${friend}`)} className="flex min-h-[54px] w-full items-center justify-center rounded-full text-[16px] font-black tracking-wide" style={{ background: '#4BB6EC', color: '#0E2347' }}>SEE OUR DUET</button>
-        <button type="button" onClick={() => close()} className="flex min-h-[50px] w-full items-center justify-center rounded-full text-[15px] font-bold" style={{ color: '#9FB3D6', boxShadow: 'inset 0 0 0 2px #24406E' }}>Close</button>
+        <button type="button" onClick={() => close(`/student/friends/${friend}`)} className="flex min-h-[54px] w-full items-center justify-center rounded-full text-[16px] font-semibold tracking-wide" style={{ background: '#4BB6EC', color: '#0E2347' }}>SEE OUR DUET</button>
+        <button type="button" onClick={() => close()} className="flex min-h-[50px] w-full items-center justify-center rounded-full text-[15px] font-medium" style={{ color: '#9FB3D6', boxShadow: 'inset 0 0 0 2px #24406E' }}>Close</button>
       </div>
     </div>
   )
@@ -97,7 +97,7 @@ function FriendMoment({ show, onClose }: { show: Exclude<Show, { kind: 'duet' }>
   const shell = 'fixed inset-0 z-[90] flex flex-col items-center px-6 text-center'
   const pad = { paddingTop: 'calc(72px + env(safe-area-inset-top))' }
   const bottom = { marginBottom: 'calc(40px + env(safe-area-inset-bottom))' }
-  const primary = 'flex min-h-[56px] w-full items-center justify-center rounded-full text-[17px] font-black'
+  const primary = 'flex min-h-[56px] w-full items-center justify-center rounded-full text-[17px] font-semibold'
 
   if (show.kind === 'nudge') {
     const count = f.duet?.on ? f.duet.count ?? 0 : 0
@@ -108,20 +108,20 @@ function FriendMoment({ show, onClose }: { show: Exclude<Show, { kind: 'duet' }>
         <Grain o={0.14} blend="overlay" />
         <div className="relative">
           <span className="relative flex rounded-full" style={{ boxShadow: `0 0 0 5px ${YOU}, 0 0 0 12px rgba(75,182,236,.22)` }}><Face p={person} size={112} /></span>
-          <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[12px] font-black tracking-wider" style={{ background: YOU, color: '#0E2347' }}>NUDGE</span>
+          <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[12px] font-semibold tracking-wider" style={{ background: YOU, color: '#0E2347' }}>NUDGE</span>
           <span className="absolute -right-12 -top-7"><Femata mood="excited" tone="glow" onDark size={70} /></span>
         </div>
-        <p className="relative mt-9 text-[32px] font-black leading-tight">{name} nudged you</p>
+        <p className="relative mt-9 text-[32px] font-semibold leading-tight">{name} nudged you</p>
         {count > 0 && (
           <div className="relative mt-5 rounded-[20px] px-5 py-3" style={{ background: 'rgba(255,255,255,.08)' }}>
-            <p className="text-[11.5px] font-black tracking-[.14em]" style={{ color: '#9AD3FF' }}>YOUR {count}-DAY DUET ENDS IN</p>
-            <p className="mt-0.5 text-[30px] font-black tabular-nums">{Math.floor(mins / 60)}h {mins % 60}m</p>
+            <p className="text-[11.5px] font-semibold tracking-[.14em]" style={{ color: '#9AD3FF' }}>YOUR {count}-DAY DUET ENDS IN</p>
+            <p className="mt-0.5 text-[30px] font-semibold tabular-nums">{Math.floor(mins / 60)}h {mins % 60}m</p>
           </div>
         )}
         <div className="relative mt-auto w-full max-w-sm space-y-2.5" style={bottom}>
-          <button type="button" onClick={() => close('/student/session')} className={primary} style={{ background: YOU, color: '#0E2347', boxShadow: '0 6px 0 #2C7FAA' }}>Play 10 minutes</button>
-          <button type="button" onClick={() => close(`/student/friends/${friend}/chat`)} className="flex min-h-[50px] w-full items-center justify-center rounded-full text-[15px] font-bold" style={{ color: '#D3DEF2', boxShadow: 'inset 0 0 0 2px rgba(255,255,255,.16)' }}>Send {name} a sticker</button>
-          <button type="button" onClick={() => close()} className="w-full py-2 text-[14px] font-bold" style={{ color: '#9FB3D6' }}>Later</button>
+          <button type="button" onClick={() => close('/student/session')} className={primary} style={{ background: YOU, color: '#0E2347' }}>Play 10 minutes</button>
+          <button type="button" onClick={() => close(`/student/friends/${friend}/chat`)} className="flex min-h-[50px] w-full items-center justify-center rounded-full text-[15px] font-medium" style={{ color: '#D3DEF2', boxShadow: 'inset 0 0 0 2px rgba(255,255,255,.16)' }}>Send {name} a sticker</button>
+          <button type="button" onClick={() => close()} className="w-full py-2 text-[14px] font-medium" style={{ color: '#9FB3D6' }}>Later</button>
         </div>
       </div>
     )
@@ -135,16 +135,16 @@ function FriendMoment({ show, onClose }: { show: Exclude<Show, { kind: 'duet' }>
     <div className={shell} style={{ ...pad, background: 'radial-gradient(120% 70% at 50% 34%, #1D3B6B 0%, #0E2347 70%)', color: '#F5F1E6' }}>
       <Grain o={0.14} blend="overlay" />
       <div aria-hidden className="pointer-events-none absolute left-1/2 top-[22%] h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2" style={{ background: 'repeating-conic-gradient(from 0deg, rgba(154,211,255,.16) 0deg 9deg, transparent 9deg 22deg)', maskImage: 'radial-gradient(circle, #000 18%, transparent 62%)', WebkitMaskImage: 'radial-gradient(circle, #000 18%, transparent 62%)' }} />
-      <p className="relative text-[13px] font-black tracking-[.22em]" style={{ color: '#FFD36B' }}>QUEST COMPLETE</p>
+      <p className="relative text-[13px] font-semibold tracking-[.22em]" style={{ color: '#FFD36B' }}>QUEST COMPLETE</p>
       <div className="relative mt-2"><Chest open size={190} /></div>
-      <p className="relative text-[32px] font-black leading-tight">You and {name} did it</p>
+      <p className="relative text-[32px] font-semibold leading-tight">You and {name} did it</p>
       <div className="relative mt-6 grid w-full max-w-sm gap-3" style={{ gridTemplateColumns: freezes && badge ? '1fr 1fr' : '1fr' }}>
-        {freezes > 0 && <div className="flex flex-col items-center rounded-[22px] px-3 py-4" style={{ background: 'rgba(255,255,255,.07)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.12)' }}><FreezeArt size={36} /><p className="mt-2 text-[16px] font-black">+{freezes} freeze{freezes > 1 ? 's' : ''}</p><p className="text-[12.5px]" style={{ color: '#A9BCE0' }}>each</p></div>}
-        {badge && <div className="flex flex-col items-center rounded-[22px] px-3 py-4" style={{ background: 'rgba(255,255,255,.07)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.12)' }}><TrophyArt size={36} /><p className="mt-2 text-[16px] font-black">{q?.level === 'hard' && !trust ? 'Gold badge' : 'Quest badge'}</p><p className="text-[12.5px]" style={{ color: '#A9BCE0' }}>for both of you</p></div>}
+        {freezes > 0 && <div className="flex flex-col items-center rounded-[22px] px-3 py-4" style={{ background: 'rgba(255,255,255,.07)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.12)' }}><FreezeArt size={36} /><p className="mt-2 text-[16px] font-semibold">+{freezes} freeze{freezes > 1 ? 's' : ''}</p><p className="text-[12.5px]" style={{ color: '#A9BCE0' }}>each</p></div>}
+        {badge && <div className="flex flex-col items-center rounded-[22px] px-3 py-4" style={{ background: 'rgba(255,255,255,.07)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.12)' }}><TrophyArt size={36} /><p className="mt-2 text-[16px] font-semibold">{q?.level === 'hard' && !trust ? 'Gold badge' : 'Quest badge'}</p><p className="text-[12.5px]" style={{ color: '#A9BCE0' }}>for both of you</p></div>}
       </div>
       <div className="relative mt-auto w-full max-w-sm space-y-2.5" style={bottom}>
-        <button type="button" onClick={() => close(`/student/friends/${friend}`)} className={primary} style={{ background: YOU, color: '#0E2347', boxShadow: '0 6px 0 #2C7FAA' }}>Pick the next quest</button>
-        <button type="button" onClick={() => close()} className="w-full py-2 text-[14px] font-bold" style={{ color: '#9FB3D6' }}>Close</button>
+        <button type="button" onClick={() => close(`/student/friends/${friend}`)} className={primary} style={{ background: YOU, color: '#0E2347' }}>Pick the next quest</button>
+        <button type="button" onClick={() => close()} className="w-full py-2 text-[14px] font-medium" style={{ color: '#9FB3D6' }}>Close</button>
       </div>
     </div>
   )

@@ -7,6 +7,13 @@ import type { Reaction } from '@/types'
  */
 export const FRIENDS_ON = import.meta.env.VITE_FRIENDS === '1' || import.meta.env.VITE_USE_EMULATOR === '1'
 
+/**
+ * The friends' practice feed, put away for now: the weekly league has its
+ * tab. true brings back the tab, its two settings and the cards written
+ * after each session.
+ */
+export const FEED_ON: boolean = false
+
 export const REACTIONS: { k: Reaction; label: string }[] = [
   { k: 'bravo', label: 'Bravo' },
   { k: 'encore', label: 'Encore' },

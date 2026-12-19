@@ -6,7 +6,7 @@ import InviteSheet from '@/components/friends/InviteSheet'
 import { useAuthStore } from '@/stores/authStore'
 import { useFriendsStore } from '@/stores/friendsStore'
 import { savePrefs, unblockFriend } from '@/lib/firebase/friends'
-import { prettyCode } from '@/lib/friends/flag'
+import { FEED_ON, prettyCode } from '@/lib/friends/flag'
 import type { FriendPrefs } from '@/types'
 
 const hour = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' })
@@ -30,9 +30,11 @@ export default function FriendsSettingsPage() {
   return (
     <SettingsScreen title="Friends" back="/student/settings">
       <Panel>
+        {FEED_ON && <>
         <ToggleRow first label="Show my practice to friends" hint="Your saved sessions on their feed" checked={prefs.showPractice} onChange={(v) => set({ showPractice: v })} />
         <ToggleRow label="Show piece names" hint="Off: just minutes and categories" checked={prefs.showPieces} onChange={(v) => set({ showPieces: v })} />
-        <ToggleRow label="Let friends nudge me" hint="Never in quiet hours" checked={prefs.nudges} onChange={(v) => set({ nudges: v })} />
+        </>}
+        <ToggleRow first={!FEED_ON} label="Let friends nudge me" hint="Never in quiet hours" checked={prefs.nudges} onChange={(v) => set({ nudges: v })} />
         <ToggleRow label="Friends can send me recordings" checked={prefs.takes} onChange={(v) => set({ takes: v })} />
       </Panel>
       <Panel>

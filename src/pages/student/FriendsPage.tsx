@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Bell, ChevronRight } from 'lucide-react'
 import PageHeader from '@/components/common/PageHeader'
 import Femata from '@/components/femata/Femata'
@@ -10,21 +10,27 @@ import InviteSheet from '@/components/friends/InviteSheet'
 import { AddByIdSheet, AddMenu, RequestsSheet, ScanSheet, type AddWhat } from '@/components/friends/AddFriends'
 import FeedCard from '@/components/friends/FeedCard'
 import { Chip, Face, dim, duetView, firstOf, ink, nudgeLeft, nudgeSaid, type DuetView } from '@/components/friends/bits'
-import { Grain, Pips, SplitFlame, TrophyArt, YOU, THEM, card } from '@/components/friends/art'
+import { Grain, Pips, SplitFlame, YOU, THEM, card } from '@/components/friends/art'
 import QuestIcon from '@/components/friends/QuestIcon'
-import { QUESTS, questOf, questShares } from '@/lib/friends/quests'
+import { questOf, questShares } from '@/lib/friends/quests'
+import LeaguePage from '@/pages/student/LeaguePage'
 import { useAuthStore } from '@/stores/authStore'
 import { useFriendsStore } from '@/stores/friendsStore'
 import { useStreak } from '@/hooks/useStreak'
 import { useFriendFeed } from '@/hooks/useFriendFeed'
 import { nudgeFriend, setDuet } from '@/lib/firebase/friends'
+import { FEED_ON } from '@/lib/friends/flag'
 import { DUET_MAX } from '@/lib/friends/duet'
 
-const TABS = [{ id: 'duets', label: 'Duets' }, { id: 'feed', label: 'Feed' }] as const
+const TABS = [
+  { id: 'duets', label: 'Duets' },
+  { id: 'league', label: 'Weekly league' },
+  ...(FEED_ON ? [{ id: 'feed', label: 'Feed' }] : []),
+]
 
 /**
- * The Friends tab: duet streaks and friends, the feed of their practice,
- * and the way into the weekly league (which this tab took the place of).
+ * The Friends tab: duet streaks and friends, and the weekly league. The
+ * feed of friends' practice is still here, switched off by FEED_ON.
  */
 export default function FriendsPage() {
   const profile = useAuthStore((s) => s.profile)
@@ -33,7 +39,7 @@ export default function FriendsPage() {
   const streak = useStreak()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const tab = params.get('tab') === 'feed' ? 'feed' : 'duets'
+  const tab = TABS.find((t) => t.id === params.get('tab'))?.id ?? 'duets'
   const [sheet, setSheet] = useState<AddWhat | null>(params.get('requests') ? 'requests' : null)
   const setInviting = (on: boolean) => setSheet(on ? 'invite' : null)
   const incoming = useFriendsStore((s) => s.incoming)
@@ -84,7 +90,7 @@ export default function FriendsPage() {
             role="tab"
             aria-selected={active}
             onClick={() => setParams(t.id === 'duets' ? {} : { tab: t.id }, { replace: true })}
-            className="flex-1 py-2 text-center text-[13px] font-semibold transition-colors"
+            className="flex-1 py-2 text-center text-[13px] font-medium transition-colors"
             style={{ borderRadius: 999, background: active ? 'var(--clay-surface)' : 'transparent', color: active ? ink : dim }}
           >
             {t.label}
@@ -117,13 +123,13 @@ export default function FriendsPage() {
           <button type="button" onClick={() => navigate(`/student/friends/${v.friend}`)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
             <span className="inline-flex shrink-0 rounded-full" style={{ boxShadow: '0 0 0 3px rgba(255,255,255,.9)' }}><Face p={v.person} size={52} /></span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[18px] font-black" style={{ color: t?.ink ?? ink }}>{name}</span>
-              <span className="block truncate text-[13.5px] font-semibold" style={{ color: t?.soft ?? dim }}>{status}</span>
+              <span className="block truncate text-[18px] font-semibold" style={{ color: t?.ink ?? ink }}>{name}</span>
+              <span className="block truncate text-[13.5px] font-medium" style={{ color: t?.soft ?? dim }}>{status}</span>
             </span>
             {v.on && (
               <span className="flex shrink-0 flex-col items-center">
                 <SplitFlame left={v.them} right={v.me} size={38} streak={Math.max(1, v.count)} />
-                <span className="text-[17px] font-black tabular-nums leading-none" style={{ color: t?.ink ?? ink }}>{v.count}</span>
+                <span className="text-[17px] font-semibold tabular-nums leading-none" style={{ color: t?.ink ?? ink }}>{v.count}</span>
               </span>
             )}
           </button>
@@ -131,36 +137,24 @@ export default function FriendsPage() {
             : v.invite !== 'me' && <Chip kind="grey" onClick={() => start(v)} disabled={busy === v.friend || duets.length >= DUET_MAX} style={{ height: 32, fontSize: 13 }}>Start duet</Chip>)}
         </div>
         {quest && share && (
-          <button type="button" onClick={() => navigate(`/student/friends/${v.friend}`)} className="relative mt-3 flex w-full items-center gap-2.5 rounded-[16px] px-3 py-2" style={{ background: 'rgba(255,255,255,.55)' }}>
+          <button type="button" onClick={() => navigate(`/student/friends/${v.friend}`)} aria-label={`Quest with ${name}`} className="relative mt-3 flex w-full items-center gap-2.5 rounded-[16px] px-3 py-2" style={{ background: 'rgba(255,255,255,.55)' }}>
             <QuestIcon type={quest.type} size={26} />
-            <span className="shrink-0 text-[13.5px] font-extrabold" style={{ color: t?.ink ?? ink }}>{QUESTS[quest.type].title}</span>
             <span className="flex h-2 flex-1 overflow-hidden rounded-full" style={{ background: 'rgba(0,0,0,.08)' }}>
               <span style={{ width: `${share.mine * 100}%`, background: YOU }} /><span style={{ width: `${share.theirs * 100}%`, background: THEM }} />
             </span>
-            <span className="text-[12.5px] font-black tabular-nums" style={{ color: t?.ink ?? ink }}>{Math.round(share.total * 100)}%</span>
+            <span className="text-[12.5px] font-semibold tabular-nums" style={{ color: t?.ink ?? ink }}>{Math.round(share.total * 100)}%</span>
           </button>
         )}
         {v.on && v.me && !v.them && (
           <button type="button" onClick={() => nudge(v)} disabled={busy === v.friend || left === 0}
-            className="relative mt-3 flex h-[46px] w-full items-center justify-center gap-2 rounded-full text-[15px] font-black disabled:opacity-60" style={{ background: 'var(--clay-surface)', color: t?.ink ?? ink }}>
+            className="relative mt-3 flex h-[46px] w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold disabled:opacity-60" style={{ background: 'var(--clay-surface)', color: t?.ink ?? ink }}>
             <Bell size={17} />Nudge {name}<Pips left={left} />
           </button>
         )}
-        {said[v.friend] && <p className="relative mt-2 text-center text-[12.5px] font-semibold" style={{ color: t?.soft ?? dim }}>{said[v.friend]}</p>}
+        {said[v.friend] && <p className="relative mt-2 text-center text-[12.5px] font-medium" style={{ color: t?.soft ?? dim }}>{said[v.friend]}</p>}
       </div>
     )
   }
-
-  const league = (
-    <Link to="/student/league" className="flex items-center gap-3 px-4 py-3" style={card}>
-      <span className="flex h-11 w-11 items-center justify-center rounded-[14px]" style={{ background: 'color-mix(in srgb, var(--clay-accent) 12%, var(--clay-surface))' }}><TrophyArt size={32} /></span>
-      <span className="flex-1">
-        <span className="block text-[15px] font-extrabold" style={{ color: ink }}>Weekly league</span>
-        {profile?.leagueOptOut && <span className="block text-[12.5px]" style={{ color: dim }}>Switched off</span>}
-      </span>
-      <ChevronRight size={18} style={{ color: 'var(--clay-faint)' }} />
-    </Link>
-  )
 
   return (
     <div>
@@ -178,13 +172,13 @@ export default function FriendsPage() {
       {incoming.length > 0 && (
         <button type="button" onClick={() => setSheet('requests')} className="mb-4 flex w-full items-center gap-3 rounded-[var(--clay-r-md)] px-4 py-3 text-left" style={{ background: 'var(--clay-accent-soft)' }}>
           <span className="flex -space-x-2">{incoming.slice(0, 3).map((r) => <span key={r.id} className="rounded-full" style={{ boxShadow: '0 0 0 2px var(--clay-surface)' }}><Face p={r.people?.[r.from]} size={30} /></span>)}</span>
-          <span className="flex-1 text-[14px] font-bold" style={{ color: 'var(--clay-accent-ink)' }}>{incoming.length === 1 ? `${firstOf(incoming[0].people?.[incoming[0].from])} wants to be friends` : `${incoming.length} friend requests`}</span>
+          <span className="flex-1 text-[14px] font-medium" style={{ color: 'var(--clay-accent-ink)' }}>{incoming.length === 1 ? `${firstOf(incoming[0].people?.[incoming[0].from])} wants to be friends` : `${incoming.length} friend requests`}</span>
           <ChevronRight size={18} style={{ color: 'var(--clay-accent-ink)' }} />
         </button>
       )}
 
       {justAdded && (
-        <p className="mb-4 rounded-[var(--clay-r-md)] px-4 py-3 text-[14px] font-semibold" style={{ background: 'rgba(75,192,142,.14)', color: 'var(--clay-success-fg)' }}>
+        <p className="mb-4 rounded-[var(--clay-r-md)] px-4 py-3 text-[14px] font-medium" style={{ background: 'rgba(75,192,142,.14)', color: 'var(--clay-success-fg)' }}>
           You and {justAdded.split(' ')[0]} are friends now 🎉
         </p>
       )}
@@ -195,18 +189,17 @@ export default function FriendsPage() {
             <div className="flex items-center gap-3 overflow-hidden rounded-[var(--clay-r-md)] p-4" style={{ background: 'radial-gradient(120% 120% at 20% 0%, #1D3B6B 0%, #0E2347 70%)', color: '#F5F1E6' }}>
               <Femata mood="excited" tone="glow" onDark size={64} />
               <div className="min-w-0 flex-1">
-                <p className="text-[16px] font-bold">Practise with a friend</p>
+                <p className="text-[16px] font-medium">Practise with a friend</p>
               </div>
               <Chip kind="solid" onClick={() => setInviting(true)}>Invite</Chip>
             </div>
-            {league}
           </div>
           <div className="space-y-4">
             {loaded && !friendships.length && (
               <Panel>
                 <div className="flex flex-col items-center px-6 py-8 text-center">
                   <Femata mood="happy" size={92} />
-                  <p className="mt-2 text-[16px] font-bold" style={{ color: ink }}>No friends here yet</p>
+                  <p className="mt-2 text-[16px] font-medium" style={{ color: ink }}>No friends here yet</p>
                   <p className="mt-1 max-w-xs text-[13.5px]" style={{ color: dim }}>Send your link to someone who plays. Share your link, or tap + to add someone by their Femata ID.</p>
                 </div>
               </Panel>
@@ -220,13 +213,13 @@ export default function FriendsPage() {
             )}
           </div>
         </div>
-      ) : (
+      ) : tab === 'league' ? <LeaguePage embedded /> : (
         <div className="space-y-3.5 lg:max-w-2xl">
           {!feed.length && (
             <Panel>
               <div className="flex flex-col items-center px-6 py-8 text-center">
                 <Femata mood="sleepy" size={86} />
-                <p className="mt-2 text-[15px] font-bold" style={{ color: ink }}>Nothing yet</p>
+                <p className="mt-2 text-[15px] font-medium" style={{ color: ink }}>Nothing yet</p>
                 <p className="mt-1 max-w-xs text-[13.5px]" style={{ color: dim }}>When you or a friend saves a practice session, it shows up here.</p>
               </div>
             </Panel>

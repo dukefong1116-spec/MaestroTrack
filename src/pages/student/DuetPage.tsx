@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Bell, ChevronLeft, MessageCircle, MoreHorizontal } from 'lucide-react'
 import StreakFlame from '@/components/icons/StreakFlame'
-import Femata from '@/components/femata/Femata'
 import ConfirmSheet from '@/components/ui/ConfirmSheet'
 import QuestCard from '@/components/friends/QuestCard'
 import Modal from '@/components/ui/Modal'
@@ -62,7 +61,7 @@ export default function DuetPage() {
   const mins = Math.max(0, Math.round((end.getTime() - Date.now()) / 60_000))
   const { left } = nudgeLeft(f, uid, friend)
   const status = v.me && v.them ? 'Both played today' : v.me ? 'Your half is lit' : v.them ? 'Your turn' : 'Nobody’s played yet'
-  const sub = v.me && v.them ? 'See you tomorrow' : v.me ? `${name} hasn’t played yet` : v.them ? `${name} played today` : 'Play 10 minutes to light your half'
+  const sub = v.me && v.them ? 'See you tomorrow' : v.me ? `${name} hasn’t played yet` : v.them ? `${name} played today` : 'Play 10 minutes today'
   const round = 'flex h-11 w-11 items-center justify-center rounded-full'
   const roundStyle = { background: 'color-mix(in srgb, var(--clay-surface) 85%, transparent)', color: ink }
 
@@ -72,7 +71,7 @@ export default function DuetPage() {
       <Staff color="#7CCBF5" top={60} o={0.35} />
       <div className="relative flex items-center justify-between gap-2" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <button type="button" onClick={() => navigate('/student/friends')} aria-label="Back to Friends" className={round} style={roundStyle}><ChevronLeft size={24} /></button>
-        <p className="truncate text-[16px] font-extrabold" style={{ color: ink }}>Duet with {name}</p>
+        <p className="truncate text-[16px] font-semibold" style={{ color: ink }}>Duet with {name}</p>
         <div className="flex gap-2">
           <button type="button" onClick={() => navigate(`/student/friends/${friend}/chat`)} aria-label={`Message ${name}`} className={round} style={roundStyle}><MessageCircle size={20} /></button>
           <button type="button" onClick={() => setMenu(true)} aria-label="More" className={round} style={roundStyle}><MoreHorizontal size={22} /></button>
@@ -87,17 +86,17 @@ export default function DuetPage() {
         </div>
         {v.on ? (
           <>
-            <p className="mt-3 flex items-baseline gap-2"><span className="text-[64px] font-black leading-none tabular-nums" style={{ color: ink }}>{v.count}</span><span className="text-[22px] font-extrabold" style={{ color: ink }}>day duet</span></p>
+            <p className="mt-3 flex items-baseline gap-2"><span className="text-[60px] font-bold leading-none tabular-nums" style={{ color: ink }}>{v.count}</span><span className="text-[22px] font-semibold" style={{ color: ink }}>day duet</span></p>
             <div className="mt-3 flex gap-2">
-              {v.best > 0 && <span className="rounded-full px-3.5 py-1.5 text-[13px] font-bold" style={{ background: 'var(--clay-surface)', color: 'var(--clay-accent-ink)' }}>Best {v.best}</span>}
-              {since && <span className="rounded-full px-3.5 py-1.5 text-[13px] font-bold" style={{ background: 'var(--clay-surface)', color: 'var(--clay-accent-ink)' }}>Since {since}</span>}
+              {v.best > 0 && <span className="rounded-full px-3.5 py-1.5 text-[13px] font-medium" style={{ background: 'var(--clay-surface)', color: 'var(--clay-accent-ink)' }}>Best {v.best}</span>}
+              {since && <span className="rounded-full px-3.5 py-1.5 text-[13px] font-medium" style={{ background: 'var(--clay-surface)', color: 'var(--clay-accent-ink)' }}>Since {since}</span>}
             </div>
           </>
         ) : (
           <>
-            <p className="mt-3 text-[24px] font-black" style={{ color: ink }}>You and {name}</p>
+            <p className="mt-3 text-[24px] font-semibold" style={{ color: ink }}>You and {name}</p>
             <div className="mt-4">
-              {v.invite === 'me' ? <p className="text-[14px] font-semibold" style={{ color: dim }}>Duet invite sent</p>
+              {v.invite === 'me' ? <p className="text-[14px] font-medium" style={{ color: dim }}>Duet invite sent</p>
                 : <Chip kind="solid" onClick={() => run(() => setDuet(friend, true))} disabled={busy}>{v.invite === 'them' ? `Start the duet with ${name}` : 'Start a duet streak'}</Chip>}
             </div>
           </>
@@ -109,19 +108,19 @@ export default function DuetPage() {
           <div className="flex items-center gap-3">
             <span className="inline-flex rounded-full"><Face p={v.them ? me : v.person} size={36} /></span>
             <div className="min-w-0 flex-1">
-              <p className="text-[17px] font-black" style={{ color: ink }}>{status}</p>
+              <p className="text-[17px] font-semibold" style={{ color: ink }}>{status}</p>
               <p className="truncate text-[13.5px]" style={{ color: dim }}>{sub}</p>
             </div>
-            {!(v.me && v.them) && <div className="text-right"><p className="text-[12px] font-bold" style={{ color: 'var(--clay-accent-ink)' }}>ends in</p><p className="text-[20px] font-black tabular-nums" style={{ color: 'var(--clay-accent-ink)' }}>{Math.floor(mins / 60)}h {mins % 60}m</p></div>}
+            {!(v.me && v.them) && <div className="text-right"><p className="text-[12px] font-medium" style={{ color: 'var(--clay-accent-ink)' }}>ends in</p><p className="text-[20px] font-semibold tabular-nums" style={{ color: 'var(--clay-accent-ink)' }}>{Math.floor(mins / 60)}h {mins % 60}m</p></div>}
           </div>
-          {!v.me && <button type="button" onClick={() => navigate('/student/session')} className="mt-3.5 flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full text-[17px] font-black text-white" style={{ background: 'linear-gradient(180deg,#7CCBF5,#4BB6EC)', boxShadow: '0 5px 0 #2C7FAA' }}><Femata mood="happy" size={28} />Practise now</button>}
+          {!v.me && <button type="button" onClick={() => navigate('/student/session')} className="mt-3.5 flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full text-[17px] font-semibold" style={{ background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}>Practise now</button>}
           {v.me && !v.them && (
             <div className="mt-3.5 flex items-center gap-3">
-              <button type="button" onClick={nudge.nudge} disabled={nudge.busy || left === 0} className="flex min-h-[54px] flex-1 items-center justify-center gap-2 rounded-full text-[17px] font-black text-white disabled:opacity-50" style={{ background: 'linear-gradient(180deg,#7CCBF5,#4BB6EC)', boxShadow: '0 5px 0 #2C7FAA' }}><Bell size={19} />Nudge {name}</button>
-              <span className="flex w-[52px] flex-col items-center gap-1"><Pips left={left} /><span className="text-[12px] font-bold" style={{ color: dim }}>{left} left</span></span>
+              <button type="button" onClick={nudge.nudge} disabled={nudge.busy || left === 0} className="flex min-h-[54px] flex-1 items-center justify-center gap-2 rounded-full text-[17px] font-semibold disabled:opacity-50" style={{ background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}><Bell size={19} />Nudge {name}</button>
+              <span className="flex w-[52px] flex-col items-center gap-1"><Pips left={left} /><span className="text-[12px] font-medium" style={{ color: dim }}>{left} left</span></span>
             </div>
           )}
-          {nudge.said && <p className="mt-2 text-center text-[13px] font-semibold" style={{ color: dim }}>{nudge.said}</p>}
+          {nudge.said && <p className="mt-2 text-center text-[13px] font-medium" style={{ color: dim }}>{nudge.said}</p>}
         </div>
       )}
 
@@ -136,7 +135,7 @@ export default function DuetPage() {
                   {i === dow && v.on ? <SplitFlame left={w.theirs} right={w.mine} size={26} streak={Math.max(1, v.count)} />
                     : <StreakFlame streak={both ? Math.max(1, v.count) : 0} size={24} state={both ? 'lit' : 'unlit'} still />}
                 </span>
-                <span className="text-[11.5px] font-bold" style={{ color: i === dow ? ink : dim }}>{w.d}</span>
+                <span className="text-[11.5px] font-medium" style={{ color: i === dow ? ink : dim }}>{w.d}</span>
               </span>
             )
           })}
@@ -151,8 +150,8 @@ export default function DuetPage() {
         ].map((x) => (
           <div key={x.k} className="flex flex-col items-center px-2 py-3.5" style={card}>
             {x.icon}
-            <p className="mt-1.5 text-[19px] font-black tabular-nums" style={{ color: ink }}>{x.v}</p>
-            <p className="text-[12.5px] font-semibold" style={{ color: dim }}>{x.k}</p>
+            <p className="mt-1.5 text-[19px] font-semibold tabular-nums" style={{ color: ink }}>{x.v}</p>
+            <p className="text-[12.5px] font-medium" style={{ color: dim }}>{x.k}</p>
           </div>
         ))}
       </div>
@@ -164,10 +163,10 @@ export default function DuetPage() {
 
       <Modal open={menu} onClose={() => setMenu(false)} title={name} size="sm">
         <div className="space-y-2">
-          {v.on && <button type="button" className="w-full rounded-xl px-4 py-3 text-left text-[15px] font-semibold" style={{ background: 'var(--clay-bg)', color: ink }} onClick={() => { setMenu(false); setConfirm('stop') }}>Stop the duet streak</button>}
-          <button type="button" className="w-full rounded-xl px-4 py-3 text-left text-[15px] font-semibold" style={{ background: 'var(--clay-bg)', color: ink }} onClick={() => { setMenu(false); setConfirm('remove') }}>Remove friend</button>
-          <button type="button" className="w-full rounded-xl px-4 py-3 text-left text-[15px] font-semibold" style={{ background: 'var(--clay-bg)', color: 'var(--clay-danger-fg)' }} onClick={() => { setMenu(false); setConfirm('block') }}>Block {name}</button>
-          <button type="button" className="w-full rounded-xl px-4 py-3 text-left text-[15px] font-semibold" style={{ background: 'var(--clay-bg)', color: 'var(--clay-danger-fg)' }} onClick={() => { setMenu(false); setReporting(true) }}>Report a problem</button>
+          {v.on && <button type="button" className="w-full rounded-xl px-4 py-3 text-left text-[15px] font-medium" style={{ background: 'var(--clay-bg)', color: ink }} onClick={() => { setMenu(false); setConfirm('stop') }}>Stop the duet streak</button>}
+          <button type="button" className="w-full rounded-xl px-4 py-3 text-left text-[15px] font-medium" style={{ background: 'var(--clay-bg)', color: ink }} onClick={() => { setMenu(false); setConfirm('remove') }}>Remove friend</button>
+          <button type="button" className="w-full rounded-xl px-4 py-3 text-left text-[15px] font-medium" style={{ background: 'var(--clay-bg)', color: 'var(--clay-danger-fg)' }} onClick={() => { setMenu(false); setConfirm('block') }}>Block {name}</button>
+          <button type="button" className="w-full rounded-xl px-4 py-3 text-left text-[15px] font-medium" style={{ background: 'var(--clay-bg)', color: 'var(--clay-danger-fg)' }} onClick={() => { setMenu(false); setReporting(true) }}>Report a problem</button>
         </div>
       </Modal>
 

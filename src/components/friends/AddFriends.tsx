@@ -15,7 +15,7 @@ import BirthYear from './BirthYear'
 
 export type AddWhat = 'invite' | 'scan' | 'id' | 'requests'
 
-/** The + in the Friends header: a small dark menu, like a messaging app's. */
+/** The + in the Friends header: a small menu, like a messaging app's. */
 export function AddMenu({ onPick }: { onPick: (what: AddWhat) => void }) {
   const [open, setOpen] = useState(false)
   const waiting = useFriendsStore((s) => s.incoming.length)
@@ -38,17 +38,17 @@ export function AddMenu({ onPick }: { onPick: (what: AddWhat) => void }) {
             <div className="fixed inset-0 z-[56]" onClick={() => setOpen(false)} aria-hidden />
             <motion.div
               initial={{ opacity: 0, scale: 0.92, y: -4 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.92, y: -4 }}
-              transition={{ duration: 0.14 }} style={{ transformOrigin: 'top right', background: '#2B2F38', boxShadow: '0 14px 36px rgba(0,0,0,.28)' }}
+              transition={{ duration: 0.14 }} style={{ transformOrigin: 'top right', background: 'var(--clay-surface)', border: '1px solid var(--clay-line)' }}
               className="absolute right-0 top-[54px] z-[57] w-[214px] rounded-[14px] py-1.5"
             >
-              <span aria-hidden className="absolute -top-[6px] right-[16px] h-3 w-3 rotate-45" style={{ background: '#2B2F38' }} />
+              <span aria-hidden className="absolute -top-[7px] right-[15px] h-3 w-3 rotate-45" style={{ background: 'var(--clay-surface)', borderLeft: '1px solid var(--clay-line)', borderTop: '1px solid var(--clay-line)' }} />
               {items.map((it, i) => (
                 <button key={it.id} type="button" onClick={() => { setOpen(false); onPick(it.id) }}
-                  className="relative flex h-[50px] w-full items-center gap-3.5 px-4 text-left text-[15.5px] font-semibold text-white active:bg-white/10">
+                  className="relative flex h-[50px] w-full items-center gap-3.5 px-4 text-left text-[15.5px] active:opacity-60" style={{ color: ink }}>
                   {it.icon}
                   <span className="flex-1">{it.label}</span>
-                  {it.id === 'requests' && waiting > 0 && <span className="rounded-full px-1.5 text-[12px] font-bold" style={{ background: '#FA5151' }}>{waiting}</span>}
-                  {i < items.length - 1 && <span aria-hidden className="absolute bottom-0 left-[52px] right-0 h-px bg-white/10" />}
+                  {it.id === 'requests' && waiting > 0 && <span className="rounded-full px-1.5 text-[12px] font-semibold text-white" style={{ background: '#FA5151' }}>{waiting}</span>}
+                  {i < items.length - 1 && <span aria-hidden className="absolute bottom-0 left-[52px] right-0 h-px" style={{ background: 'var(--clay-line)' }} />}
                 </button>
               ))}
             </motion.div>

@@ -42,8 +42,8 @@ export default function QuestCard({ f, friend }: { f: Friendship; friend: string
 function Header({ right, dark }: { right?: string; dark?: boolean }) {
   return (
     <div className="relative flex items-center justify-between">
-      <span className="rounded-full px-3 py-1 text-[11.5px] font-black tracking-[.12em]" style={dark ? { background: 'rgba(255,255,255,.12)', color: '#9AD3FF' } : { background: 'var(--clay-ink)', color: 'var(--clay-page)' }}>FRIEND QUEST</span>
-      {right && <span className="text-[13px] font-bold" style={{ color: 'var(--clay-accent-ink)' }}>{right}</span>}
+      <span className="rounded-full px-3 py-1 text-[11.5px] font-semibold tracking-[.12em]" style={dark ? { background: 'rgba(255,255,255,.12)', color: '#9AD3FF' } : { background: 'var(--clay-ink)', color: 'var(--clay-page)' }}>FRIEND QUEST</span>
+      {right && <span className="text-[13px] font-medium" style={{ color: 'var(--clay-accent-ink)' }}>{right}</span>}
     </div>
   )
 }
@@ -73,8 +73,8 @@ function Running({ q, f, friend, uid, today, onSwap }: { q: Quest; f: Friendship
     return (
       <div className="flex items-center gap-2.5 rounded-[18px] px-3 py-2.5" style={{ background: 'color-mix(in srgb, var(--clay-surface) 80%, transparent)' }}>
         <span className="inline-flex rounded-full" style={{ boxShadow: `0 0 0 2.5px ${color}` }}><Face p={p} size={32} /></span>
-        <span className="flex-1 truncate text-[15px] font-extrabold" style={{ color: ink }}>{label}</span>
-        <span className="text-[18px] font-black tabular-nums" style={{ color: ink }}>{value}{!def.trust && def.kind !== 'each' && <span className="text-[12px] font-bold" style={{ color: dim }}> {unit}</span>}</span>
+        <span className="flex-1 truncate text-[15px] font-semibold" style={{ color: ink }}>{label}</span>
+        <span className="text-[18px] font-semibold tabular-nums" style={{ color: ink }}>{value}{!def.trust && def.kind !== 'each' && <span className="text-[12px] font-medium" style={{ color: dim }}> {unit}</span>}</span>
       </div>
     )
   }
@@ -88,14 +88,14 @@ function Running({ q, f, friend, uid, today, onSwap }: { q: Quest; f: Friendship
       <Grain o={0.06} />
       <Staff color="#A8DAF5" top={-30} o={0.3} notes={false} />
       <Header right={`${left} day${left === 1 ? '' : 's'} left`} />
-      <p className="relative mt-3 text-[24px] font-black leading-tight" style={{ color: ink }}>{title}</p>
+      <p className="relative mt-3 text-[21px] font-semibold leading-tight" style={{ color: ink }}>{title}</p>
       <div className="relative mt-3 flex items-center gap-3">
         <div className="relative shrink-0">
           <QuestRing mine={share.mine} theirs={share.theirs} size={150} />
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <QuestIcon type={q.type} size={40} />
-            <span className="mt-1 text-[22px] font-black leading-none tabular-nums" style={{ color: ink }}>{centre.n}</span>
-            <span className="mt-1 text-[11px] font-bold leading-none" style={{ color: dim }}>{centre.of}</span>
+            <span className="mt-1 text-[22px] font-semibold leading-none tabular-nums" style={{ color: ink }}>{centre.n}</span>
+            <span className="mt-1 text-[11px] font-medium leading-none" style={{ color: dim }}>{centre.of}</span>
           </div>
         </div>
         <div className="min-w-0 flex-1 space-y-2.5">
@@ -113,18 +113,18 @@ function Running({ q, f, friend, uid, today, onSwap }: { q: Quest; f: Friendship
                 {b && <span className="h-1/2 w-full" style={{ background: THEM }} />}
                 {a && <span className="h-1/2 w-full" style={{ background: YOU }} />}
               </span>
-              <span className="text-[11px] font-bold" style={{ color: d === today ? ink : dim }}>{DAY[dow]}</span>
+              <span className="text-[11px] font-medium" style={{ color: d === today ? ink : dim }}>{DAY[dow]}</span>
             </span>
           )
         })}
       </div>
       {def.trust && !s[uid] && (
         <button type="button" disabled={busy} onClick={async () => { setBusy(true); try { await markQuest(friend) } finally { setBusy(false) } }}
-          className="relative mt-3 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full text-[16px] font-black disabled:opacity-50" style={{ background: YOU, color: '#0E2347', boxShadow: '0 5px 0 #2C7FAA' }}>
+          className="relative mt-3 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full text-[16px] font-semibold disabled:opacity-50" style={{ background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}>
           <Check size={19} strokeWidth={3} />I learned it
         </button>
       )}
-      {onSwap && <button type="button" onClick={onSwap} className="relative mt-3 w-full text-center text-[13px] font-bold" style={{ color: 'var(--clay-accent-ink)' }}>Swap quest</button>}
+      {onSwap && <button type="button" onClick={onSwap} className="relative mt-3 w-full text-center text-[13px] font-medium" style={{ color: 'var(--clay-accent-ink)' }}>Swap quest</button>}
     </div>
   )
 }
@@ -137,9 +137,9 @@ function Done({ q, f, friend, onNext }: { q: Quest; f: Friendship; friend: strin
       <Grain o={0.14} blend="overlay" />
       <Header dark />
       <div className="relative mx-auto mt-1 w-fit"><Chest open size={120} /></div>
-      <p className="relative text-[24px] font-black">You and {name} did it</p>
-      <p className="relative mt-1 text-[14px] font-semibold" style={{ color: '#FFD36B' }}>{reward}</p>
-      <button type="button" onClick={onNext} className="relative mt-4 flex min-h-[50px] w-full items-center justify-center rounded-full text-[16px] font-black" style={{ background: YOU, color: '#0E2347', boxShadow: '0 5px 0 #2C7FAA' }}>Pick the next quest</button>
+      <p className="relative text-[24px] font-semibold">You and {name} did it</p>
+      <p className="relative mt-1 text-[14px] font-medium" style={{ color: '#FFD36B' }}>{reward}</p>
+      <button type="button" onClick={onNext} className="relative mt-4 flex min-h-[50px] w-full items-center justify-center rounded-full text-[16px] font-semibold" style={{ background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}>Pick the next quest</button>
     </div>
   )
 }
@@ -173,7 +173,7 @@ function Picker({ f, friend, uid, current, onStarted }: { f: Friendship; friend:
         <div className="relative flex items-center gap-3">
           <div className="flex-1">
             <Header dark />
-            <p className="mt-3 text-[24px] font-black leading-tight" style={{ color: '#F5F1E6' }}>Pick a quest<br />with {name}</p>
+            <p className="mt-3 text-[21px] font-semibold leading-tight" style={{ color: '#F5F1E6' }}>Pick a quest<br />with {name}</p>
           </div>
           <Femata mood="excited" tone="glow" onDark size={88} />
         </div>
@@ -193,9 +193,8 @@ function Picker({ f, friend, uid, current, onStarted }: { f: Friendship; friend:
               <Grain o={0.07} />
               <span className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[20px]" style={{ background: 'rgba(255,255,255,.6)' }}><QuestIcon type={o.type} size={54} /></span>
               <span className="relative min-w-0 flex-1">
-                <span className="mb-1 inline-block rounded-full px-2 py-0.5 text-[10.5px] font-black tracking-wider text-white" style={{ background: L.color }}>{L.label.toUpperCase()}</span>
-                <span className="block text-[17px] font-black" style={{ color: L.ink }}>{def.title}</span>
-                <span className="block text-[13px] font-semibold" style={{ color: L.ink, opacity: 0.75 }}>{questText(o.type, goal, forName)}</span>
+                <span className="mb-1 inline-block rounded-full px-2 py-0.5 text-[10.5px] font-semibold tracking-wider text-white" style={{ background: L.color }}>{L.label.toUpperCase()}</span>
+                <span className="block text-[15.5px] leading-snug" style={{ color: L.ink }}>{questText(o.type, goal, forName)}</span>
               </span>
               <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full" style={on ? { background: YOU, color: '#fff' } : { boxShadow: `inset 0 0 0 2px ${L.ink}33` }}>{on && <Check size={16} strokeWidth={3.4} />}</span>
             </button>
@@ -204,8 +203,8 @@ function Picker({ f, friend, uid, current, onStarted }: { f: Friendship; friend:
       </div>
       {options && options.length > 0 && (
         <button type="button" onClick={begin} disabled={busy || options[pick]?.type === current}
-          className="mt-4 flex h-[54px] w-full items-center justify-center rounded-full text-[17px] font-black text-white disabled:opacity-50"
-          style={{ background: 'linear-gradient(180deg,#7CCBF5,#4BB6EC)', boxShadow: '0 6px 0 #3791BE' }}>
+          className="mt-4 flex h-[54px] w-full items-center justify-center rounded-full text-[17px] font-semibold disabled:opacity-50"
+          style={{ background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}>
           Start quest · {name} joins in
         </button>
       )}

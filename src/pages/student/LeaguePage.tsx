@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import Femata, { type FemataMood } from '@/components/femata/Femata'
 import { Link, useNavigate } from 'react-router-dom'
-import { Clock, Crown, Info, ArrowBigUpDash, ArrowBigDownDash, ChevronLeft } from 'lucide-react'
-import { FRIENDS_ON } from '@/lib/friends/flag'
+import { Clock, Crown, Info, ArrowBigUpDash, ArrowBigDownDash } from 'lucide-react'
 import Modal from '@/components/ui/Modal'
 import { useAuth } from '@/hooks/useAuth'
 import { useLeagueStore, type Climb } from '@/stores/leagueStore'
@@ -24,6 +23,9 @@ import type { InstrumentType } from '@/types'
  * Reads only. Everything here is written by the league server; opening
  * the page asks it to sync, which is also what finishes a week that ended
  * while you were away.
+ *
+ * embedded: inside the Friends page's league tab, as a card under the
+ * switch instead of edge to edge.
  */
 
 function timeLeft(endsAt: number, now: number): string {
@@ -36,7 +38,7 @@ function timeLeft(endsAt: number, now: number): string {
   return h >= 1 ? `${h}h ${m}m left` : `${m}m left`
 }
 
-export default function LeaguePage() {
+export default function LeaguePage({ embedded = false }: { embedded?: boolean }) {
   const { profile } = useAuth()
   const result = useLeagueStore((s) => s.result)
   const failed = useLeagueStore((s) => s.failed)
@@ -82,33 +84,21 @@ export default function LeaguePage() {
     // Edge to edge, like a phone screen: the tier's colours and trophy fill
     // the whole top, from under the page's own padding, and the room sits
     // right below.
-    <div className="-mx-6 -mt-8 pb-6">
-      <div className="relative">
-      {/* With Friends on, the league is a page under Friends, not a tab. */}
-      {FRIENDS_ON && (
-        <button
-          type="button"
-          onClick={() => navigate('/student/friends')}
-          aria-label="Back to Friends"
-          className="absolute left-3 z-10 rounded-full p-1.5 transition-opacity active:opacity-60"
-          style={{ top: 'calc(12px + env(safe-area-inset-top))', color: theme.ink, background: pill }}
-        >
-          <ChevronLeft size={20} />
-        </button>
-      )}
+    <div className={embedded ? 'lg:grid lg:grid-cols-2 lg:items-start lg:gap-6' : '-mx-6 -mt-8 pb-6'}>
+      <div className={embedded ? 'relative overflow-hidden rounded-[var(--clay-r-md)]' : 'relative'}>
       <button
         type="button"
         onClick={() => setHowOpen(true)}
         aria-label="How weekly XP works"
         className="absolute right-3 z-10 rounded-full p-1.5 transition-opacity active:opacity-60"
-        style={{ top: 'calc(12px + env(safe-area-inset-top))', color: theme.ink, background: pill }}
+        style={{ top: embedded ? 12 : 'calc(12px + env(safe-area-inset-top))', color: theme.ink, background: pill }}
       >
         <Info size={20} />
       </button>
       <TierGround
         tier={tier}
         className="flex flex-col items-center justify-center px-5 text-center"
-        style={{ minHeight: 'min(52vh, 480px)', paddingTop: 'calc(34px + env(safe-area-inset-top))', paddingBottom: 28 }}
+        style={embedded ? { paddingTop: 26, paddingBottom: 24 } : { minHeight: 'min(52vh, 480px)', paddingTop: 'calc(34px + env(safe-area-inset-top))', paddingBottom: 28 }}
       >
         <p className="text-[12.5px] font-bold uppercase tracking-[.16em]" style={{ color: theme.sub }}>
           {room ? 'This week' : 'Your tier'}
@@ -168,9 +158,9 @@ export default function LeaguePage() {
         </ul>
       </Modal>
 
-      <div className="mx-auto max-w-2xl px-3">
+      <div className={embedded ? '' : 'mx-auto max-w-2xl px-3'}>
       {/* The room, or why there is none */}
-      <div className="mt-3 px-2 py-3" style={{ background: 'var(--clay-surface)', borderRadius: 'var(--clay-r-md)', border: '1px solid var(--clay-line)' }}>
+      <div className={`px-2 py-3 ${embedded ? 'mt-3 lg:mt-0' : 'mt-3'}`} style={{ background: 'var(--clay-surface)', borderRadius: 'var(--clay-r-md)', border: '1px solid var(--clay-line)' }}>
         {optedOut ? (
           <Empty
             mood="sleepy"

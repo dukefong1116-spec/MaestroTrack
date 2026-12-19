@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Bell, Check, Trophy } from 'lucide-react'
+import { Bell, Check } from 'lucide-react'
 import StreakFlame from '@/components/icons/StreakFlame'
 import { useAuthStore } from '@/stores/authStore'
 import { useFriendsStore } from '@/stores/friendsStore'
@@ -8,7 +8,8 @@ import { useStreak } from '@/hooks/useStreak'
 import { nudgeFriend } from '@/lib/firebase/friends'
 import { DUET_MIN, addDays } from '@/lib/friends/duet'
 import type { FriendPerson } from '@/types'
-import { QUESTS, questOf, questShares } from '@/lib/friends/quests'
+import { questOf, questShares } from '@/lib/friends/quests'
+import QuestIcon from './QuestIcon'
 import { BigButton, Face, duetView, firstOf, type DuetView } from './bits'
 
 const SOFT = 'var(--clay-dim)'
@@ -57,8 +58,8 @@ export default function FriendsMoment({ minutesBefore, onDone }: { minutesBefore
       style={{ background: 'var(--clay-page)', color: INK, paddingTop: 'calc(24px + env(safe-area-inset-top))' }}>
       <div className="mx-auto my-auto w-full max-w-md py-4">
         {hero && <Hero v={hero} me={me} ignite={!wasMine} reduced={!!reduced} />}
-        <p className="text-[12px] font-bold uppercase tracking-[.16em]" style={{ color: 'var(--clay-accent-ink)' }}>Your friends today</p>
-        <h2 className="mt-1 text-[26px] font-black leading-tight">
+        <p className="text-[12px] font-medium uppercase tracking-[.16em]" style={{ color: 'var(--clay-accent-ink)' }}>Your friends today</p>
+        <h2 className="mt-1 text-[26px] font-semibold leading-tight">
           {views.some((v) => v.on && v.me && v.them) ? 'Duets lit 🔥' : views.some((v) => v.on && v.me) ? 'Your half is done!' : views.some((v) => v.on) ? `${DUET_MIN} minutes lights your half` : 'Practise together'}
         </h2>
 
@@ -68,7 +69,7 @@ export default function FriendsMoment({ minutesBefore, onDone }: { minutesBefore
           ))}
         </div>
 
-        {said && <p className="mt-4 text-[14px] font-semibold" style={{ color: SOFT }}>{said}</p>}
+        {said && <p className="mt-4 text-[14px] font-medium" style={{ color: SOFT }}>{said}</p>}
       </div>
 
       <div className="mx-auto w-full max-w-md space-y-2.5 pt-4" style={{ paddingBottom: 'calc(28px + env(safe-area-inset-bottom))' }}>
@@ -100,8 +101,8 @@ function Row({ v, me, i, reduced, ignite, uid, monday, nudged }: {
 
   return (
     <motion.div className="relative overflow-hidden rounded-[20px] px-4 py-3.5 text-left" style={v.on && v.me && v.them
-        ? { background: 'linear-gradient(135deg,#FFF1DA 0%,var(--clay-surface) 70%)', boxShadow: 'inset 0 0 0 1.5px rgba(255,138,61,.35), 0 8px 20px rgba(255,138,61,.12)' }
-        : { background: 'var(--clay-surface)', boxShadow: `inset 0 0 0 1px ${LINE}, 0 6px 18px rgba(30,40,70,.06)` }}
+        ? { background: 'linear-gradient(135deg,#FFF1DA 0%,var(--clay-surface) 70%)', boxShadow: 'inset 0 0 0 1.5px rgba(255,138,61,.35)' }
+        : { background: 'var(--clay-surface)', boxShadow: `inset 0 0 0 1px ${LINE}` }}
       initial={reduced ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.12 }}>
       {ignite && lit && !reduced && (
         <motion.span aria-hidden className="pointer-events-none absolute left-[52px] top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full"
@@ -118,21 +119,21 @@ function Row({ v, me, i, reduced, ignite, uid, monday, nudged }: {
           <span className="rounded-full" style={{ boxShadow: `0 0 0 2.5px ${v.them ? '#FF8A3D' : LINE}` }}><Face p={v.person} size={38} /></span>
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[16px] font-bold">{v.person?.name ?? name}</p>
+          <p className="truncate text-[16px] font-medium">{v.person?.name ?? name}</p>
           <p className="text-[13px]" style={{ color: v.on && lit ? GOLD : SOFT }}>{status}</p>
         </div>
         {v.on && (
-          <motion.span key={`${v.count}-${lit}`} className="text-[26px] font-black tabular-nums" style={{ color: lit ? GOLD : SOFT }}
+          <motion.span key={`${v.count}-${lit}`} className="text-[26px] font-semibold tabular-nums" style={{ color: lit ? GOLD : SOFT }}
             initial={ignite && lit && !reduced ? { scale: 1.8, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }}>
             {v.count}
           </motion.span>
         )}
-        {!v.them && nudged && <span className="flex items-center gap-1 text-[12.5px] font-bold" style={{ color: SOFT }}><Check size={13} strokeWidth={3} />Nudged</span>}
+        {!v.them && nudged && <span className="flex items-center gap-1 text-[12.5px] font-medium" style={{ color: SOFT }}><Check size={13} strokeWidth={3} />Nudged</span>}
       </div>
       {q && (
         <div className="relative mt-3">
-          <div className="flex items-center justify-between text-[12px] font-bold" style={{ color: SOFT }}>
-            <span className="flex items-center gap-1"><Trophy size={13} color={GOLD} />{QUESTS[q.type]?.title ?? 'Quest'}</span>
+          <div className="flex items-center justify-between text-[12px] font-medium" style={{ color: SOFT }}>
+            <span className="flex items-center gap-1"><QuestIcon type={q.type} size={18} />Friend quest</span>
             <span className="tabular-nums">{q.done ? 'Done! 🎉' : `${Math.round(share * 100)}%`}</span>
           </div>
           <div className="mt-1.5 h-2.5 overflow-hidden rounded-full" style={{ background: '#FFE3C2' }}>
@@ -179,11 +180,11 @@ function Hero({ v, me, ignite, reduced }: { v: DuetView; me: FriendPerson; ignit
         </motion.span>
         <span className="rounded-full" style={{ boxShadow: '0 0 0 4px var(--clay-surface)' }}><Face p={v.person} size={64} /></span>
       </div>
-      <motion.p key={`n-${lit}`} className="text-[64px] font-black leading-none tabular-nums" style={{ color: lit ? GOLD : SOFT, textShadow: lit ? '0 0 22px rgba(255,170,60,.35)' : 'none' }}
+      <motion.p key={`n-${lit}`} className="text-[64px] font-semibold leading-none tabular-nums" style={{ color: lit ? GOLD : SOFT, textShadow: lit ? '0 0 22px rgba(255,170,60,.35)' : 'none' }}
         initial={lit && ignite && !reduced ? { scale: 1.6, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 13 }}>
         {v.count}
       </motion.p>
-      <p className="text-[15px] font-bold">{lit ? `day duet with ${firstOf(v.person)} — still burning!` : `day duet with ${firstOf(v.person)}`}</p>
+      <p className="text-[15px] font-medium">{lit ? `day duet with ${firstOf(v.person)} — still burning!` : `day duet with ${firstOf(v.person)}`}</p>
     </div>
   )
 }

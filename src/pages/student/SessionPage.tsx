@@ -67,7 +67,7 @@ import { SmallTimer, Counter } from '@/components/session/MiniTools'
 import { FinishPieceSheet, PlanNextSheet } from '@/components/session/AfterSave'
 import { useFriendsStore } from '@/stores/friendsStore'
 import { writeCard } from '@/lib/firebase/friends'
-import { FRIENDS_ON } from '@/lib/friends/flag'
+import { FEED_ON, FRIENDS_ON } from '@/lib/friends/flag'
 
 type Clip = {
   /** Also the IndexedDB key, so the durable copy and this one stay paired. */
@@ -991,7 +991,7 @@ export default function SessionPage() {
     // Friends' feed: this session as they will see it. Fire and forget —
     // saving never waits on it, and a failure here is not a failed save.
     const friends = useFriendsStore.getState()
-    if (FRIENDS_ON && friends.friendships.length && friends.prefs.showPractice) {
+    if (FRIENDS_ON && FEED_ON && friends.friendships.length && friends.prefs.showPractice) {
       void writeCard(uid, id, {
         date,
         minutes,
