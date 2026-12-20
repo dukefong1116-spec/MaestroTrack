@@ -115,7 +115,7 @@ function Bubble({ m, mine, name, onDelete }: { m: FriendMessage; mine: boolean; 
   if (m.kind === 'sticker') {
     return (
       <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-        <Femata mood={(m.sticker as FemataMood) ?? 'happy'} size={84} />
+        <Femata mood={FRIEND_STICKERS.find((s) => s === m.sticker) ?? 'happy'} size={84} />
       </div>
     )
   }

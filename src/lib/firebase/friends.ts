@@ -1,6 +1,6 @@
 import { onServerSnapshot } from './snapshotError'
 import {
-  collection, deleteField, doc, getDoc, limit, orderBy, query, setDoc, updateDoc, where, arrayRemove, arrayUnion,
+  collection, deleteField, doc, getDoc, limit, limitToLast, orderBy, query, setDoc, updateDoc, where, arrayRemove, arrayUnion,
   type Unsubscribe,
 } from 'firebase/firestore'
 import { auth, db } from './config'
@@ -35,8 +35,11 @@ async function call<T>(action: string, body: Record<string, unknown> = {}): Prom
   return out as T
 }
 
-export const getMyCode = () => call<{ code: string }>('myCode').then((r) => r.code)
-export const redeemCode = (code: string) => call<{ pair: string; friend: FriendPerson; already?: boolean }>('redeem', { code })
+/** Your Femata ID (lets someone ask) and your invite (your link and QR: friends straight away). */
+export const getMyCode = () => call<{ code: string; invite: string; chosen: boolean }>('myCode')
+/** Picks your Femata ID, once. */
+export const chooseId = (id: string) => call<{ code: string }>('chooseId', { id })
+export const redeemCode = (code: string) => call<{ pair?: string; friend: FriendPerson; already?: boolean; requested?: boolean }>('redeem', { code })
 export const removeFriend = (friend: string) => call('remove', { friend })
 export const blockFriend = (friend: string) => call('block', { friend })
 export const unblockFriend = (friend: string) => call('unblock', { friend })
@@ -142,7 +145,7 @@ export async function react(owner: string, cardId: string, me: string, k: Reacti
 
 export function subscribeChat(pair: string, cb: (list: FriendMessage[]) => void): Unsubscribe {
   return onServerSnapshot(
-    query(collection(db, 'chats', pair, 'messages'), orderBy('createdAt', 'asc'), limit(200)),
+    query(collection(db, 'chats', pair, 'messages'), orderBy('createdAt', 'asc'), limitToLast(200)),
     (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as FriendMessage)),
     () => cb([]),
   )

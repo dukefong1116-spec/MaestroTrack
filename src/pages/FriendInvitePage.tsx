@@ -5,7 +5,7 @@ import { BigButton, dim } from '@/components/friends/bits'
 import { useAuth } from '@/hooks/useAuth'
 import { useFriendsStore } from '@/stores/friendsStore'
 import { redeemCode } from '@/lib/firebase/friends'
-import { FRIENDS_ON, prettyCode } from '@/lib/friends/flag'
+import { FRIENDS_ON, inviteFrom } from '@/lib/friends/flag'
 import { holdPendingFriend } from '@/lib/utils/pendingFriend'
 
 /**
@@ -15,13 +15,14 @@ import { holdPendingFriend } from '@/lib/utils/pendingFriend'
  */
 export default function FriendInvitePage() {
   const { code: raw = '' } = useParams()
-  const code = raw.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 6)
+  const code = inviteFrom(raw) ?? ''
   const { profile, loading, provisional } = useAuth()
   const navigate = useNavigate()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [asked, setAsked] = useState(false)
 
-  useEffect(() => { if (!loading && !provisional && !profile && code.length === 6) holdPendingFriend(code) }, [loading, provisional, profile, code])
+  useEffect(() => { if (!loading && !provisional && !profile && code) holdPendingFriend(code) }, [loading, provisional, profile, code])
   if (!FRIENDS_ON) return <Navigate to="/start" replace />
 
   async function add() {
@@ -29,6 +30,7 @@ export default function FriendInvitePage() {
     setBusy(true); setError('')
     try {
       const r = await redeemCode(code)
+      if (r.requested) { setAsked(true); setBusy(false); return }
       useFriendsStore.getState().setJustAdded(r.friend.name)
       navigate('/student/friends', { replace: true })
     } catch (e) { setError((e as Error).message) }
@@ -41,11 +43,10 @@ export default function FriendInvitePage() {
         <Femata mood="happy" tone="glow" onDark size={110} />
         <p className="mt-4 text-[26px] font-bold leading-tight">A friend wants to practise<br />with you</p>
         <p className="mt-2 max-w-sm text-[14.5px]" style={{ color: '#B9C8E6' }}>Start a duet streak on Femata. Each day you both play 10 minutes, it grows. You each get a free streak freeze.</p>
-        <div className="mt-4 rounded-full px-4 py-2 text-[15px] font-extrabold tracking-[.18em]" style={{ background: 'rgba(255,255,255,.1)' }}>{prettyCode(code)}</div>
       </div>
       <div className="mx-auto w-full max-w-md space-y-3 px-6 pt-6">
         {loading || provisional ? null : profile?.role === 'student' ? (
-          <BigButton onClick={add} disabled={busy}>Add friend</BigButton>
+          <BigButton onClick={add} disabled={busy || asked}>{asked ? 'Request sent' : 'Add friend'}</BigButton>
         ) : profile ? (
           <p className="text-center text-[14px]" style={{ color: dim }}>Friends are for students’ accounts.</p>
         ) : (

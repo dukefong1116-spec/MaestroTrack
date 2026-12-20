@@ -1,4 +1,5 @@
 import type { Reaction } from '@/types'
+import { publicOrigin } from '@/lib/native'
 
 /**
  * Friends is switched on per deploy (VITE_FRIENDS=1): on staging first,
@@ -23,8 +24,12 @@ export const REACTIONS: { k: Reaction; label: string }[] = [
 /** The only words a kid pair can send — the rules hold the same list. */
 export const QUICK_REPLIES = ['Bravo!', 'Your turn!', 'Same time tomorrow?', 'Practising now', 'Done for today', 'Nice!'] as const
 
-/** Femata stickers a friend can send. */
+/** Femata stickers a friend can send — the rules hold the same list. */
 export const FRIEND_STICKERS = ['happy', 'excited', 'proud', 'wink', 'in-love', 'celebrate', 'cool', 'sleepy'] as const
 
-export const inviteUrl = (code: string) => `https://femataus.com/f/${code}`
-export const prettyCode = (code: string) => `${code.slice(0, 4)} ${code.slice(4)}`
+/** The secret part of an invite link, from a link, a scan or the address bar. An ID's 6 letters (early links) pass too: the server only asks with those. */
+export function inviteFrom(text: string): string | null {
+  const code = (/\/f\/([0-9A-Za-z]+)/.exec(text)?.[1] ?? text).replace(/[^0-9A-Za-z]/g, '').toUpperCase()
+  return code.length === 12 || code.length === 6 ? code : null
+}
+export const inviteUrl = (invite: string) => `${publicOrigin()}/f/${invite}`

@@ -10,6 +10,8 @@ import { EXPERIENCE, INSTRUMENT_GROUPS, MINUTES, MINUTE_LINES, instrumentFields 
 import { signUp, socialSignUp, type SocialProvider } from '@/lib/firebase/auth'
 import { CodeStep, EmailStep, PasswordStep, PhotoStep } from '@/components/onboarding/AccountSteps'
 import { updateUserProfile } from '@/lib/firebase/teacher'
+import { IdStep } from '@/components/friends/ChooseId'
+import { FRIENDS_ON } from '@/lib/friends/flag'
 import { takePendingInvite } from '@/lib/utils/pendingInvite'
 import { useAuth } from '@/hooks/useAuth'
 import type { ExperienceLevel } from '@/types'
@@ -24,8 +26,8 @@ import { enableNotifications } from '@/lib/notify/push'
  * Answers are kept for the visit (sessionStorage), so a reload mid-way
  * does not start over.
  */
-type Step = 'instrument' | 'name' | 'born' | 'experience' | 'days' | 'minutes' | 'email' | 'code' | 'password' | 'photo' | 'commit' | 'welcome' | 'notify' | 'widget'
-const ORDER: Step[] = ['instrument', 'name', 'born', 'experience', 'days', 'minutes', 'email', 'code', 'password', 'photo', 'commit', 'welcome', 'notify', 'widget']
+type Step = 'instrument' | 'name' | 'born' | 'experience' | 'days' | 'minutes' | 'email' | 'code' | 'password' | 'id' | 'photo' | 'commit' | 'welcome' | 'notify' | 'widget'
+const ORDER: Step[] = ['instrument', 'name', 'born', 'experience', 'days', 'minutes', 'email', 'code', 'password', ...(FRIENDS_ON ? ['id' as const] : []), 'photo', 'commit', 'welcome', 'notify', 'widget']
 
 interface Answers {
   picked: string[]; other: string; name: string
@@ -115,7 +117,7 @@ export default function SetupPage() {
     const { user, existing } = await socialSignUp(p, a.name, 'student', newAccount(legal))
     if (existing) { navigate('/', { replace: true }); return }
     localStorage.setItem(`maestro_role_${user.uid}`, 'student')
-    go('photo')
+    go(FRIENDS_ON ? 'id' : 'photo')
   }
 
   const full = step === 'welcome'
@@ -231,6 +233,7 @@ export default function SetupPage() {
                 return u
               }} />
           )}
+          {step === 'id' && <IdStep onDone={next} />}
           {step === 'photo' && <PhotoStep ask="Add a photo for your profile 📸" initial={a.name.trim()} onDone={next} />}
           {step === 'commit' && (
             <div className="flex flex-1 flex-col items-center justify-center text-center">

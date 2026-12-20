@@ -153,15 +153,15 @@ describe('chat', () => {
     await assertFails(setDoc(doc(as(ANA), 'chats', KIDPAIR, 'messages', 'a'), msg(ANA)))
     await assertSucceeds(setDoc(doc(as(ANA), 'chats', KIDPAIR, 'messages', 'b'), msg(ANA, { kind: 'quick', text: 'Bravo!' })))
     await assertFails(setDoc(doc(as(ANA), 'chats', KIDPAIR, 'messages', 'c'), msg(ANA, { kind: 'quick', text: 'come over' })))
-    await assertSucceeds(setDoc(doc(as(ANA), 'chats', KIDPAIR, 'messages', 'd'), { from: ANA, kind: 'sticker', sticker: 'proud', createdAt: 'x' }))
+    await assertSucceeds(setDoc(doc(as(ANA), 'chats', KIDPAIR, 'messages', 'd'), { from: ANA, kind: 'sticker', sticker: 'proud', createdAt: '2026-12-09T10:00:00.000Z' }))
   })
   it('a take message needs the take sent to them, and their yes to takes', async () => {
-    await assertSucceeds(setDoc(doc(as(ANA), 'chats', PAIR, 'messages', 'a'), { from: ANA, kind: 'take', takeId: 'take1', createdAt: 'x' }))
-    await assertFails(setDoc(doc(as(ANA), 'chats', PAIR, 'messages', 'b'), { from: ANA, kind: 'take', takeId: 'take2', createdAt: 'x' }))
+    await assertSucceeds(setDoc(doc(as(ANA), 'chats', PAIR, 'messages', 'a'), { from: ANA, kind: 'take', takeId: 'take1', createdAt: '2026-12-09T10:00:00.000Z' }))
+    await assertFails(setDoc(doc(as(ANA), 'chats', PAIR, 'messages', 'b'), { from: ANA, kind: 'take', takeId: 'take2', createdAt: '2026-12-09T10:00:00.000Z' }))
   })
   it('a card message must point at your own card', async () => {
-    await assertSucceeds(setDoc(doc(as(ANA), 'chats', PAIR, 'messages', 'a'), { from: ANA, kind: 'card', cardId: 's1', createdAt: 'x' }))
-    await assertFails(setDoc(doc(as(MIA), 'chats', PAIR, 'messages', 'b'), { from: MIA, kind: 'card', cardId: 's1', createdAt: 'x' }))
+    await assertSucceeds(setDoc(doc(as(ANA), 'chats', PAIR, 'messages', 'a'), { from: ANA, kind: 'card', cardId: 's1', createdAt: '2026-12-09T10:00:00.000Z' }))
+    await assertFails(setDoc(doc(as(MIA), 'chats', PAIR, 'messages', 'b'), { from: MIA, kind: 'card', cardId: 's1', createdAt: '2026-12-09T10:00:00.000Z' }))
   })
   it('no edits; you delete only your own', async () => {
     await assertFails(updateDoc(doc(as(MIA), 'chats', PAIR, 'messages', 'm1'), { text: 'edited' }))

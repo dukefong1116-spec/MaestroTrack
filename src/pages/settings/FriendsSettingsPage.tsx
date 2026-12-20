@@ -6,7 +6,7 @@ import InviteSheet from '@/components/friends/InviteSheet'
 import { useAuthStore } from '@/stores/authStore'
 import { useFriendsStore } from '@/stores/friendsStore'
 import { savePrefs, unblockFriend } from '@/lib/firebase/friends'
-import { FEED_ON, prettyCode } from '@/lib/friends/flag'
+import { FEED_ON } from '@/lib/friends/flag'
 import type { FriendPrefs } from '@/types'
 
 const hour = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' })
@@ -39,7 +39,7 @@ export default function FriendsSettingsPage() {
       </Panel>
       <Panel>
         <NavRow first label="Quiet hours" value={`${hour(prefs.quiet.from)} – ${hour(prefs.quiet.to)}`} onClick={() => setQuiet(true)} />
-        <NavRow label="My friend code" value={profile.friendCode ? prettyCode(profile.friendCode) : 'Make one'} onClick={() => setInviting(true)} />
+        <NavRow label="My Femata ID" value={profile.friendCode ?? 'Choose one'} onClick={() => setInviting(true)} />
         {blocked.length === 0 && <FactRow label="Blocked" value="None" />}
       </Panel>
       {blocked.length > 0 && (
@@ -54,7 +54,7 @@ export default function FriendsSettingsPage() {
       )}
       <div className="flex gap-3 rounded-[var(--clay-r-md)] px-4 py-3.5" style={{ background: 'var(--clay-bg)' }}>
         <span className="mt-0.5" style={{ color: 'var(--clay-dim)' }}><Lock size={16} /></span>
-        <p className="text-[13px] leading-snug" style={{ color: 'var(--clay-dim)' }}>Friends join only with your link, QR code or friend code. Nobody can find you by searching, and your teacher can’t read your chats.</p>
+        <p className="text-[13px] leading-snug" style={{ color: 'var(--clay-dim)' }}>Friends join only with your link or QR code, or by asking with your Femata ID. You say yes or no, and your teacher can’t read your chats.</p>
       </div>
       <InviteSheet open={inviting} onClose={() => setInviting(false)} />
       <Modal open={quiet} onClose={() => setQuiet(false)} title="Quiet hours" size="sm">

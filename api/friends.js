@@ -1,8 +1,9 @@
 /**
  * /api/friends — POST { action, ... } with the caller's ID token:
  *
- *   myCode                      your Femata ID (made once), also your invite code
- *   redeem   { code, tzOffset } become friends with the code's owner (link or QR)
+ *   myCode                      your Femata ID and your invite (each made once)
+ *   chooseId { id }             pick your Femata ID, once and for good
+ *   redeem   { code, tzOffset } become friends with an invite's owner (link or QR)
  *   request  { id }             ask to be friends with the owner of an ID
  *   accept   { from }           yes to a request; ignore { from } no; cancel { to } take yours back
  *   remove   { friend }         stop being friends
@@ -25,6 +26,7 @@ import * as F from './_lib/friends.js'
 
 const ACTIONS = {
   myCode: (uid) => F.myCode(uid),
+  chooseId: (uid, b) => F.chooseId(uid, b.id),
   redeem: (uid, b) => F.redeem(uid, b.code, { tzOffset: Number(b.tzOffset) || 0 }),
   request: (uid, b) => F.request(uid, b.id, { tzOffset: Number(b.tzOffset) || 0 }),
   accept: (uid, b) => F.accept(uid, b.from, { tzOffset: Number(b.tzOffset) || 0 }),
@@ -46,6 +48,7 @@ const post = handler(async (req) => {
   const body = await jsonBody(req)
   const run = Object.hasOwn(ACTIONS, body.action) ? ACTIONS[body.action] : null
   if (!run) throw new HttpError(400, 'Unknown action.')
+  for (const k of ['friend', 'from', 'to', 'code', 'id']) if (body[k] !== undefined && typeof body[k] !== 'string') throw new HttpError(400, 'Who?')
   return run(uid, body)
 })
 
@@ -57,7 +60,7 @@ async function invitePage(req, res) {
   const owner = await F.codeOwner(code).catch(() => null)
   const title = owner ? `${owner.name} wants to practise with you` : 'Practise with a friend on Femata'
   const description = owner
-    ? `Join ${owner.name} on Femata and keep a duet streak going together. Code ${code.toUpperCase()}.`
+    ? `Join ${owner.name} on Femata and keep a duet streak going together.`
     : 'Keep a duet streak going with a friend on Femata.'
   let shell = ''
   try {
@@ -72,7 +75,7 @@ async function invitePage(req, res) {
 <meta name="twitter:card" content="summary">
 <meta name="robots" content="noindex">`
   const html = shell.includes('</head>')
-    ? shell.replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`).replace('</head>', `${tags}\n</head>`)
+    ? shell.replace(/<title>[^<]*<\/title>/, () => `<title>${esc(title)}</title>`).replace('</head>', () => `${tags}\n</head>`)
     : `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title>${tags}<meta http-equiv="refresh" content="0;url=/"></head><body></body></html>`
   res.statusCode = 200
   res.setHeader('content-type', 'text/html; charset=utf-8')

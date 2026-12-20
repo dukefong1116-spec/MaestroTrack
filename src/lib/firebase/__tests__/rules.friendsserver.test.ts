@@ -33,7 +33,7 @@ const run = (end, n) => Array.from({ length: n }, (_, i) => D.addDays(end, -(n -
 const fr = async (pair) => (await store.doc(`friendships/${pair}`).get()).data()
 
 async function friends(a, b) {
-  const { code } = await F.myCode(a)
+  const { invite: code } = await F.myCode(a)
   return F.redeem(b, code, { nowMs: NOW })
 }
 
@@ -49,7 +49,7 @@ describe('codes and redeeming', () => {
     await user('t', { role: 'teacher' })
     await expect(F.myCode('t')).rejects.toThrow(/students/)
     await user('ana', { birthYear: null }); await user('mia')
-    const { code } = await F.myCode('mia')
+    const { invite: code } = await F.myCode('mia')
     await expect(F.redeem('ana', code, { nowMs: NOW })).rejects.toThrow(/birth year/)
   })
 
@@ -72,36 +72,36 @@ describe('codes and redeeming', () => {
 
   it('refuses your own code, a wrong code and a teacher', async () => {
     await user('ana')
-    const { code } = await F.myCode('ana')
+    const { invite: code } = await F.myCode('ana')
     await expect(F.redeem('ana', code, { nowMs: NOW })).rejects.toThrow(/own code/)
     await user('mia')
-    await expect(F.redeem('mia', 'ZZZZZZ', { nowMs: NOW })).rejects.toThrow(/isn’t right/)
+    await expect(F.redeem('mia', 'ZZZZZZZZZZZZ', { nowMs: NOW })).rejects.toThrow(/isn’t right/)
     await user('t', { role: 'teacher' })
     await expect(F.redeem('t', code, { nowMs: NOW })).rejects.toThrow(/students/)
   })
 
   it('refuses when either has blocked the other', async () => {
     await user('ana', { blocked: ['mia'] }); await user('mia')
-    const { code } = await F.myCode('ana')
+    const { invite: code } = await F.myCode('ana')
     await expect(F.redeem('mia', code, { nowMs: NOW })).rejects.toThrow(/isn’t right/)
   })
 
   it('refuses when a studio has friends switched off', async () => {
     await user('t', { role: 'teacher', studioFriendsOff: true })
     await user('ana'); await user('mia', { teacherId: 't' })
-    const { code } = await F.myCode('ana')
+    const { invite: code } = await F.myCode('ana')
     await expect(F.redeem('mia', code, { nowMs: NOW })).rejects.toThrow(/studio/)
   })
 
   it('limits tries', async () => {
     await user('mia')
-    for (let i = 0; i < 10; i++) await F.redeem('mia', 'ZZZZZZ', { nowMs: NOW }).catch(() => {})
-    await expect(F.redeem('mia', 'ZZZZZZ', { nowMs: NOW })).rejects.toThrow(/Too many/)
+    for (let i = 0; i < 10; i++) await F.redeem('mia', 'ZZZZZZZZZZZZ', { nowMs: NOW }).catch(() => {})
+    await expect(F.redeem('mia', 'ZZZZZZZZZZZZ', { nowMs: NOW })).rejects.toThrow(/Too many/)
   })
 
   it('names the code owner by first name only', async () => {
     await user('ana', { displayName: 'Ana Lopez' })
-    const { code } = await F.myCode('ana')
+    const { invite: code } = await F.myCode('ana')
     expect(await F.codeOwner(code.toLowerCase())).toEqual({ uid: 'ana', name: 'Ana' })
     expect(await F.codeOwner('nope')).toBeNull()
   })
@@ -125,7 +125,7 @@ describe('ending a friendship', () => {
     await user('ana'); await user('mia')
     await friends('ana', 'mia')
     await F.block('ana', 'mia')
-    const { code } = await F.myCode('ana')
+    const { invite: code } = await F.myCode('ana')
     await expect(F.redeem('mia', code, { nowMs: NOW })).rejects.toThrow(/isn’t right/)
     await F.unblock('ana', 'mia')
     await expect(F.redeem('mia', code, { nowMs: NOW })).resolves.toMatchObject({ pair: 'ana_mia' })

@@ -8,7 +8,8 @@ import Femata from '@/components/femata/Femata'
 import { useAuthStore } from '@/stores/authStore'
 import { useFriendsStore } from '@/stores/friendsStore'
 import { acceptRequest, cancelRequest, ignoreRequest, redeemCode, sendRequest } from '@/lib/firebase/friends'
-import { prettyCode } from '@/lib/friends/flag'
+import { inviteFrom } from '@/lib/friends/flag'
+import { ID_MAX, cleanId, idProblem } from '@/lib/friends/ids'
 import type { FriendPerson, FriendRequest } from '@/types'
 import { BigButton, Chip, Face, dim, firstOf, ink } from './bits'
 import BirthYear from './BirthYear'
@@ -72,8 +73,8 @@ export function AddByIdSheet({ open, onClose }: { open: boolean; onClose: () => 
   useEffect(() => { if (!open) { setId(''); setError(''); setSaid('') } }, [open])
 
   async function send() {
-    const clean = id.replace(/[^0-9A-Za-z]/g, '').toUpperCase()
-    if (clean.length !== 6) { setError('A Femata ID is 6 letters and numbers.'); return }
+    const clean = cleanId(id)
+    if (idProblem(clean)) { setError('That doesn’t look like a Femata ID.'); return }
     setBusy(true); setError(''); setSaid('')
     try {
       const r = await sendRequest(clean)
@@ -94,15 +95,15 @@ export function AddByIdSheet({ open, onClose }: { open: boolean; onClose: () => 
             ref={input}
             autoFocus
             value={id}
-            onChange={(e) => { setId(e.target.value.toUpperCase()); setError('') }}
+            onChange={(e) => { setId(e.target.value.replace(/\s/g, '')); setError('') }}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); input.current?.blur(); void send() } }}
-            placeholder="e.g. 7K2QFM"
-            maxLength={9}
-            autoCapitalize="characters"
+            placeholder="e.g. mia_plays"
+            maxLength={ID_MAX + 1}
+            autoCapitalize="none"
             autoComplete="off"
             enterKeyHint="send"
             aria-label="Friend’s Femata ID"
-            className="mt-4 h-12 w-full rounded-[var(--clay-r-md)] px-4 text-center text-[19px] font-extrabold tracking-[.2em] outline-none"
+            className="mt-4 h-12 w-full rounded-[var(--clay-r-md)] px-4 text-center text-[18px] font-semibold outline-none"
             style={{ background: 'var(--clay-bg)', color: ink }}
           />
           <div className="mt-3"><BigButton onClick={send} disabled={busy || !id.trim()}><UserPlus size={19} />Send request</BigButton></div>
@@ -122,13 +123,12 @@ export function ScanSheet({ open, onClose }: { open: boolean; onClose: () => voi
   useEffect(() => { if (!open) { setSaid(''); setError('') } }, [open])
 
   async function found(text: string) {
-    const m = /\/f\/([0-9A-Za-z]{6})/.exec(text)
-    const code = (m ? m[1] : text).replace(/[^0-9A-Za-z]/g, '').toUpperCase()
-    if (code.length !== 6) { setError('That isn’t a Femata invite code.'); return }
+    const code = inviteFrom(text)
+    if (!code) { setError('That isn’t a Femata invite code.'); return }
     try {
       const r = await redeemCode(code)
-      useFriendsStore.getState().setJustAdded(r.friend.name)
-      setSaid(r.already ? `You and ${firstOf(r.friend)} are already friends.` : `You and ${firstOf(r.friend)} are friends now 🎉`)
+      if (!r.requested) useFriendsStore.getState().setJustAdded(r.friend.name)
+      setSaid(r.already ? `You and ${firstOf(r.friend)} are already friends.` : r.requested ? `Request sent to ${firstOf(r.friend)}.` : `You and ${firstOf(r.friend)} are friends now 🎉`)
     } catch (e) { setError(errText(e)) }
   }
 
@@ -230,7 +230,7 @@ export function MyId({ code }: { code: string | null }) {
   return (
     <div className="flex items-center gap-2 rounded-full px-4 py-2" style={{ background: 'var(--clay-bg)' }}>
       <span className="text-[12px] font-bold uppercase tracking-widest" style={{ color: dim }}>Femata ID</span>
-      <span className="text-[17px] font-extrabold tracking-[.18em]" style={{ color: ink }}>{code ? prettyCode(code) : '······'}</span>
+      <span className="text-[17px] font-semibold" style={{ color: ink }}>{code ?? '······'}</span>
     </div>
   )
 }

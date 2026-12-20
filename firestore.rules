@@ -1154,12 +1154,16 @@ service cloud.firestore {
     function validFriendMessage(d, pairId) {
       let kid = get(/databases/$(database)/documents/friendships/$(pairId)).data.get('kid', false) == true;
       let other = otherIn(pairId);
-      return d.keys().hasOnly(['from', 'kind', 'text', 'sticker', 'cardId', 'takeId', 'createdAt'])
+      // Each kind carries its own field and no other, so there is nowhere
+      // to slip words to someone under 13.
+      let field = {'text': 'text', 'quick': 'text', 'sticker': 'sticker', 'card': 'cardId', 'take': 'takeId'}[d.kind];
+      return d.keys().hasOnly(['from', 'kind', 'createdAt', field])
         && d.from == uid()
         && d.createdAt is string
+        && d.createdAt.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$')
         && ((d.kind == 'text' && !kid && d.text is string && d.text.size() > 0 && d.text.size() <= 500)
             || (d.kind == 'quick' && d.text in ['Bravo!', 'Your turn!', 'Same time tomorrow?', 'Practising now', 'Done for today', 'Nice!'])
-            || (d.kind == 'sticker' && d.sticker is string && d.sticker.size() <= 20)
+            || (d.kind == 'sticker' && d.sticker in ['happy', 'excited', 'proud', 'wink', 'in-love', 'celebrate', 'cool', 'sleepy'])
             || (d.kind == 'card' && d.cardId is string
                 && exists(/databases/$(database)/documents/friendCards/$(uid())/cards/$(d.cardId)))
             || (d.kind == 'take' && !kid && d.takeId is string

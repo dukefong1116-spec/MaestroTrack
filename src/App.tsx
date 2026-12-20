@@ -241,7 +241,7 @@ function DataProvider({ children }: { children: React.ReactNode }) {
   // The weekly league follows the session log; students only.
   useLeagueSync(profile?.role === 'student' ? profile?.uid : undefined, profile?.leagueOptOut, profile?.league?.roomId)
   // Friendships and duets, live; an invite link opened before signing up.
-  useFriends(profile?.role === 'student' ? profile?.uid : undefined, profile?.birthYear, profile?.friendCode)
+  useFriends(profile?.role === 'student' ? profile?.uid : undefined, profile?.birthYear)
   // Spends a freeze on a missed day and records a finished comeback.
   useStreakUpkeep(profile?.role === 'student' ? profile?.uid : undefined)
   usePrefetchTabs(profile?.role === 'student' || profile?.role === 'teacher' ? profile.role : undefined)

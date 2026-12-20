@@ -31,10 +31,15 @@ import {
   QUESTS, REWARD, QUEST_DAYS, QUESTS_MAX, QUEST_FREEZES_PER_MONTH, FRESH_DAYS, SWAP_HOURS,
   eligible, weeklyDraw, questGoals, questProgress, questOf, questText, mondayOf,
 } from '../../src/lib/friends/quests.js'
+import { cleanId, idProblem } from '../../src/lib/friends/ids.js'
 
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
-const CODE_RE = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/
+/** The secret in an invite link: long, so it can't be guessed, and not the ID. */
+const INVITE_RE = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{12}$/
+/** Reports one person can send a day; each one is an email to a person. */
+const REPORTS_PER_DAY = 5
 const UID_RE = /^[\w-]{1,128}$/
+const isUid = (x) => typeof x === 'string' && UID_RE.test(x)
 /** Wrong or right, codes tried per hour by one person. */
 const TRIES_PER_HOUR = 10
 /** Invite freezes one person can earn in a calendar month. */
@@ -101,52 +106,98 @@ async function practiceOf(uid, user, tz, nowMs) {
 
 /* ── codes ─────────────────────────────────────────────────────────── */
 
-/** Your Femata ID: made once, the first time the app asks (right after sign-up). */
-export async function myCode(uid) {
-  const user = await student(uid)
-  if (user.friendCode) return { code: user.friendCode }
+/** A new random code of `length` in `col`, this person's. */
+async function newCode(col, uid, length) {
   for (let i = 0; i < 8; i++) {
-    const code = Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')
+    const code = Array.from({ length }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')
     try {
-      await db().doc(`friendCodes/${code}`).create({ uid, createdAt: iso(Date.now()) })
-    } catch {
-      continue // taken
-    }
-    await db().doc(`users/${uid}`).update({ friendCode: code })
-    return { code }
+      await db().doc(`${col}/${code}`).create({ uid, createdAt: iso(Date.now()) })
+      return code
+    } catch { /* taken */ }
   }
   throw new HttpError(503, 'Try again.')
 }
 
-/** Who a code belongs to, for the invite page — first name only. */
+/**
+ * Your Femata ID and your invite. They are different on purpose: an ID
+ * gets read out, guessed and passed around, so it only lets someone ask;
+ * the invite (your link and QR) makes you friends straight away, so it is
+ * long, random, and kept where only the server reads (friendInvites,
+ * friendState). An ID not chosen yet is a random one, and can be chosen
+ * once (chooseId).
+ */
+export async function myCode(uid) {
+  const user = await student(uid)
+  let code = user.friendCode
+  if (!code) {
+    const made = await newCode('friendCodes', uid, 6)
+    code = await db().runTransaction(async (tx) => {
+      const now = (await tx.get(db().doc(`users/${uid}`))).data()?.friendCode
+      if (now) tx.delete(db().doc(`friendCodes/${made}`))
+      else tx.update(db().doc(`users/${uid}`), { friendCode: made })
+      return now ?? made
+    })
+  }
+  let invite = (await data(`friendState/${uid}`))?.invite
+  if (!invite) {
+    invite = await newCode('friendInvites', uid, 12)
+    await db().doc(`friendState/${uid}`).set({ invite }, { merge: true })
+  }
+  return { code, invite, chosen: (await data(`friendCodes/${code.toUpperCase()}`))?.chosen === true }
+}
+
+/** Picks your Femata ID: once, then it's yours for good. */
+export async function chooseId(uid, raw, { nowMs = Date.now() } = {}) {
+  const id = cleanId(raw)
+  const problem = idProblem(id)
+  if (problem) throw new HttpError(400, problem)
+  await student(uid)
+  await limitTries(uid, nowMs, 'idTries', 30)
+  const key = id.toUpperCase()
+  await db().runTransaction(async (tx) => {
+    const userRef = db().doc(`users/${uid}`)
+    const ref = db().doc(`friendCodes/${key}`)
+    const old = (await tx.get(userRef)).data()?.friendCode?.toUpperCase()
+    const taken = (await tx.get(ref)).data()
+    const oldRef = old ? db().doc(`friendCodes/${old}`) : null
+    if (oldRef && (await tx.get(oldRef)).data()?.chosen) throw new HttpError(403, 'Your Femata ID is already set.')
+    if (taken && taken.uid !== uid) throw new HttpError(409, 'That one is taken. Try another.')
+    if (oldRef && old !== key) tx.delete(oldRef)
+    tx.set(ref, { uid, chosen: true, createdAt: iso(nowMs) })
+    tx.update(userRef, { friendCode: id })
+  })
+  return { code: id }
+}
+
+/** Whose invite this is, for the link's page — first name only, and never from an ID. */
 export async function codeOwner(raw) {
   const code = String(raw ?? '').toUpperCase()
-  if (!CODE_RE.test(code)) return null
-  const c = await data(`friendCodes/${code}`)
+  if (!INVITE_RE.test(code)) return null
+  const c = await data(`friendInvites/${code}`)
   if (!c) return null
   const user = await data(`users/${c.uid}`)
   return user ? { uid: c.uid, name: firstName(user.displayName) ?? 'A friend' } : null
 }
 
-async function limitTries(uid, nowMs) {
+async function limitTries(uid, nowMs, field = 'tries', max = TRIES_PER_HOUR) {
   const ref = db().doc(`friendState/${uid}`)
   await db().runTransaction(async (tx) => {
     const s = (await tx.get(ref)).data() ?? {}
-    const tries = (s.tries ?? []).filter((t) => nowMs - t < 3_600_000)
-    if (tries.length >= TRIES_PER_HOUR) throw new HttpError(429, 'Too many tries. Wait a bit.')
-    tx.set(ref, { tries: [...tries, nowMs] }, { merge: true })
+    const tries = (s[field] ?? []).filter((t) => nowMs - t < 3_600_000)
+    if (tries.length >= max) throw new HttpError(429, 'Too many tries. Wait a bit.')
+    tx.set(ref, { [field]: [...tries, nowMs] }, { merge: true })
   })
 }
 
 /** The person behind a code or ID, checked: both students, nobody blocked, friends allowed. */
 async function reach(uid, raw, nowMs, what = 'code') {
-  const code = String(raw ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '')
+  const code = cleanId(raw).toUpperCase()
   const wrong = `That ${what} isn’t right.`
-  if (!CODE_RE.test(code)) throw new HttpError(400, wrong)
+  if (what === 'ID' ? idProblem(code) : !INVITE_RE.test(code)) throw new HttpError(400, wrong)
   await limitTries(uid, nowMs)
   const me = await student(uid)
   if (!Number.isInteger(me.birthYear)) throw new HttpError(400, 'Add your birth year first.')
-  const c = await data(`friendCodes/${code}`)
+  const c = await data(`${what === 'ID' ? 'friendCodes' : 'friendInvites'}/${code}`)
   if (!c) throw new HttpError(404, wrong)
   const other = c.uid
   if (other === uid) throw new HttpError(400, `That’s your own ${what}.`)
@@ -157,8 +208,12 @@ async function reach(uid, raw, nowMs, what = 'code') {
   return { me, other, them }
 }
 
-/** An invite link or its QR: the owner shared it, so you're friends straight away. */
+/**
+ * An invite link or its QR: the owner shared it, so you're friends straight
+ * away. A link made from an ID (the first ones were) only asks.
+ */
 export async function redeem(uid, raw, { tzOffset = 0, nowMs = Date.now() } = {}) {
+  if (String(raw ?? '').length === 6) return request(uid, raw, { tzOffset, nowMs })
   const { me, other, them } = await reach(uid, raw, nowMs)
   return befriend(uid, me, other, them, { by: other, kind: 'friend-joined', tzOffset, nowMs })
 }
@@ -203,16 +258,19 @@ export async function request(uid, rawId, { tzOffset = 0, nowMs = Date.now() } =
   }
   const sent = await db().collection('friendRequests').where('from', '==', uid).get()
   if (sent.size >= FRIENDS_MAX) throw new HttpError(400, 'You have too many requests waiting.')
+  // Until they say yes you see only the ID you typed: IDs can be guessed,
+  // and a guess must not turn up someone's name and picture.
+  const asked = { name: them.friendCode }
   await db().doc(`friendRequests/${uid}_${other}`).set({
-    from: uid, to: other, people: { [uid]: person(uid, me), [other]: person(other, them) }, at: iso(nowMs),
+    from: uid, to: other, people: { [uid]: person(uid, me), [other]: asked }, at: iso(nowMs),
   })
   sendToUser(other, 'friend-request', { friend: firstName(me.displayName) ?? 'Someone' }, `request:${uid}:${other}`, nowMs).catch(() => {})
-  return { friend: person(other, them), requested: true }
+  return { friend: asked, requested: true }
 }
 
 /** Yes to a request sent to you. */
 export async function accept(uid, from, { tzOffset = 0, nowMs = Date.now() } = {}) {
-  if (!UID_RE.test(String(from))) throw new HttpError(400, 'Who?')
+  if (!isUid(from)) throw new HttpError(400, 'Who?')
   if (!(await db().doc(`friendRequests/${from}_${uid}`).get()).exists) throw new HttpError(404, 'That request has gone.')
   const me = await student(uid)
   if (!Number.isInteger(me.birthYear)) throw new HttpError(400, 'Add your birth year first.')
@@ -227,14 +285,14 @@ export async function accept(uid, from, { tzOffset = 0, nowMs = Date.now() } = {
 
 /** No to a request sent to you, quietly: they aren't told. */
 export async function ignore(uid, from) {
-  if (!UID_RE.test(String(from))) throw new HttpError(400, 'Who?')
+  if (!isUid(from)) throw new HttpError(400, 'Who?')
   await db().doc(`friendRequests/${from}_${uid}`).delete()
   return { ignored: true }
 }
 
 /** Takes back a request you sent. */
 export async function cancel(uid, to) {
-  if (!UID_RE.test(String(to))) throw new HttpError(400, 'Who?')
+  if (!isUid(to)) throw new HttpError(400, 'Who?')
   await db().doc(`friendRequests/${uid}_${to}`).delete()
   return { cancelled: true }
 }
@@ -254,8 +312,11 @@ async function deleteAll(query) {
 
 /** Ends a friendship: the chat goes, and takes sent either way are unsent. */
 export async function removeFriend(uid, friend) {
-  if (!UID_RE.test(String(friend))) throw new HttpError(400, 'Who?')
+  if (!isUid(friend)) throw new HttpError(400, 'Who?')
   const pair = pairOf(uid, friend)
+  // The friendship first: it is what lets them in, so if tidying up after
+  // it ever fails, they are already out.
+  await db().doc(`friendships/${pair}`).delete()
   await deleteAll(db().collection(`chats/${pair}/messages`))
   for (const [owner, reader] of [[uid, friend], [friend, uid]]) {
     const snap = await db().collection('recordings').where('sharedWith', 'array-contains', reader).get()
@@ -264,18 +325,20 @@ export async function removeFriend(uid, friend) {
     for (const d of snap.docs) if (d.data().userId === owner) { batch.update(d.ref, { sharedWith: FieldValue.arrayRemove(reader) }); n++ }
     if (n) await batch.commit()
   }
-  await db().doc(`friendships/${pair}`).delete()
   return { removed: true }
 }
 
 export async function block(uid, friend) {
-  await removeFriend(uid, friend)
+  if (!isUid(friend)) throw new HttpError(400, 'Who?')
+  // Blocked before removed, so there is no moment to slip back in.
   await db().doc(`users/${uid}`).update({ blocked: FieldValue.arrayUnion(friend) })
+  await Promise.all([`${uid}_${friend}`, `${friend}_${uid}`].map((id) => db().doc(`friendRequests/${id}`).delete()))
+  await removeFriend(uid, friend)
   return { blocked: true }
 }
 
 export async function unblock(uid, friend) {
-  if (!UID_RE.test(String(friend))) throw new HttpError(400, 'Who?')
+  if (!isUid(friend)) throw new HttpError(400, 'Who?')
   await db().doc(`users/${uid}`).update({ blocked: FieldValue.arrayRemove(friend) })
   return { blocked: false }
 }
@@ -283,7 +346,7 @@ export async function unblock(uid, friend) {
 /* ── duets ─────────────────────────────────────────────────────────── */
 
 async function mustBeFriends(uid, friend) {
-  if (!UID_RE.test(String(friend))) throw new HttpError(400, 'Who?')
+  if (!isUid(friend)) throw new HttpError(400, 'Who?')
   const pair = pairOf(uid, friend)
   const f = await data(`friendships/${pair}`)
   if (!f || !f.members.includes(uid)) throw new HttpError(404, 'You’re not friends.')
@@ -361,9 +424,11 @@ export async function nudge(uid, friend, { tzOffset = 0, nowMs = Date.now() } = 
   const stateRef = db().doc(`friendState/${uid}`)
   const allowed = await db().runTransaction(async (tx) => {
     const st = (await tx.get(stateRef)).data() ?? {}
-    const sent = st.nudgeDay === myDay ? st.nudgeCount ?? 0 : 0
-    if (sent >= NUDGES_PER_DAY) return false
-    tx.set(stateRef, { nudgeDay: myDay, nudgeCount: sent + 1 }, { merge: true })
+    // The times, not a count for a named day: a made-up time zone would
+    // change the name of the day and start the count again.
+    const sent = (st.nudgeTimes ?? []).filter((t) => localDay(t, myTz) === myDay)
+    if (sent.length >= NUDGES_PER_DAY) return false
+    tx.set(stateRef, { nudgeTimes: [...sent, nowMs] }, { merge: true })
     return true
   })
   if (!allowed) return { sent: false, reason: 'daily', left }
@@ -577,12 +642,19 @@ async function reward(ref, f, nowMs) {
 /* ── reports ───────────────────────────────────────────────────────── */
 
 export async function report(uid, friend, reason) {
-  if (!UID_RE.test(String(friend))) throw new HttpError(400, 'Who?')
+  if (!isUid(friend)) throw new HttpError(400, 'Who?')
+  const nowMs = Date.now()
+  const stateRef = db().doc(`friendState/${uid}`)
+  await db().runTransaction(async (tx) => {
+    const recent = ((await tx.get(stateRef)).data()?.reports ?? []).filter((t) => nowMs - t < 86_400_000)
+    if (recent.length >= REPORTS_PER_DAY) throw new HttpError(429, `That’s a lot of reports today. Email ${HELP_EMAIL} and we’ll help.`)
+    tx.set(stateRef, { reports: [...recent, nowMs] }, { merge: true })
+  })
   const pair = pairOf(uid, friend)
   const snap = await db().collection(`chats/${pair}/messages`).orderBy('createdAt', 'desc').limit(20).get()
   const lines = snap.docs.reverse().map((d) => {
     const m = d.data()
-    return `${m.createdAt} ${m.from === uid ? 'reporter' : 'reported'}: [${m.kind}] ${m.text ?? m.sticker ?? m.takeId ?? m.cardId ?? ''}`
+    return `${clip(m.createdAt, 30)} ${m.from === uid ? 'reporter' : 'reported'}: [${clip(m.kind, 10)}] ${clip(m.text ?? m.sticker ?? m.takeId ?? m.cardId, 500)}`
   })
   const text = [
     `Reporter: ${uid}`,

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useFriendsStore } from '@/stores/friendsStore'
-import { getMyCode, getPrefs, redeemCode, subscribeFriendships, subscribeLastMessage, subscribeRequests } from '@/lib/firebase/friends'
+import { getPrefs, redeemCode, subscribeFriendships, subscribeLastMessage, subscribeRequests } from '@/lib/firebase/friends'
 import { takePendingFriend, holdPendingFriend } from '@/lib/utils/pendingFriend'
 import { FRIENDS_ON } from '@/lib/friends/flag'
 
@@ -10,7 +10,7 @@ import { FRIENDS_ON } from '@/lib/friends/flag'
  * before signing up: once there is an account with a birth year, the held
  * code is redeemed.
  */
-export function useFriends(uid: string | undefined, birthYear: number | undefined, friendCode?: string) {
+export function useFriends(uid: string | undefined, birthYear: number | undefined) {
   useEffect(() => {
     const { setFriendships, setPrefs, setRequests, reset } = useFriendsStore.getState()
     if (!uid || !FRIENDS_ON) { reset(); return }
@@ -19,11 +19,6 @@ export function useFriends(uid: string | undefined, birthYear: number | undefine
     const b = subscribeRequests(uid, setRequests)
     return () => { a(); b() }
   }, [uid])
-
-  // Every student gets a Femata ID as soon as they have an account.
-  useEffect(() => {
-    if (uid && FRIENDS_ON && !friendCode) void getMyCode().catch(() => {})
-  }, [uid, friendCode])
 
   // The newest message of each chat, for the bell.
   const pairs = useFriendsStore((s) => s.friendships.map((f) => f.id).sort().join(','))
@@ -38,7 +33,7 @@ export function useFriends(uid: string | undefined, birthYear: number | undefine
     const code = takePendingFriend()
     if (!code) return
     redeemCode(code)
-      .then((r) => useFriendsStore.getState().setJustAdded(r.friend.name))
+      .then((r) => { if (!r.requested) useFriendsStore.getState().setJustAdded(r.friend.name) })
       .catch((e) => { if (/birth year/.test(String(e?.message))) holdPendingFriend(code) })
   }, [uid, birthYear])
 }
