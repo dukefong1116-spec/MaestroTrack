@@ -295,6 +295,19 @@ export function questShares(quest, uid, friend) {
   return { mine: total / 2, theirs: total / 2, total }
 }
 
+/**
+ * One friend's row on the quest card: their count, the goal it fills
+ * toward, and how full, 0 to 1. A joint quest only has the count the two
+ * make together, so both rows show it; null when the quest isn't theirs.
+ */
+export function questRow(quest, who) {
+  const q = QUESTS[quest.type]
+  if (!q || (q.kind === 'for' && quest.for !== who)) return null
+  const n = (q.kind === 'joint' ? quest.score?.both : quest.score?.[who]) ?? 0
+  const goal = goalFor(quest, who)
+  return { n, goal, fill: Math.max(0, Math.min(1, n / Math.max(1, goal))) }
+}
+
 /** Is a quest still running on `today` (the caller's own day)? */
 export const questRunning = (quest, today) => Boolean(quest?.type) && today <= quest.end
 

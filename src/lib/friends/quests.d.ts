@@ -54,6 +54,7 @@ export function weeklyDraw(pair: string, week: string, types: QuestType[]): Ques
 export function questGoals(type: QuestType, ctx: QuestCtx): { goal?: number; goals?: Record<string, number>; for?: string }
 export function questProgress(quest: Quest, practice: Record<string, { minutes?: Record<string, number>; sessions?: unknown[]; tz?: number }>): Quest
 export function goalFor(quest: Quest, uid: string): number
+export function questRow(quest: Quest, who: string): { n: number; goal: number; fill: number } | null
 export function isDone(quest: Quest, score: Record<string, number>): boolean
 export function questShares(quest: Quest, uid: string, friend: string): { mine: number; theirs: number; total: number }
 export function questRunning(quest: Quest | null | undefined, today: string): boolean

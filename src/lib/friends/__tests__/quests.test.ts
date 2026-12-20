@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  QUESTS, LEVELS, eligible, weeklyDraw, questGoals, questProgress, questShares, questOf, questText, togetherGoal, type Quest, type QuestCtx,
+  QUESTS, LEVELS, eligible, weeklyDraw, questGoals, questProgress, questShares, questOf, questRow, questText, togetherGoal, type Quest, type QuestCtx,
 } from '../quests'
 
 const A = 'a', B = 'b'
@@ -105,4 +105,22 @@ it('puts a quest in words, for either friend', () => {
   expect(questText('sameday', 5)).toBe('Both play on 5 of the 7 days')
   expect(questText('welcome', 3, 'Mia')).toBe('Mia plays on 3 days')
   expect(questText('welcome', 3, 'You')).toBe('You play on 3 days')
+})
+
+describe('each friend’s row', () => {
+  it('fills with their own part of an each-quest, and stops at full', () => {
+    const q = quest('deep', { score: { a: 2, b: 5 } })
+    expect(questRow(q, A)).toEqual({ n: 2, goal: 3, fill: 2 / 3 })
+    expect(questRow(q, B)?.fill).toBe(1)
+  })
+  it('shows the shared count on both rows of a joint quest', () => {
+    const q = quest('sameday', { score: { a: 0, b: 0, both: 2 } })
+    expect(questRow(q, A)).toEqual({ n: 2, goal: 5, fill: 0.4 })
+    expect(questRow(q, B)).toEqual(questRow(q, A))
+  })
+  it('is empty for the friend a welcome-back quest isn’t about', () => {
+    const q = quest('welcome', { for: B, score: { a: 4, b: 1 } })
+    expect(questRow(q, A)).toBeNull()
+    expect(questRow(q, B)?.n).toBe(1)
+  })
 })

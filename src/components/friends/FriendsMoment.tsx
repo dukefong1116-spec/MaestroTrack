@@ -120,12 +120,12 @@ function Row({ v, me, i, reduced, ignite, uid, monday, nudged }: {
       )}
       <div className="relative flex items-center gap-3">
         <div className="flex shrink-0 items-center">
-          <span className="rounded-full" style={{ boxShadow: `0 0 0 2.5px ${v.me ? '#F5B83D' : LINE}` }}><Face p={me} size={38} /></span>
+          <span className="rounded-full" style={{ boxShadow: '0 0 0 2.5px var(--clay-surface)' }}><Face p={me} size={38} /></span>
           <motion.span className="relative z-10 -mx-2" key={lit ? 'lit' : 'unlit'}
             initial={ignite && lit && !reduced ? { scale: 0.3, rotate: -15 } : false} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 11 }}>
             <StreakFlame streak={Math.max(1, v.count)} size={40} state={v.on && lit ? 'lit' : 'unlit'} still={reduced || !(v.on && lit)} />
           </motion.span>
-          <span className="rounded-full" style={{ boxShadow: `0 0 0 2.5px ${v.them ? '#FF8A3D' : LINE}` }}><Face p={v.person} size={38} /></span>
+          <span className="rounded-full" style={{ boxShadow: '0 0 0 2.5px var(--clay-surface)' }}><Face p={v.person} size={38} /></span>
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[16px] font-medium">{v.person?.name ?? name}</p>

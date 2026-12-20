@@ -107,7 +107,7 @@ function FriendMoment({ show, onClose }: { show: Exclude<Show, { kind: 'duet' }>
       <div className={shell} style={{ ...pad, background: 'radial-gradient(120% 70% at 50% 30%, #1D3B6B 0%, #0E2347 65%)', color: '#F5F1E6' }}>
         <Grain o={0.14} blend="overlay" />
         <div className="relative">
-          <span className="relative flex rounded-full" style={{ boxShadow: `0 0 0 5px ${YOU}, 0 0 0 12px rgba(75,182,236,.22)` }}><Face p={person} size={112} /></span>
+          <span className="relative flex rounded-full"><Face p={person} size={112} /></span>
           <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[12px] font-semibold tracking-wider" style={{ background: YOU, color: '#0E2347' }}>NUDGE</span>
           <span className="absolute -right-12 -top-7"><Femata mood="excited" tone="glow" onDark size={70} /></span>
         </div>

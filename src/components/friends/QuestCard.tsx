@@ -5,7 +5,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useStreak } from '@/hooks/useStreak'
 import { markQuest, questOptions, startQuest, type QuestOption } from '@/lib/firebase/friends'
 import { addDays } from '@/lib/friends/duet'
-import { QUESTS, SWAP_HOURS, goalFor, questOf, questShares, questText, type Quest, type QuestLevel } from '@/lib/friends/quests'
+import { QUESTS, SWAP_HOURS, goalFor, questOf, questRow, questShares, questText, type Quest, type QuestLevel } from '@/lib/friends/quests'
 import type { Friendship } from '@/types'
 import QuestIcon from './QuestIcon'
 import { Chest, Grain, QuestRing, Staff, THEM, YOU, card } from './art'
@@ -68,13 +68,15 @@ function Running({ q, f, friend, uid, today, onSwap }: { q: Quest; f: Friendship
     : def.kind === 'for' ? { n: s[q.for ?? ''] ?? 0, of: `of ${q.goal} ${unit}` }
     : { n: `${Math.round(share.total * 100)}%`, of: 'of the way' }
   const row = (who: string, p: typeof me | typeof person, label: string, color: string) => {
-    const n = s[who] ?? 0
-    const value = def.trust ? (n ? '✓' : '—') : def.kind === 'each' ? `${Math.min(n, goalFor(q, who))}/${goalFor(q, who)}` : String(n)
+    // The row itself fills, in their colour, with how far they are.
+    const r = questRow(q, who)
+    const value = !r ? '' : def.trust ? (r.n ? '✓' : '') : def.kind === 'sum' ? `${r.n} ${unit}` : `${Math.min(r.n, r.goal)}/${r.goal}`
     return (
-      <div className="flex items-center gap-2.5 rounded-[18px] px-3 py-2.5" style={{ background: 'color-mix(in srgb, var(--clay-surface) 80%, transparent)' }}>
-        <span className="inline-flex rounded-full" style={{ boxShadow: `0 0 0 2.5px ${color}` }}><Face p={p} size={32} /></span>
-        <span className="flex-1 truncate text-[15px] font-semibold" style={{ color: ink }}>{label}</span>
-        <span className="text-[18px] font-semibold tabular-nums" style={{ color: ink }}>{value}{!def.trust && def.kind !== 'each' && <span className="text-[12px] font-medium" style={{ color: dim }}> {unit}</span>}</span>
+      <div className="relative flex items-center gap-2.5 overflow-hidden rounded-[18px] px-3 py-2.5" style={{ background: 'color-mix(in srgb, var(--clay-surface) 80%, transparent)' }}>
+        <span aria-hidden className="absolute inset-y-0 left-0 transition-[width] duration-700" style={{ width: `${(r?.fill ?? 0) * 100}%`, background: `color-mix(in srgb, ${color} 32%, var(--clay-surface))` }} />
+        <span className="relative inline-flex"><Face p={p} size={32} /></span>
+        <span className="relative flex-1 truncate text-[15px] font-semibold" style={{ color: ink }}>{label}</span>
+        <span className="relative text-[16px] font-semibold tabular-nums" style={{ color: ink }}>{value}</span>
       </div>
     )
   }
