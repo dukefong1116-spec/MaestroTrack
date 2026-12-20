@@ -3,7 +3,7 @@ import type { ToolId } from '@/stores/sessionPlanStore'
 
 export const TOOL_ICONS: Record<ToolId, string> = {
   metronome: 'M9 3h6l4 18H5L9 3z M12 15l5-8',
-  tuner: 'M4 16a8 8 0 0 1 16 0 M12 16l4-6 M3 20h18',
+  tuner: 'M4 14a8 8 0 0 1 16 0 M12 14l4-6 M3 18h18',
   notes: 'M5 3h10l4 4v14H5z M9 11h6 M9 15h6',
   recordings: 'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M6 11a6 6 0 0 0 12 0 M12 17v4',
   timer: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M10 2h4 M12 9v4l2.5 1.5',
@@ -32,6 +32,10 @@ export function fanShape(cx: number, cy: number, w: number, h: number): { a0: nu
   if (y === 'top') return { a0: 0, a1: 180, r: 118 }
   return { a0: 180, a1: 360, r: 118 }
 }
+
+// The buttons' size in px, never rem: they are placed by their centre, and a
+// browser set to larger text would grow them off the bar.
+const BTN = 44
 
 /**
  * Femata's tools, in a light curved bar around it. The page behind is not
@@ -69,17 +73,17 @@ export default function ToolFan({ cx, cy, open, onToggle, onClose }: {
             type="button"
             aria-label={`${on ? 'Close' : 'Open'} ${t.name}`}
             aria-pressed={on}
-            initial={{ opacity: 0, x: cx - 22, y: cy - 22 }}
-            animate={{ opacity: 1, x: cx + r * Math.cos(a) - 22, y: cy + r * Math.sin(a) - 22 }}
+            initial={{ opacity: 0, x: cx - BTN / 2, y: cy - BTN / 2 }}
+            animate={{ opacity: 1, x: cx + r * Math.cos(a) - BTN / 2, y: cy + r * Math.sin(a) - BTN / 2 }}
             transition={{ type: 'spring', stiffness: 420, damping: 30, delay: i * 0.02 }}
             onClick={(e) => { e.stopPropagation(); onToggle(t.id) }}
-            className="absolute left-0 top-0 grid h-11 w-11 place-items-center"
-            style={{ color: on ? 'var(--clay-accent)' : 'var(--clay-ink)' }}
+            className="absolute left-0 top-0 grid place-items-center"
+            style={{ width: BTN, height: BTN, color: on ? 'var(--clay-accent)' : 'var(--clay-ink)' }}
           >
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d={TOOL_ICONS[t.id]} />
             </svg>
-            <span className="absolute bottom-0.5 h-[5px] w-[5px] rounded-full" style={{ background: on ? 'var(--clay-accent)' : 'transparent' }} />
+            <span className="absolute bottom-[2px] h-[5px] w-[5px] rounded-full" style={{ background: on ? 'var(--clay-accent)' : 'transparent' }} />
           </motion.button>
         )
       })}

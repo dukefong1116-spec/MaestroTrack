@@ -10,7 +10,7 @@ import { DUET_MIN, addDays } from '@/lib/friends/duet'
 import type { FriendPerson } from '@/types'
 import { questOf, questShares } from '@/lib/friends/quests'
 import QuestIcon from './QuestIcon'
-import { BigButton, Face, duetView, firstOf, type DuetView } from './bits'
+import { BigButton, Face, alreadyNudged, duetView, firstOf, nudgeLeft, nudgeSaid, type DuetView } from './bits'
 
 const SOFT = 'var(--clay-dim)'
 const INK = 'var(--clay-ink)'
@@ -37,19 +37,25 @@ export default function FriendsMoment({ minutesBefore, onDone }: { minutesBefore
   // My half was already done before this session, so nothing new lit up.
   const wasMine = minutesBefore >= DUET_MIN
   const hero = views.find((v) => v.on && v.me && v.them)
-  const waiting = views.filter((v) => !v.them && !nudged[v.friend])
+  const unplayed = views.filter((v) => !v.them)
+  const isNudged = (v: DuetView) => Boolean(nudged[v.friend]) || alreadyNudged(nudgeLeft(v.f, uid, v.friend))
+  const waiting = unplayed.filter((v) => !isNudged(v))
   const dow = (new Date(`${streak.today}T12:00:00Z`).getUTCDay() + 6) % 7
   const monday = addDays(streak.today, -dow)
   const me = { name: profile?.displayName ?? 'You', avatar: profile?.avatar, instrument: profile?.instrument }
 
   async function nudgeAll() {
     setBusy(true)
-    let sent = 0
+    // Only what didn't go is worth words: the button itself says the rest.
+    const not: string[] = []
     for (const v of waiting) {
-      try { const r = await nudgeFriend(v.friend); if (r.sent) sent++ } catch { /* one failing doesn't stop the rest */ }
-      setNudged((n) => ({ ...n, [v.friend]: true }))
+      try {
+        const r = await nudgeFriend(v.friend)
+        if (r.sent || r.reason === 'wait' || r.reason === 'already') setNudged((n) => ({ ...n, [v.friend]: true }))
+        else not.push(nudgeSaid(r.reason, firstOf(v.person), r.next))
+      } catch { not.push(`Couldn’t nudge ${firstOf(v.person)}. Try again.`) }
     }
-    setSaid(sent ? `Nudged ${sent} friend${sent === 1 ? '' : 's'} 👋` : 'They’ll get a nudge later, or already have one.')
+    setSaid([...new Set(not)].join(' · '))
     setBusy(false)
   }
 
@@ -65,7 +71,7 @@ export default function FriendsMoment({ minutesBefore, onDone }: { minutesBefore
 
         <div className="mt-5 space-y-3">
           {views.map((v, i) => (
-            <Row key={v.friend} v={v} me={me} i={i} reduced={!!reduced} ignite={v.on && v.me && v.them && !wasMine} uid={uid} monday={monday} nudged={!!nudged[v.friend]} />
+            <Row key={v.friend} v={v} me={me} i={i} reduced={!!reduced} ignite={v.on && v.me && v.them && !wasMine} uid={uid} monday={monday} nudged={isNudged(v)} />
           ))}
         </div>
 
@@ -73,6 +79,9 @@ export default function FriendsMoment({ minutesBefore, onDone }: { minutesBefore
       </div>
 
       <div className="mx-auto w-full max-w-md space-y-2.5 pt-4" style={{ paddingBottom: 'calc(28px + env(safe-area-inset-bottom))' }}>
+        {unplayed.length > 0 && !waiting.length && (
+          <BigButton kind="grey" disabled><Check size={19} />Already nudged</BigButton>
+        )}
         {waiting.length > 0 && (
           <BigButton onClick={nudgeAll} disabled={busy}><Bell size={19} />{waiting.length === 1 ? `Nudge ${firstOf(waiting[0].person)}` : `Nudge ${waiting.length} friends`}</BigButton>
         )}

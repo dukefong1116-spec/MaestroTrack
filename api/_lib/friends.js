@@ -29,7 +29,7 @@ import {
 } from '../../src/lib/friends/duet.js'
 import {
   QUESTS, REWARD, QUEST_DAYS, QUESTS_MAX, QUEST_FREEZES_PER_MONTH, FRESH_DAYS, SWAP_HOURS,
-  eligible, weeklyDraw, questGoals, questProgress, questOf, mondayOf,
+  eligible, weeklyDraw, questGoals, questProgress, questOf, questText, mondayOf,
 } from '../../src/lib/friends/quests.js'
 
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
@@ -454,7 +454,7 @@ export async function startQuest(uid, friend, type, { tzOffset = 0, nowMs = Date
   const log = [...(f.questLog ?? []), ...(cur && !active ? [{ type: cur.type, start: cur.start, done: Boolean(cur.done) }] : [])].slice(-6)
   await db().doc(`friendships/${pair}`).update({ quest, questLog: log, updatedAt: iso(nowMs) })
   const me = await data(`users/${uid}`)
-  sendToUser(friend, 'friend-quest', { friend: firstName(me?.displayName) ?? 'Your friend', quest: QUESTS[type].title }, `quest:${pair}:${today}:${type}`, nowMs).catch(() => {})
+  sendToUser(friend, 'friend-quest', { friend: firstName(me?.displayName) ?? 'Your friend', quest: questText(type, quest.goal ?? 0, quest.for === friend ? 'You' : firstName(f.people?.[quest.for]?.name) ?? 'Your friend') }, `quest:${pair}:${today}:${type}`, nowMs).catch(() => {})
   await syncDuets(uid, { tzOffset, nowMs })
   return { quest }
 }

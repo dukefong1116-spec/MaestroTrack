@@ -166,8 +166,8 @@ export const COPY = {
     ['{friend} wants to practise with you', '10 minutes today makes day 1.'],
   ] },
   'friend-quest': { cat: 'friends', mood: 'Excited', to: '/student/friends', exempt: true, lines: [
-    ['{friend} started a quest with you 🎯', '{quest}: 7 days, together.'],
-    ['New quest with {friend}', '{quest}. Open Femata to see it.'],
+    ['{friend} started a quest with you 🎯', '{quest}.'],
+    ['New quest with {friend}', '{quest}. You have 7 days.'],
   ] },
   'duet-milestone': { cat: 'friends', mood: 'Celebrate', to: '/student/friends', lines: [
     ['{count} days with {friend}! 🔥', 'Your duet streak just hit {count}.'],

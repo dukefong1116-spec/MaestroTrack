@@ -491,4 +491,8 @@ input[type="range"] {
   border: none;
   box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
 }
+/* The metronome's: a hairline track and a small blue knob. */
+.clay-range-thin { height: 3px; }
+.clay-range-thin::-webkit-slider-thumb { width: 16px; height: 16px; background: var(--clay-accent); box-shadow: none; }
+.clay-range-thin::-moz-range-thumb { width: 16px; height: 16px; background: var(--clay-accent); box-shadow: none; }
 .clay-range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--clay-accent); outline-offset: 2px; }

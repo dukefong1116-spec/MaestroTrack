@@ -85,7 +85,7 @@ export default function LeaguePage({ embedded = false }: { embedded?: boolean })
     // the whole top, from under the page's own padding, and the room sits
     // right below.
     <div className={embedded ? 'lg:grid lg:grid-cols-2 lg:items-start lg:gap-6' : '-mx-6 -mt-8 pb-6'}>
-      <div className={embedded ? 'relative overflow-hidden rounded-[var(--clay-r-md)]' : 'relative'}>
+      <div className={embedded ? 'relative overflow-hidden rounded-[var(--clay-r-md)] lg:sticky lg:top-8' : 'relative'}>
       <button
         type="button"
         onClick={() => setHowOpen(true)}
@@ -97,13 +97,15 @@ export default function LeaguePage({ embedded = false }: { embedded?: boolean })
       </button>
       <TierGround
         tier={tier}
-        className="flex flex-col items-center justify-center px-5 text-center"
+        // Beside the room on iPad and Mac, down to the foot of the window
+        // (less the page's own paddings and title).
+        className={`flex flex-col items-center justify-center px-5 text-center ${embedded ? 'lg:min-h-[calc(100dvh/var(--clay-zoom,1)-9.75rem-env(safe-area-inset-top))]' : ''}`}
         style={embedded ? { paddingTop: 26, paddingBottom: 24 } : { minHeight: 'min(52vh, 480px)', paddingTop: 'calc(34px + env(safe-area-inset-top))', paddingBottom: 28 }}
       >
         <p className="text-[12.5px] font-bold uppercase tracking-[.16em]" style={{ color: theme.sub }}>
           {room ? 'This week' : 'Your tier'}
         </p>
-        <div className="mx-auto mt-2 flex justify-center"><TierTrophy tier={tier} size={168} /></div>
+        <div className={`mx-auto mt-2 flex justify-center ${embedded ? 'lg:my-4 lg:[&>svg]:h-[276px] lg:[&>svg]:w-[260px]' : ''}`}><TierTrophy tier={tier} size={168} /></div>
         <p className="mt-1 text-[19px] font-semibold" style={{ color: theme.sub }}>{theme.id}</p>
         <p className="text-[32px] font-extrabold leading-tight tracking-[-.01em]">{theme.name} league</p>
         {room && (

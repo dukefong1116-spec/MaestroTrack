@@ -111,6 +111,12 @@ export function nudgeSaid(reason: string | undefined, name: string, next?: strin
   }
 }
 
+/** You nudged them and can't again just yet: the button stays, and says so. */
+export const alreadyNudged = (n: { left: number; next?: number }) => n.left === 0 || Boolean(n.next)
+
+/** Under an "Already nudged" button: when you can again. */
+export const nudgeAgain = (n: { left: number; next?: number }) => (n.left === 0 ? 'You can nudge again tomorrow' : n.next ? `Next nudge from ${clock(n.next)}` : '')
+
 /** Nudges you can still send this friend today (their day), and when the next can go. */
 export const NUDGES_PER_FRIEND = 2
 export function nudgeLeft(f: Friendship, uid: string, friend: string, nowMs = Date.now()): { left: number; next?: number } {

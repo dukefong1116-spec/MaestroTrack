@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Bell, ChevronRight } from 'lucide-react'
+import { Bell, Check, ChevronRight } from 'lucide-react'
 import PageHeader from '@/components/common/PageHeader'
 import Femata from '@/components/femata/Femata'
 import StreakFlame from '@/components/icons/StreakFlame'
@@ -9,7 +9,7 @@ import { Panel, Legend } from '@/components/ui/Panel'
 import InviteSheet from '@/components/friends/InviteSheet'
 import { AddByIdSheet, AddMenu, RequestsSheet, ScanSheet, type AddWhat } from '@/components/friends/AddFriends'
 import FeedCard from '@/components/friends/FeedCard'
-import { Chip, Face, dim, duetView, firstOf, ink, nudgeLeft, nudgeSaid, type DuetView } from '@/components/friends/bits'
+import { Chip, Face, alreadyNudged, dim, duetView, firstOf, ink, nudgeAgain, nudgeLeft, nudgeSaid, type DuetView } from '@/components/friends/bits'
 import { Grain, Pips, SplitFlame, YOU, THEM, card } from '@/components/friends/art'
 import QuestIcon from '@/components/friends/QuestIcon'
 import { questOf, questShares } from '@/lib/friends/quests'
@@ -65,7 +65,7 @@ export default function FriendsPage() {
     setBusy(v.friend)
     try {
       const r = await nudgeFriend(v.friend)
-      setSaid((s) => ({ ...s, [v.friend]: r.sent ? `Nudged ${firstOf(v.person)} · ${r.left ?? 0} left today` : nudgeSaid(r.reason, firstOf(v.person), r.next) }))
+      setSaid((s) => ({ ...s, [v.friend]: r.sent ? '' : nudgeSaid(r.reason, firstOf(v.person), r.next) }))
     } catch (e) { setSaid((s) => ({ ...s, [v.friend]: (e as Error).message })) }
     setBusy('')
   }
@@ -113,7 +113,10 @@ export default function FriendsPage() {
     const q = questOf(v.f)
     const quest = q && !q.done && streak.today <= q.end ? q : null
     const share = quest ? questShares(quest, uid, v.friend) : null
-    const { left } = nudgeLeft(v.f, uid, v.friend)
+    const nudges = nudgeLeft(v.f, uid, v.friend)
+    const nudged = alreadyNudged(nudges)
+    const canNudge = v.on && v.me && !v.them
+    const note = canNudge && nudged ? nudgeAgain(nudges) : said[v.friend]
     const status = v.on ? (v.me && v.them ? 'Both played today' : v.me ? `Waiting for ${name}` : v.them ? `${name} played · your turn` : 'Nobody’s played yet')
       : v.invite === 'them' ? 'Wants to start a duet' : v.invite === 'me' ? 'Duet invite sent' : v.them ? 'Practised today' : 'Friends'
     return (
@@ -145,13 +148,13 @@ export default function FriendsPage() {
             <span className="text-[12.5px] font-semibold tabular-nums" style={{ color: t?.ink ?? ink }}>{Math.round(share.total * 100)}%</span>
           </button>
         )}
-        {v.on && v.me && !v.them && (
-          <button type="button" onClick={() => nudge(v)} disabled={busy === v.friend || left === 0}
+        {canNudge && (
+          <button type="button" onClick={() => nudge(v)} disabled={busy === v.friend || nudged}
             className="relative mt-3 flex h-[46px] w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold disabled:opacity-60" style={{ background: 'var(--clay-surface)', color: t?.ink ?? ink }}>
-            <Bell size={17} />Nudge {name}<Pips left={left} />
+            {nudged ? <><Check size={17} />Already nudged</> : <><Bell size={17} />Nudge {name}</>}<Pips left={nudges.left} />
           </button>
         )}
-        {said[v.friend] && <p className="relative mt-2 text-center text-[12.5px] font-medium" style={{ color: t?.soft ?? dim }}>{said[v.friend]}</p>}
+        {note && <p className="relative mt-2 text-center text-[12.5px] font-medium" style={{ color: t?.soft ?? dim }}>{note}</p>}
       </div>
     )
   }

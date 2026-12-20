@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  QUESTS, LEVELS, eligible, weeklyDraw, questGoals, questProgress, questShares, questOf, togetherGoal, type Quest, type QuestCtx,
+  QUESTS, LEVELS, eligible, weeklyDraw, questGoals, questProgress, questShares, questOf, questText, togetherGoal, type Quest, type QuestCtx,
 } from '../quests'
 
 const A = 'a', B = 'b'
@@ -99,4 +99,10 @@ describe('progress', () => {
 it('reads a quest from before the bank as minutes together', () => {
   const q = questOf({ members: [A, B], quest: { week: '2026-12-14', goal: 200, minutes: { a: 40 }, done: false } })
   expect(q).toMatchObject({ type: 'together', start: '2026-12-14', end: '2026-12-20', goal: 200, score: { a: 40 } })
+})
+
+it('puts a quest in words, for either friend', () => {
+  expect(questText('sameday', 5)).toBe('Both play on 5 of the 7 days')
+  expect(questText('welcome', 3, 'Mia')).toBe('Mia plays on 3 days')
+  expect(questText('welcome', 3, 'You')).toBe('You play on 3 days')
 })

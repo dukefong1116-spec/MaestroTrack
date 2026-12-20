@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
-import { Bell, ChevronLeft, MessageCircle, MoreHorizontal } from 'lucide-react'
+import { Bell, Check, ChevronLeft, MessageCircle, MoreHorizontal } from 'lucide-react'
 import StreakFlame from '@/components/icons/StreakFlame'
 import ConfirmSheet from '@/components/ui/ConfirmSheet'
 import QuestCard from '@/components/friends/QuestCard'
 import Modal from '@/components/ui/Modal'
-import { BigButton, Chip, Face, dim, duetView, firstOf, ink, nudgeLeft } from '@/components/friends/bits'
+import { BigButton, Chip, Face, alreadyNudged, dim, duetView, firstOf, ink, nudgeAgain, nudgeLeft } from '@/components/friends/bits'
 import { FreezeArt, Grain, Pips, SplitFlame, Staff, Stopwatch, TrophyArt, WASH, card } from '@/components/friends/art'
 import { useNudge } from '@/components/friends/NudgeSheet'
 import { useAuthStore } from '@/stores/authStore'
@@ -59,7 +59,9 @@ export default function DuetPage() {
   const since = v.on && f.duet?.startedAt ? new Date(`${f.duet.startedAt}T12:00:00Z`).toLocaleDateString([], { month: 'short', day: 'numeric' }) : null
   const end = new Date(); end.setHours(24, 0, 0, 0)
   const mins = Math.max(0, Math.round((end.getTime() - Date.now()) / 60_000))
-  const { left } = nudgeLeft(f, uid, friend)
+  const nudges = nudgeLeft(f, uid, friend)
+  const { left } = nudges
+  const nudged = alreadyNudged(nudges)
   const status = v.me && v.them ? 'Both played today' : v.me ? 'Your half is lit' : v.them ? 'Your turn' : 'Nobody’s played yet'
   const sub = v.me && v.them ? 'See you tomorrow' : v.me ? `${name} hasn’t played yet` : v.them ? `${name} played today` : 'Play 10 minutes today'
   const round = 'flex h-11 w-11 items-center justify-center rounded-full'
@@ -116,11 +118,11 @@ export default function DuetPage() {
           {!v.me && <button type="button" onClick={() => navigate('/student/session')} className="mt-3.5 flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full text-[17px] font-semibold" style={{ background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}>Practise now</button>}
           {v.me && !v.them && (
             <div className="mt-3.5 flex items-center gap-3">
-              <button type="button" onClick={nudge.nudge} disabled={nudge.busy || left === 0} className="flex min-h-[54px] flex-1 items-center justify-center gap-2 rounded-full text-[17px] font-semibold disabled:opacity-50" style={{ background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}><Bell size={19} />Nudge {name}</button>
+              <button type="button" onClick={nudge.nudge} disabled={nudge.busy || nudged} className="flex min-h-[54px] flex-1 items-center justify-center gap-2 rounded-full text-[17px] font-semibold" style={nudged ? { background: 'var(--clay-bg-deep)', color: dim } : { background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}>{nudged ? <><Check size={19} />Already nudged</> : <><Bell size={19} />Nudge {name}</>}</button>
               <span className="flex w-[52px] flex-col items-center gap-1"><Pips left={left} /><span className="text-[12px] font-medium" style={{ color: dim }}>{left} left</span></span>
             </div>
           )}
-          {nudge.said && <p className="mt-2 text-center text-[13px] font-medium" style={{ color: dim }}>{nudge.said}</p>}
+          {(nudge.said || (v.me && !v.them && nudged)) && <p className="mt-2 text-center text-[13px] font-medium" style={{ color: dim }}>{nudge.said || nudgeAgain(nudges)}</p>}
         </div>
       )}
 

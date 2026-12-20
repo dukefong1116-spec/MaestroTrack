@@ -8,7 +8,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useStreak } from '@/hooks/useStreak'
 import { nudgeFriend } from '@/lib/firebase/friends'
 import InviteSheet from './InviteSheet'
-import { Face, accentInk, dim, duetView, firstOf, ink } from './bits'
+import { Face, accentInk, alreadyNudged, clock, dim, duetView, firstOf, ink, nudgeLeft } from './bits'
 
 /**
  * Today's duet streaks: up to three friends, whether they've played, and
@@ -33,7 +33,7 @@ export default function DuetRow() {
     setSaid((s) => ({ ...s, [friend]: '…' }))
     try {
       const r = await nudgeFriend(friend)
-      setSaid((s) => ({ ...s, [friend]: r.sent ? 'Nudged' : r.reason === 'done' ? 'Played' : r.reason === 'later' ? 'After 4 PM' : r.reason === 'off' ? 'Nudges off' : 'Nudged' }))
+      setSaid((s) => ({ ...s, [friend]: r.sent ? 'Nudged' : r.reason === 'done' ? 'Played' : r.reason === 'later' ? (r.next ? `After ${clock(Date.parse(r.next)).replace(':00', '')}` : 'Quiet hours') : r.reason === 'off' ? 'Nudges off' : 'Nudged' }))
     } catch { setSaid((s) => ({ ...s, [friend]: 'Try again' })) }
   }
 
@@ -57,6 +57,7 @@ export default function DuetRow() {
             <span className="mt-2 max-w-full truncate text-[13px] font-bold" style={{ color: ink }}>{firstOf(v.person)}</span>
             {/* One pill shape for every state, so the row never jumps. */}
             {v.them ? <span className={pill} style={{ background: 'rgba(75,192,142,.14)', color: 'var(--clay-success-fg)' }}><Check size={12} strokeWidth={3} />Played</span>
+              : alreadyNudged(nudgeLeft(v.f, uid, v.friend)) ? <span className={pill} style={{ background: 'var(--clay-bg)', color: dim }}><Check size={12} strokeWidth={3} />Nudged</span>
               : said[v.friend] ? <span className={pill} style={{ background: 'var(--clay-bg)', color: dim }}>{said[v.friend] === 'Nudged' && <Check size={12} strokeWidth={3} />}{said[v.friend]}</span>
               : <button type="button" onClick={() => nudge(v.friend)} className={`${pill} active:scale-95`} style={{ background: 'var(--clay-surface)', color: accentInk, boxShadow: 'inset 0 0 0 1.5px var(--clay-accent)' }}><Bell size={12} strokeWidth={2.5} />Nudge</button>}
           </div>

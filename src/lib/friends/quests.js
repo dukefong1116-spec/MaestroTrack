@@ -70,7 +70,9 @@ const CATEGORIES = ['Scales', 'Technique', 'Sight Reading', 'Repertoire', 'Memor
 /** The goal as one line, ready to show. */
 export function questText(type, goal, friendName = 'Your friend') {
   const q = QUESTS[type]
-  return q ? q.text.replace('{n}', String(goal)).replace('{friend}', friendName) : ''
+  if (!q) return ''
+  const text = friendName === 'You' ? q.text.replace('{friend} plays', 'You play') : q.text
+  return text.replace('{n}', String(goal)).replace('{friend}', friendName)
 }
 
 /** Monday of a day's week. */

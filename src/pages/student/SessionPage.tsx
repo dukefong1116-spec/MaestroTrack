@@ -1312,7 +1312,7 @@ export default function SessionPage() {
                 </div>
                 {!compact && (
                   <input type="range" min={30} max={240} value={bpm} onChange={(e) => setBpm(Number(e.target.value))} aria-label="Tempo"
-                    className="mt-2 w-full" style={{ accentColor: 'var(--clay-accent)' }} />
+                    className="clay-range clay-range-thin mb-1.5 mt-4 block w-full" style={{ '--p': `${((bpm - 30) / 210) * 100}%` } as React.CSSProperties} />
                 )}
               </div>
             )}
@@ -1371,8 +1371,8 @@ export default function SessionPage() {
                       {recording && <span className="ml-auto tabular-nums" style={{ color: 'var(--clay-ink)' }}>{Math.floor(recSeconds / 60)}:{String(recSeconds % 60).padStart(2, '0')}</span>}
                     </p>
                     {recording && <RecWave stream={isNativeApp ? null : streamRef.current} />}
-                    {!recording && !preparing && (
-                      <p className="text-[12px]" style={{ color: 'var(--clay-dim)' }}>{clips.length ? 'Tap a name to rename it.' : 'Saved to your recordings when you finish.'}</p>
+                    {!recording && !preparing && !clips.length && (
+                      <p className="text-[12px]" style={{ color: 'var(--clay-dim)' }}>Saved to your recordings when you finish.</p>
                     )}
                   </div>
                 </div>
