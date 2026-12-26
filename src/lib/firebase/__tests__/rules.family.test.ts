@@ -48,7 +48,7 @@ const ANSWERS = { instrument: 'violin', instruments: ['Violin'], experienceLevel
 async function child({ birthday = '2015-03-04', email = 'pat@example.com', id = 'mia_plays', nowMs = NOW } = {}) {
   const { token, devLink } = await F.ask({ birthday, email }, at(nowMs))
   await F.approve({ approve: tail(devLink), adult: true }, { nowMs })
-  await F.create({ token, id, password: PW, name: 'Mia', answers: ANSWERS }, { nowMs })
+  await F.create({ token, id, password: PW, name: 'Mia', answers: ANSWERS }, at(nowMs))
   return (await store.doc(`friendCodes/${id.toUpperCase()}`).get()).data().uid
 }
 async function parent(email = 'pat@example.com', nowMs = NOW) {
@@ -64,7 +64,7 @@ describe('asking a parent', () => {
     // Neither secret is kept as itself.
     expect(all[0].id).not.toBe(token)
     expect(await F.status({ token })).toEqual({ status: 'waiting' })
-    await expect(F.create({ token, id: 'mia_plays', password: PW, name: 'Mia', answers: ANSWERS })).rejects.toThrow(/hasn’t said yes/)
+    await expect(F.create({ token, id: 'mia_plays', password: PW, name: 'Mia', answers: ANSWERS }, at())).rejects.toThrow(/hasn’t said yes/)
     expect((await auth.listUsers()).users).toHaveLength(0)
   })
   it('opening the link approves nothing; the box must be ticked', async () => {
@@ -112,7 +112,7 @@ describe('the account', () => {
     await user('leo'); await store.doc('friendCodes/LEO1').set({ uid: 'leo', chosen: true })
     const { token, devLink } = await F.ask({ birthday: '2015-03-04', email: 'pat@example.com' }, at())
     await F.approve({ approve: tail(devLink), adult: true })
-    const go = (id) => F.create({ token, id, password: PW, name: 'Mia', answers: ANSWERS })
+    const go = (id) => F.create({ token, id, password: PW, name: 'Mia', answers: ANSWERS }, at())
     await expect(go('Leo1')).rejects.toThrow(/taken/)
     await expect(F.create({ token, id: 'mia_one', password: 'short', name: 'Mia' })).rejects.toThrow(/password/)
     const two = await Promise.allSettled([go('mia_one'), go('mia_two')])
@@ -287,6 +287,18 @@ describe('turning 13', () => {
     await expect(F.addEmail(uid, { email: 'mia@example.com', ticket: 'bad' })).rejects.toThrow(/again/)
     await F.addEmail(uid, { email: 'mia@example.com', ticket: 'good' })
     expect((await auth.getUser(uid)).email).toBe('mia@example.com')
+  })
+})
+
+describe('the parent hears when the account is made', () => {
+  it('with a link to that child, for an hour, and only theirs', async () => {
+    await child({ email: 'kim@example.com', id: 'leo_plays' })
+    const { token, devLink } = await F.ask({ birthday: '2015-03-04', email: 'pat@example.com' }, at())
+    await F.approve({ approve: tail(devLink), adult: true }, { nowMs: NOW })
+    const made = await F.create({ token, id: 'mia_plays', password: PW, name: 'Mia', answers: ANSWERS }, at())
+    const { kids } = await F.kids({ link: tail(made.devLink) }, { nowMs: NOW + 3_500_000 })
+    expect(kids.map((k: { id: string }) => k.id)).toEqual(['mia_plays'])
+    await expect(F.kids({ link: tail(made.devLink) }, { nowMs: NOW + 3_700_000 })).rejects.toThrow(/expired/)
   })
 })
 

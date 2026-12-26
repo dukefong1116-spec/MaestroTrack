@@ -96,6 +96,12 @@ const mailConfirm = (to, name, url) => mail(to, `You approved Femata for ${name}
   'There you can also see or download what we keep, set a new password, and delete the account. Your access ends when they turn 13.',
 ], { label: 'Open the parent page', url })
 
+const mailReady = (to, name, id, url) => mail(to, `${name}’s Femata account is ready`, [
+  `${name} signs in with the Femata ID ${id} and the password they chose.`,
+  'Your parent page shows what we keep. You can download it, set a new password, stop your approval or delete the account.',
+  'This link works for an hour. After that, the same page emails you a new one.',
+], { label: 'Open the parent page', url })
+
 const mailLink = (to, url) => mail(to, 'Your Femata parent page', [
   'Here is your link. It works for an hour. If you didn’t ask for it, you can ignore this email.',
 ], { label: 'Open the parent page', url })
@@ -189,7 +195,7 @@ function goodPassword(p) {
 }
 
 /** After the yes: the account, from the setup's answers. */
-export async function create({ token, id: rawId, password, name, answers = {} }, { nowMs = Date.now() } = {}) {
+export async function create({ token, id: rawId, password, name, answers = {} }, { site, nowMs = Date.now() } = {}) {
   const id = cleanId(rawId)
   const problem = idProblem(id)
   if (problem) throw new HttpError(400, problem)
@@ -249,12 +255,24 @@ export async function create({ token, id: rawId, password, name, answers = {} },
     if (e?.code === 'auth/email-already-exists') throw new HttpError(409, 'That one is taken. Try another.')
     throw e
   }
-  return { login: await adminAuth().createCustomToken(uid) }
+  const login = await adminAuth().createCustomToken(uid)
+  // The account stands even if this email doesn't go: the parent can ask for a link at /parent.
+  const url = await openLink(asked.parentEmail, site, nowMs)
+    .then(async (u) => { await mailReady(asked.parentEmail, displayName, id, u); return u })
+    .catch((e) => console.error('[family] mail', e))
+  return { login, ...(usingEmulator ? { devLink: url } : {}) }
 }
 
 /* ── the parent page ───────────────────────────────────────────────── */
 
 const parentUrl = (site, t) => `${site}/parent#in=${t}`
+
+/** An hour's way in to the parent page, for this email address. */
+async function openLink(email, site, nowMs) {
+  const t = newToken()
+  await db().doc(`parentLinks/${sha(t)}`).set({ email, expires: nowMs + LINK_TTL })
+  return parentUrl(site, t)
+}
 
 /** Emails a parent their page. The answer is the same whether or not we know them. */
 export async function link({ email }, { ip = '', site, nowMs = Date.now() }) {
@@ -262,10 +280,9 @@ export async function link({ email }, { ip = '', site, nowMs = Date.now() }) {
   await limit(`ip_${sha(ip)}`, 10, HOUR, nowMs)
   await limit(`to_${sha(to)}`, 4, DAY, nowMs)
   if ((await accounts().where('parentEmail', '==', to).limit(1).get()).empty) return { sent: true }
-  const t = newToken()
-  await db().doc(`parentLinks/${sha(t)}`).set({ email: to, expires: nowMs + LINK_TTL })
-  await mailLink(to, parentUrl(site, t))
-  return { sent: true, ...(usingEmulator ? { devLink: parentUrl(site, t) } : {}) }
+  const url = await openLink(to, site, nowMs)
+  await mailLink(to, url)
+  return { sent: true, ...(usingEmulator ? { devLink: url } : {}) }
 }
 
 async function parentOf(token, nowMs) {
