@@ -47,7 +47,7 @@ export default function AppLayout({ tabs }: { tabs?: Record<string, ReactNode> }
   const inStudio = !!profile?.teacherId
   const roots = teacher
     ? ['/teacher', '/teacher/calendar', '/teacher/students', '/teacher/review', '/teacher/more']
-    : ['/student', '/student/practice', '/student/practice/progress', '/student/library', FRIENDS_ON ? '/student/friends' : '/student/league', '/student/studio', ...(inStudio ? [] : ['/student/settings'])]
+    : ['/student', '/student/practice', '/student/practice/progress', '/student/library', profile?.child ? '/student/streak' : FRIENDS_ON ? '/student/friends' : '/student/league', '/student/studio', ...(inStudio ? [] : ['/student/settings'])]
   const here = pathname.replace(/\/+$/, '') || '/'
   const showTabs = roots.includes(here)
 

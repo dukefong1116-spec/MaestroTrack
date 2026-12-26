@@ -1,6 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
+import Femata from '@/components/femata/Femata'
+import Button from '@/components/ui/Button'
+import { logOut } from '@/lib/firebase/auth'
 import type { UserRole } from '@/types'
 import EmailCodeScreen, { needsEmailCode } from './EmailCodeScreen'
 
@@ -24,10 +27,24 @@ export default function ProtectedRoute({ children, role }: ProtectedRouteProps) 
     return <Navigate to={effectiveRole === 'teacher' ? '/teacher' : '/student'} replace />
   }
 
+  // A parent took back their yes.
+  if (profile?.child === 'stopped') return <Paused />
+
   // A new email account confirms its address with a code before anything else.
   if (!confirmed && needsEmailCode(user, profile)) return <EmailCodeScreen user={user!} onDone={() => setConfirmed(true)} />
 
   return <>{children}</>
+}
+
+function Paused() {
+  return (
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center px-8 text-center" style={{ background: 'var(--clay-page)' }}>
+      <Femata mood="sleepy" size={110} />
+      <h1 className="mt-4 text-[24px] font-bold" style={{ color: 'var(--clay-ink)' }}>Your account is paused</h1>
+      <p className="mt-2 text-[15px]" style={{ color: 'var(--clay-dim)' }}>Ask your parent if you’d like to use Femata again.</p>
+      <div className="mt-6"><Button variant="outline" onClick={() => void logOut()}>Log out</Button></div>
+    </div>
+  )
 }
 
 /**

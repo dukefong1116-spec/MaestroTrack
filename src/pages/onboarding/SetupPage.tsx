@@ -9,7 +9,8 @@ import { Ask, BigButton, Choice, HoldToCommit, STAGE, Stage, TopBar } from '@/co
 import { EXPERIENCE, INSTRUMENT_GROUPS, MINUTES, MINUTE_LINES, instrumentFields } from '@/lib/onboarding/catalog'
 import { signUp, socialSignUp, type SocialProvider } from '@/lib/firebase/auth'
 import { CodeStep, EmailStep, PasswordStep, PhotoStep } from '@/components/onboarding/AccountSteps'
-import { updateUserProfile } from '@/lib/firebase/teacher'
+import { childEmail } from '@/lib/family/age'
+import { enter, family, isChildNow, saveAsk, savedAge, savedAsk } from '@/lib/family/family'
 import { IdStep } from '@/components/friends/ChooseId'
 import { FRIENDS_ON } from '@/lib/friends/flag'
 import { takePendingInvite } from '@/lib/utils/pendingInvite'
@@ -26,24 +27,26 @@ import { enableNotifications } from '@/lib/notify/push'
  * Answers are kept for the visit (sessionStorage), so a reload mid-way
  * does not start over.
  */
-type Step = 'instrument' | 'name' | 'born' | 'experience' | 'days' | 'minutes' | 'email' | 'code' | 'password' | 'id' | 'photo' | 'commit' | 'welcome' | 'notify' | 'widget'
-const ORDER: Step[] = ['instrument', 'name', 'born', 'experience', 'days', 'minutes', 'email', 'code', 'password', ...(FRIENDS_ON ? ['id' as const] : []), 'photo', 'commit', 'welcome', 'notify', 'widget']
+type Step = 'instrument' | 'name' | 'experience' | 'days' | 'minutes' | 'email' | 'code' | 'password' | 'id' | 'photo' | 'commit' | 'welcome' | 'notify' | 'widget'
+const ADULT_ORDER: Step[] = ['instrument', 'name', 'experience', 'days', 'minutes', 'email', 'code', 'password', ...(FRIENDS_ON ? ['id' as const] : []), 'photo', 'commit', 'welcome', 'notify', 'widget']
+/** Under 13 (BirthdayGate: a parent has said yes): no email or photo, and they sign in with their Femata ID. */
+const CHILD_ORDER: Step[] = ['instrument', 'name', 'experience', 'days', 'minutes', 'id', 'password', 'commit', 'welcome', 'notify', 'widget']
 
 interface Answers {
   picked: string[]; other: string; name: string
-  /** Year born: friends' chat is stickers-only under 13. */
-  born?: number
   level: ExperienceLevel | null; days: number | null; minutes: number
   /** The account: its email, the Terms ticked, and the ticket its code earned. */
   email: string; legal: boolean; ticket: string; devCode?: string
+  /** Under 13: the Femata ID picked, before there is an account to save it on. */
+  id: string
 }
-const START: Answers = { picked: [], other: '', name: '', level: null, days: null, minutes: 30, email: '', legal: false, ticket: '' }
+const START: Answers = { picked: [], other: '', name: '', level: null, days: null, minutes: 30, email: '', legal: false, ticket: '', id: '' }
 const KEY = 'femata_setup'
 
-function load(): { step: Step; a: Answers } {
+function load(order: Step[]): { step: Step; a: Answers } {
   try {
     const saved = JSON.parse(sessionStorage.getItem(KEY) ?? 'null')
-    if (saved?.a && ORDER.includes(saved.step)) return { step: saved.step, a: { ...START, ...saved.a } }
+    if (saved?.a && order.includes(saved.step)) return { step: saved.step, a: { ...START, ...saved.a } }
   } catch { /* nothing kept, or no storage */ }
   return { step: 'instrument', a: START }
 }
@@ -53,7 +56,9 @@ const LEVEL_ICON = { beginner: Sprout, intermediate: Music2, advanced: Trophy, p
 export default function SetupPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const initial = useMemo(load, [])
+  const [child] = useState(() => isChildNow() || 'birthday' in (savedAge() ?? {}))
+  const ORDER = child ? CHILD_ORDER : ADULT_ORDER
+  const initial = useMemo(() => load(ORDER), [ORDER])
   const [step, setStep] = useState<Step>(initial.step)
   const [a, setA] = useState<Answers>(initial.a)
   const [dir, setDir] = useState(1)
@@ -70,16 +75,13 @@ export default function SetupPage() {
     if (user && !accountMade) navigate('/student', { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  // The birth year goes on the profile once the account exists.
-  useEffect(() => {
-    if (user && accountMade && a.born) void updateUserProfile(user.uid, { birthYear: a.born }).catch(() => {})
-  }, [user, accountMade, a.born])
+  const [idError, setIdError] = useState('')
 
   const go = (to: Step) => { setDir(ORDER.indexOf(to) >= ORDER.indexOf(step) ? 1 : -1); setStep(to) }
   const next = () => go(ORDER[ORDER.indexOf(step) + 1])
   const back = step === 'instrument' ? () => navigate('/start') : accountMade ? undefined
     // With 0 days, "how long a day" was skipped, so back goes past it too.
-    : step === 'email' && a.days === 0 ? () => go('days')
+    : (step === 'email' || (child && step === 'id')) && a.days === 0 ? () => go('days')
       : () => go(ORDER[ORDER.indexOf(step) - 1])
   const progress = (ORDER.indexOf(step) + 1) / ORDER.length
 
@@ -92,13 +94,14 @@ export default function SetupPage() {
 
   function finish() {
     try { sessionStorage.removeItem(KEY) } catch { /* fine */ }
-    const invited = takePendingInvite()
+    const invited = child ? null : takePendingInvite()
     navigate(invited ? `/join/${invited}` : '/student', { replace: true })
   }
 
   /** The setup's answers, for whichever way the account is made. */
   function newAccount(legalAccepted: boolean) {
     const fields = instrumentFields(picks)
+    const age = savedAge()
     return {
       instrument: fields.instrument,
       experienceLevel: a.level ?? 'beginner',
@@ -107,8 +110,22 @@ export default function SetupPage() {
       // week's is seven of the minutes they chose.
       weeklyGoalMinutes: Math.max(30, a.minutes * 7),
       legalAccepted,
-      extra: { instruments: fields.instruments, practiceDaysPerWeek: a.days ?? 5, ...(fields.instrumentName ? { instrumentName: fields.instrumentName } : {}) },
+      extra: { instruments: fields.instruments, practiceDaysPerWeek: a.days ?? 5, ...(age && 'year' in age ? { birthYear: age.year } : {}), ...(fields.instrumentName ? { instrumentName: fields.instrumentName } : {}) },
     }
+  }
+
+  /** Under 13: the server makes the account, against the parent's yes. */
+  async function childAccount(password: string) {
+    const { legalAccepted: _, extra, ...answers } = newAccount(true)
+    try {
+      const { login } = await family<{ login: string }>('create', { token: savedAsk()?.token ?? '', id: a.id, password, name: a.name.trim(), answers: { ...answers, ...extra } })
+      await enter(login)
+      saveAsk(null)
+    } catch (e) {
+      if (/taken/.test((e as Error).message)) { setIdError((e as Error).message); go('id') }
+      throw e
+    }
+    return null
   }
 
   /** Google or Apple: no code or password. One that already has an account just goes home. */
@@ -155,23 +172,6 @@ export default function SetupPage() {
               <div className="mt-auto pt-4"><BigButton type="submit" disabled={a.name.trim().length < 2}>CONTINUE</BigButton></div>
             </form>
           )}
-          {step === 'born' && (
-            <div className="flex flex-1 flex-col">
-              <Ask mood="thinking">What year were you born{first ? `, ${first}` : ''}?</Ask>
-              <select
-                value={a.born ?? ''}
-                onChange={(e) => set({ born: Number(e.target.value) || undefined })}
-                aria-label="Year you were born"
-                className="w-full appearance-none rounded-[16px] px-4 py-3.5 text-center text-[20px] font-extrabold outline-none"
-                style={{ background: 'rgba(14,22,38,.55)', border: `2px solid ${a.born ? STAGE.sky : STAGE.ink3}`, color: STAGE.cream }}
-              >
-                <option value="">Choose a year</option>
-                {Array.from({ length: 95 }, (_, i) => new Date().getFullYear() - 4 - i).map((y) => <option key={y} value={y}>{y}</option>)}
-              </select>
-              <p className="mt-2 text-[13px] font-semibold" style={{ color: STAGE.muted }}>Nobody sees it. It keeps chats with friends right for your age.</p>
-              <div className="mt-auto pt-4"><BigButton disabled={!a.born} onClick={next}>CONTINUE</BigButton></div>
-            </div>
-          )}
           {step === 'experience' && (
             <div className="flex flex-1 flex-col">
               <Ask mood="thinking">How long have you played{first ? `, ${first}` : ''}?</Ask>
@@ -210,7 +210,7 @@ export default function SetupPage() {
                   </Choice>
                 ))}
               </div>
-              <div className="mt-auto pt-3"><BigButton disabled={a.days === null} onClick={() => (a.days === 0 ? go(user ? 'commit' : 'email') : next())}>CONTINUE</BigButton></div>
+              <div className="mt-auto pt-3"><BigButton disabled={a.days === null} onClick={() => (a.days === 0 ? go(user ? 'commit' : child ? 'id' : 'email') : next())}>CONTINUE</BigButton></div>
             </div>
           )}
           {step === 'minutes' && (
@@ -226,14 +226,16 @@ export default function SetupPage() {
           )}
           {step === 'code' && <CodeStep email={a.email} devCode={a.devCode} onDone={(ticket) => { set({ ticket, devCode: undefined }); next() }} />}
           {step === 'password' && (
-            <PasswordStep email={a.email} ticket={a.ticket} button="CREATE ACCOUNT" onDone={next}
-              create={async (password) => {
+            <PasswordStep email={child ? childEmail(a.id) : a.email} shownAs={child ? a.id : undefined} ticket={a.ticket} button="CREATE ACCOUNT" onDone={next}
+              create={child ? childAccount : async (password) => {
                 const u = await signUp(a.email, password, a.name.trim(), 'student', newAccount(a.legal))
                 localStorage.setItem(`maestro_role_${u.uid}`, 'student')
                 return u
               }} />
           )}
-          {step === 'id' && <IdStep onDone={next} />}
+          {step === 'id' && (child
+            ? <IdStep pick={(id) => { set({ id }); setIdError('') }} initial={a.id} problem={idError} onDone={next} />
+            : <IdStep onDone={next} />)}
           {step === 'photo' && <PhotoStep ask="Add a photo for your profile 📸" initial={a.name.trim()} onDone={next} />}
           {step === 'commit' && (
             <div className="flex flex-1 flex-col items-center justify-center text-center">
@@ -265,7 +267,7 @@ export default function SetupPage() {
                 </div>
               </div>
               <p className="mx-auto mt-4 max-w-[300px] text-center text-[13px] font-semibold" style={{ color: STAGE.muted }}>
-                Reminders, streak saves and messages from your teacher. You can change this any time in Settings.
+                {child ? 'Reminders and streak saves.' : 'Reminders, streak saves and messages from your teacher.'} You can change this any time in Settings.
               </p>
               <div className="mt-auto flex flex-col gap-1 pt-4">
                 {/* The system's own prompt, now, when the reason is on screen. Reminders

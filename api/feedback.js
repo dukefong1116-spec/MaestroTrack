@@ -16,6 +16,7 @@ export default handler(async (req) => {
   if (text.length < 3) throw new HttpError(400, 'Write a little more first.')
   if (text.length > 4000) throw new HttpError(400, 'That is too long. Keep it under 4,000 characters.')
 
+  if ((await db().doc(`users/${uid}`).get()).get('child')) throw new HttpError(403, 'Ask your parent to email help@femataus.com.')
   const now = Date.now()
   const ref = db().doc(`feedbackLimits/${uid}`)
   const sends = ((await ref.get()).get('sends') ?? []).filter((t) => now - t < 3_600_000)

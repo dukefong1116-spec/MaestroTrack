@@ -45,12 +45,9 @@ describe('codes and redeeming', () => {
     expect(await F.myCode('ana')).toEqual(one)
   })
 
-  it('refuses teachers, and students with no birth year', async () => {
+  it('refuses teachers', async () => {
     await user('t', { role: 'teacher' })
     await expect(F.myCode('t')).rejects.toThrow(/students/)
-    await user('ana', { birthYear: null }); await user('mia')
-    const { invite: code } = await F.myCode('mia')
-    await expect(F.redeem('ana', code, { nowMs: NOW })).rejects.toThrow(/birth year/)
   })
 
   it('makes a friendship with both people on it', async () => {

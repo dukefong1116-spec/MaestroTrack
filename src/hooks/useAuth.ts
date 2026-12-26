@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
-import { onAuthChange, getUserProfile, saveRebuiltProfile, subscribeUserProfile, accountInFlight } from '@/lib/firebase/auth'
+import { isChildEmail } from '@/lib/family/age'
+import { forgetLogin } from '@/lib/lastLogin'
+import { isLeaving, logOut, onAuthChange, getUserProfile, saveRebuiltProfile, subscribeUserProfile, accountInFlight } from '@/lib/firebase/auth'
 import { auth } from '@/lib/firebase/config'
 import { useAuthStore } from '@/stores/authStore'
 import { markOpen } from '@/lib/utils/openTimes'
@@ -60,6 +62,13 @@ export function useAuthInit() {
       // Drawn from the last account, and Firebase says nobody is signed in
       // (the session ended): what was saved goes too.
       if (!user && earlyProfile) void clearSnapshots()
+      // An under-13's copy goes from the device on any sign-out, and their
+      // name too when a parent ended it.
+      const was = useAuthStore.getState().profile
+      if (!user && was?.child) {
+        try { localStorage.removeItem(`maestro_profile_${was.uid}`) } catch { /* unavailable */ }
+        if (!isLeaving()) { forgetLogin(); void clearSnapshots() }
+      }
       // Signed out: the Home Screen widgets stop showing this account.
       if (!user) clearWidgets()
       if (user) {
@@ -82,6 +91,14 @@ export function useAuthInit() {
             await making.catch(() => {})
             if (currentGeneration !== generation || auth.currentUser?.uid !== user.uid) return
             profile = await getUserProfile(user.uid)
+          }
+          // An under-13's account is made by the server, whole: with no
+          // profile, a parent has deleted it.
+          if (!profile && isChildEmail(user.email)) {
+            localStorage.removeItem(`maestro_profile_${user.uid}`)
+            forgetLogin()
+            await logOut()
+            return
           }
           if (!profile) {
             // No Firestore doc — reconstruct from localStorage cache and write it

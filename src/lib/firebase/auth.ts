@@ -39,7 +39,7 @@ type NewAccountOptions = {
     studioName?: string
     /** More of the first-run setup's answers (instrumentName, instruments,
      *  practiceDaysPerWeek). */
-    extra?: Pick<UserProfile, 'instrumentName' | 'instruments' | 'practiceDaysPerWeek'>
+    extra?: Pick<UserProfile, 'instrumentName' | 'instruments' | 'practiceDaysPerWeek' | 'birthYear'>
     /** Required confirmation from every account-creation path. */
     legalAccepted?: boolean
 }
@@ -282,7 +282,12 @@ export async function signInWithCode(email: string, code: string, remember = tru
   return (await signInWithCustomToken(auth, token)).user
 }
 
+let leaving = false
+/** Signing out was asked for, rather than Firebase ending the session (a paused or deleted account). */
+export const isLeaving = () => leaving
+
 export async function logOut(): Promise<void> {
+  leaving = true
   // While still signed in: this device stops getting this account's pushes.
   await unregisterDevice().catch(() => {})
   setAppBadge(0)
@@ -291,6 +296,7 @@ export async function logOut(): Promise<void> {
   // and the next open starts at the login page.
   try { localStorage.removeItem('maestro_last_uid') } catch { /* unavailable */ }
   await clearSnapshots()
+  leaving = false
 }
 
 export async function resetPassword(email: string): Promise<void> {

@@ -128,7 +128,7 @@ export default function StreakPage() {
               </span>
             )}
             {/* Just the number: no minutes, no practice details. */}
-            {live.current > 0 && (
+            {live.current > 0 && !profile?.child && (
               <button type="button" onClick={() => openShare(streakShare(live.current, 0, profile?.displayName, redditStreak()))}
                 className="mt-3 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13.5px] font-bold"
                 style={{ background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}>

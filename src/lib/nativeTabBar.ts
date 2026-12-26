@@ -34,6 +34,7 @@ export const SYMBOLS: Record<string, string> = {
   '/student/library': 'books.vertical',
   '/student/league': 'trophy',
   '/student/friends': 'person.2',
+  '/student/streak': 'flame',
   '/student/studio': 'graduationcap',
   '/student/settings': 'gearshape',
 }

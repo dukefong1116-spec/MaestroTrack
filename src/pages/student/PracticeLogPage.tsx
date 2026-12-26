@@ -10,6 +10,7 @@ import { format, parseISO, subDays } from 'date-fns'
 import { openShare } from '@/stores/shareStore'
 import { weekShare } from '@/lib/share/moments'
 import { useAuth } from '@/hooks/useAuth'
+import { useChild } from '@/lib/family/family'
 import { usePracticeStore } from '@/stores/practiceStore'
 import { useAuthStore } from '@/stores/authStore'
 import ShareSheet from '@/components/share/ShareSheet'
@@ -103,7 +104,8 @@ function SessionDetailSheet({
   takeNames: Map<string, string>
   deleting: boolean
   onDelete: () => void
-  onShare: () => void
+  /** Not for an under-13. */
+  onShare?: () => void
   onClose: () => void
   /** Friends: send a take to a friend. */
   onSendTake?: (id: string) => void
@@ -219,9 +221,11 @@ function SessionDetailSheet({
               purpose: a modal demanding to be dismissed at the end of
               every session is a tax on practising, and this is reachable
               for any session, not only the newest one. */}
-          <Button variant="primary" onClick={onShare} className="flex-1">
-            <Share2 size={15} /> Share
-          </Button>
+          {onShare && (
+            <Button variant="primary" onClick={onShare} className="flex-1">
+              <Share2 size={15} /> Share
+            </Button>
+          )}
           <Button variant="secondary" onClick={onDelete} loading={deleting} className="flex-1">
             <Trash2 size={15} /> Delete
           </Button>
@@ -234,6 +238,7 @@ function SessionDetailSheet({
 export default function PracticeLogPage() {
   const navigate = useNavigate()
   const { profile, user } = useAuth()
+  const child = useChild()
 
   const { sessions, pieces, recordings, addSession, timerRunning, resetTimer } = usePracticeStore()
   // Every take, not one session's: the numbering runs across the whole day.
@@ -481,7 +486,7 @@ export default function PracticeLogPage() {
                 <p className="text-[12.5px]" style={{ color: 'var(--clay-faint)' }}>
                   {Math.round(weekTotal / 7)} min/day
                 </p>
-                {weekTotal > 0 && (
+                {weekTotal > 0 && !child && (
                   <button type="button" aria-label="Share your week"
                     onClick={() => openShare(weekShare(week.map((d) => d.minutes), `${format(new Date(week[0].key + 'T12:00:00'), 'MMM d')} – ${format(new Date(week[6].key + 'T12:00:00'), 'MMM d')}`, profile?.displayName, streak))}
                     className="flex h-7 w-7 items-center justify-center rounded-full" style={{ background: 'var(--clay-bg)', color: 'var(--clay-accent-ink)' }}>
@@ -670,7 +675,7 @@ export default function PracticeLogPage() {
           await handleDelete(detail.id)
           setDetail(null)
         }}
-        onShare={() => setSharing(detail)}
+        onShare={child ? undefined : () => setSharing(detail)}
         onClose={() => setDetail(null)}
         onSendTake={FRIENDS_ON && hasFriends ? setSendingTake : undefined}
       />

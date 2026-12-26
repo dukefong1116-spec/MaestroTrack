@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Eye, EyeOff, Link2, Trophy, UserRound } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
+import { isChildEmail } from '@/lib/family/age'
 import { sendVerificationEmail, addPassword, socialError } from '@/lib/firebase/auth'
 import Input from '@/components/ui/Input'
 import { Panel, Block, Legend, FactRow, NavRow, SettingsScreen, ToggleRow } from '@/components/ui/Panel'
@@ -35,6 +36,7 @@ function Line({ can, children }: { can: boolean; children: React.ReactNode }) {
 export default function PrivacyPage() {
   const { profile, user } = useAuth()
   const isTeacher = profile?.role === 'teacher'
+  const child = !!profile?.child
   const back = isTeacher ? '/teacher/settings' : '/student/settings'
 
   const [verify, setVerify] = useState<'idle' | 'busy' | 'sent' | 'failed'>('idle')
@@ -68,13 +70,18 @@ export default function PrivacyPage() {
       <Panel>
         <Block first>
           <Legend
-            title={isTeacher ? 'What you can see' : 'What your teacher can see'}
+            title={child ? 'Who can see your practice' : isTeacher ? 'What you can see' : 'What your teacher can see'}
             hint={isTeacher
               ? 'Your students keep more than you might expect. This is enforced by the database, not by the app being polite.'
               : 'Enforced by the database itself, not by the app choosing to be careful.'}
           />
           <ul className="-my-2">
-            {isTeacher ? (
+            {child ? (
+              <>
+                <Line can>Your parent sees how much you practise, your pieces and your recordings</Line>
+                <Line can={false}>Nobody else sees anything until you’re 13</Line>
+              </>
+            ) : isTeacher ? (
               <>
                 <Line can>How long each student practised, and how consistently</Line>
                 <Line can>Assignments you set, and what is handed in to you</Line>
@@ -92,13 +99,13 @@ export default function PrivacyPage() {
               </>
             )}
           </ul>
-          <p className="mt-4 text-xs leading-relaxed" style={{ color: 'var(--clay-faint)' }}>
+          {!child && <p className="mt-4 text-xs leading-relaxed" style={{ color: 'var(--clay-faint)' }}>
             One caveat worth knowing: a link to a recording works for anyone holding it, so
             forwarding one forwards the audio.
-          </p>
+          </p>}
         </Block>
 
-        {!isTeacher && (
+        {!isTeacher && !child && (
           <>
             <Block>
               <Legend
@@ -141,18 +148,20 @@ export default function PrivacyPage() {
           </>
         )}
 
-        <NavRow
+        {!child && <NavRow
           icon={<Link2 size={18} />}
           label="Shared links"
           value="Links you have published, and how to take them down"
           to={isTeacher ? '/teacher/settings/privacy/links' : '/student/settings/privacy/links'}
-        />
+        />}
 
         <Block>
           <Legend title="Sign-in" />
         </Block>
-        <FactRow label="Email" value={user?.email ?? '—'} />
-        <FactRow label="Email verified" value={user?.emailVerified ? 'Yes' : 'No'} />
+        {isChildEmail(user?.email) ? <FactRow label="Femata ID" value={profile?.friendCode ?? '—'} /> : <>
+          <FactRow label="Email" value={user?.email ?? '—'} />
+          <FactRow label="Email verified" value={user?.emailVerified ? 'Yes' : 'No'} />
+        </>}
         {user && !user.emailVerified && (
           <Block>
             <p className="mb-3 text-[13px]" style={{ color: 'var(--clay-dim)' }}>

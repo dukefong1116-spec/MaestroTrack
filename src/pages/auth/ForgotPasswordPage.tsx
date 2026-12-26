@@ -50,7 +50,10 @@ export default function ForgotPasswordPage() {
                 <Input label="Email" type="email" placeholder="you@example.com" error={errors.email?.message} {...register('email')} />
                 <Button type="submit" className="w-full" loading={isSubmitting}>Send Reset Link</Button>
               </form>
-              <p className="text-center text-sm mt-6">
+              <p className="text-center text-sm mt-6" style={{ color: 'var(--clay-dim)' }}>
+                Sign in with a Femata ID? Your parent can set a new password on the <Link to="/parent" className="font-medium" style={{ color: 'var(--clay-accent)' }}>parent page</Link>.
+              </p>
+              <p className="text-center text-sm mt-3">
                 <Link to="/login" className="font-medium" style={{ color: 'var(--clay-accent)' }}>Back to Sign In</Link>
               </p>
             </>

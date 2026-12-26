@@ -417,3 +417,15 @@ describe('profile photos', () => {
     await assertSucceeds(deleteObject(ref(as(ANA), `avatars/${ANA}/profile`)))
   })
 })
+
+describe('share pictures', () => {
+  it('publish for a student, never for an under-13', async () => {
+    const png = { contentType: 'image/png' }
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users', ANA), { role: 'student' })
+      await setDoc(doc(ctx.firestore(), 'users', 'student-kid'), { role: 'student', child: 'approved' })
+    })
+    await assertSucceeds(uploadBytes(ref(as(ANA), `shares/${ANA}/abc`), audio(), png))
+    await assertFails(uploadBytes(ref(as('student-kid'), 'shares/student-kid/abc'), audio(), png))
+  })
+})

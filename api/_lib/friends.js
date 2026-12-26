@@ -58,10 +58,15 @@ async function data(path) {
   return snap.exists ? snap.data() : null
 }
 
-/** Under 13 — or not saying, which is treated the same. */
+/**
+ * Gave a birth year under 13, before sign-up asked parents: chats with
+ * stickers and quick replies. No year means an account from before it was
+ * asked, which counts as 13 or over. (An under-13 account made since has
+ * no friends at all: see student.)
+ */
 export function isKid(user, nowMs = Date.now()) {
   const y = user?.birthYear
-  return !Number.isInteger(y) || new Date(nowMs).getUTCFullYear() - y <= 13
+  return Number.isInteger(y) && new Date(nowMs).getUTCFullYear() - y < 13
 }
 
 /** What a friend sees of you. */
@@ -82,6 +87,7 @@ async function student(uid) {
   const user = await data(`users/${uid}`)
   if (!user) throw new HttpError(404, 'No profile yet.')
   if (user.role !== 'student') throw new HttpError(403, 'Friends are for students.')
+  if (user.child) throw new HttpError(403, 'Friends open up when you turn 13.')
   return user
 }
 
@@ -196,13 +202,12 @@ async function reach(uid, raw, nowMs, what = 'code') {
   if (what === 'ID' ? idProblem(code) : !INVITE_RE.test(code)) throw new HttpError(400, wrong)
   await limitTries(uid, nowMs)
   const me = await student(uid)
-  if (!Number.isInteger(me.birthYear)) throw new HttpError(400, 'Add your birth year first.')
   const c = await data(`${what === 'ID' ? 'friendCodes' : 'friendInvites'}/${code}`)
   if (!c) throw new HttpError(404, wrong)
   const other = c.uid
   if (other === uid) throw new HttpError(400, `That’s your own ${what}.`)
   const them = await data(`users/${other}`)
-  if (!them || them.role !== 'student') throw new HttpError(404, wrong)
+  if (!them || them.role !== 'student' || them.child) throw new HttpError(404, wrong)
   if ((me.blocked ?? []).includes(other) || (them.blocked ?? []).includes(uid)) throw new HttpError(404, wrong)
   if (!(await studioAllows(me)) || !(await studioAllows(them))) throw new HttpError(403, 'Friends are switched off in your studio.')
   return { me, other, them }
@@ -273,9 +278,8 @@ export async function accept(uid, from, { tzOffset = 0, nowMs = Date.now() } = {
   if (!isUid(from)) throw new HttpError(400, 'Who?')
   if (!(await db().doc(`friendRequests/${from}_${uid}`).get()).exists) throw new HttpError(404, 'That request has gone.')
   const me = await student(uid)
-  if (!Number.isInteger(me.birthYear)) throw new HttpError(400, 'Add your birth year first.')
   const them = await data(`users/${from}`)
-  if (!them || them.role !== 'student' || (me.blocked ?? []).includes(from) || (them.blocked ?? []).includes(uid)) {
+  if (!them || them.role !== 'student' || them.child || (me.blocked ?? []).includes(from) || (them.blocked ?? []).includes(uid)) {
     await db().doc(`friendRequests/${from}_${uid}`).delete()
     throw new HttpError(404, 'That request has gone.')
   }

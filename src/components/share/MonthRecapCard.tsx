@@ -39,7 +39,7 @@ export default function MonthRecapCard() {
         {recap.bestStreak > 1 && <span className="rounded-full px-2.5 py-1" style={{ background: 'rgba(255,255,255,.18)' }}>🔥 best {recap.bestStreak} in a row</span>}
         {recap.topPiece && <span className="max-w-full truncate rounded-full px-2.5 py-1" style={{ background: 'rgba(255,255,255,.18)' }}>{recap.topPiece}</span>}
       </div>
-      <button
+      {!profile?.child && <button
         type="button"
         onClick={() => {
           haptic('tap')
@@ -49,7 +49,7 @@ export default function MonthRecapCard() {
         style={{ background: '#FFFFFF', color: '#3C3489' }}
       >
         <Share2 size={15} /> Share my {recap.month}
-      </button>
+      </button>}
     </div>
   )
 }

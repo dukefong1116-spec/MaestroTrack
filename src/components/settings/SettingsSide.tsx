@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router-dom'
 import { Bell, Palette, ShieldCheck, Tags, BookOpen, LifeBuoy, ChevronRight, GraduationCap, Users } from 'lucide-react'
 import { FRIENDS_ON } from '@/lib/friends/flag'
 import { useAuth } from '@/hooks/useAuth'
+import { isChildEmail } from '@/lib/family/age'
 import { usePrefs } from '@/hooks/usePrefs'
 import { INSTRUMENT_THEMES } from '@/lib/utils/instruments'
 import Avatar from '@/components/profile/Avatar'
@@ -44,6 +45,7 @@ function clock(t?: string) {
 export default function SettingsSide({ teacher }: { teacher: boolean }) {
   const { profile, user } = useAuth()
   const { prefs } = usePrefs()
+  const byId = isChildEmail(user?.email)
   const [banner, setBanner] = useState(false)
   const root = teacher ? '/teacher/settings' : '/student/settings'
   const instrument = profile?.instrument as InstrumentType | undefined
@@ -81,12 +83,12 @@ export default function SettingsSide({ teacher }: { teacher: boolean }) {
         <Row to={`${root}/notifications`} icon={<Bell size={18} />} label="Notifications" value={remind} />
         <Row to={`${root}/appearance`} icon={<Palette size={18} />} label="Appearance" value={prefs.theme[0].toUpperCase() + prefs.theme.slice(1)} />
         <Row to={`${root}/privacy`} icon={<ShieldCheck size={18} />} label="Privacy & Security" />
-        {!teacher && FRIENDS_ON && <Row to="/student/settings/friends" icon={<Users size={18} />} label="Friends" />}
+        {!teacher && FRIENDS_ON && !profile?.child && <Row to="/student/settings/friends" icon={<Users size={18} />} label="Friends" />}
       </div>
 
-      <p className="mt-1 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--clay-dim)' }}>{teacher ? 'Help' : 'Your studio'}</p>
+      <p className="mt-1 text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--clay-dim)' }}>{teacher || profile?.child ? 'Help' : 'Your studio'}</p>
       <div className={group} style={groupStyle}>
-        {!teacher && (profile?.teacherId ? (
+        {!teacher && !profile?.child && (profile?.teacherId ? (
           <Link to="/student/studio" className="flex min-h-[52px] items-center gap-3 px-3.5" style={{ borderBottom: '1px solid var(--clay-line)' }}>
             <Avatar src={profile.teacherAvatar} name={profile.teacherName || studio} size={30} />
             <span className="min-w-0 flex-1">
@@ -100,11 +102,11 @@ export default function SettingsSide({ teacher }: { teacher: boolean }) {
         ))}
         <Row to={`${root}/guide`} icon={<BookOpen size={18} />} label="Guide" />
         <Row to={`${root}/about`} icon={<LifeBuoy size={18} />} label="Support & Legal" />
-        <FeedbackRow />
+        {!profile?.child && <FeedbackRow />}
       </div>
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-1.5 px-1 text-[13px]">
-        <dt style={{ color: 'var(--clay-dim)' }}>Email</dt><dd className="truncate" style={{ color: 'var(--clay-ink)' }}>{user?.email ?? '—'}</dd>
+        <dt style={{ color: 'var(--clay-dim)' }}>{byId ? 'Femata ID' : 'Email'}</dt><dd className="truncate" style={{ color: 'var(--clay-ink)' }}>{(byId ? profile?.friendCode : user?.email) ?? '—'}</dd>
         <dt style={{ color: 'var(--clay-dim)' }}>Role</dt><dd className="capitalize" style={{ color: 'var(--clay-ink)' }}>{profile?.role ?? '—'}</dd>
         <dt style={{ color: 'var(--clay-dim)' }}>Member since</dt><dd style={{ color: 'var(--clay-ink)' }}>{since}</dd>
       </dl>

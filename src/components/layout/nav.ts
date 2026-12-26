@@ -1,6 +1,7 @@
 import { LayoutDashboard } from 'lucide-react'
 import type { StickerName } from '@/components/stickers/Sticker'
 import { FRIENDS_ON } from '@/lib/friends/flag'
+import { isChildNow } from '@/lib/family/family'
 
 /**
  * The one list of destinations, shared by the sidebar (desktop) and the
@@ -36,8 +37,12 @@ export const teacherNav: NavItem[] = [
 /** Only for a student in a studio: assignments, messages, the next lesson. */
 export const studioNav: NavItem = { to: '/student/studio', icon: 'gradcap', label: 'Studio' }
 
+const streakNav: NavItem = { to: '/student/streak', icon: 'flame', label: 'Streak' }
+
 export function navFor(role: string | null | undefined, inStudio = false): NavItem[] {
   if (role === 'teacher') return teacherNav
+  // Under 13 there are no friends or league: their streak takes the tab.
+  if (isChildNow()) return [...studentNav.slice(0, 3), streakNav]
   return inStudio ? [...studentNav, studioNav] : studentNav
 }
 

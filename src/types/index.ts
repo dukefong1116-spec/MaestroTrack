@@ -240,7 +240,16 @@ export interface UserProfile {
   blocked?: string[]
   /** Streak freezes earned by inviting friends. Written only by the friends server. */
   bonusFreezes?: number
-  /** Students: year of birth, asked once before Friends. Kept for safety limits; never shown. */
+  /**
+   * Under 13, with a parent's approval ('stopped' once they take it back).
+   * No friends, league, teacher or share links. Set only by the family
+   * server; missing for everyone 13 or over and every account from before.
+   */
+  child?: 'approved' | 'stopped'
+  /** An under-13's 13th birthday, 'yyyy-MM-dd', and when the account opened up. */
+  turns13?: string
+  turned13At?: string
+  /** Students: year of birth, from sign-up. Kept for safety limits; never shown. */
   birthYear?: number
   /** When each friend chat (by pair) was last opened, for the bell. */
   friendChatsReadAt?: Record<string, string>

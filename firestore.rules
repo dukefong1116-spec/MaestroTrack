@@ -100,7 +100,19 @@ service cloud.firestore {
             || (before.get('birthYear', null) == null
                 && d.birthYear is int
                 && d.birthYear >= 1900
-                && d.birthYear <= request.time.year()));
+                // Under 13 never comes from the app: a parent is asked
+                // first, and the family server makes the account.
+                && d.birthYear <= request.time.year() - 13))
+        // Whether a parent's approval applies is the family server's alone.
+        && d.get('child', null) == before.get('child', null)
+        && d.get('turns13', null) == before.get('turns13', null)
+        && d.get('turned13At', null) == before.get('turned13At', null);
+    }
+
+    /** Under 13, with a parent's approval: nothing of theirs goes to anyone else. */
+    function isChild() {
+      return exists(/databases/$(database)/documents/users/$(uid()))
+        && get(/databases/$(database)/documents/users/$(uid())).data.get('child', null) != null;
     }
 
     function isTeacher() {
@@ -207,7 +219,15 @@ service cloud.firestore {
                     // Nor already holding a league tier.
                     && !('league' in request.resource.data)
                     // Nor anything the friends server keeps.
-                    && !request.resource.data.keys().hasAny(['friendCode', 'blocked', 'bonusFreezes']);
+                    && !request.resource.data.keys().hasAny(['friendCode', 'blocked', 'bonusFreezes'])
+                    // An under-13 account is made by the family server, once
+                    // a parent has said yes; its sign-in can't remake one
+                    // the parent deleted.
+                    && !request.resource.data.keys().hasAny(['child', 'turns13', 'turned13At'])
+                    && !request.auth.token.get('email', '').lower().matches('.*@child[.]femataus[.]com')
+                    && (!('birthYear' in request.resource.data)
+                        || (request.resource.data.birthYear is int
+                            && request.resource.data.birthYear <= request.time.year() - 13));
 
       // Only ever your own profile, and not every field of it — see
       // validProfileChange, which is what stops a student walking into a
@@ -229,6 +249,7 @@ service cloud.firestore {
       //    the request id embeds the student's own uid.
       //  - three fields, and no others.
       allow update: if signedIn()
+                    && resource.data.get('child', null) == null
                     && resource.data.get('teacherId', null) == null
                     && request.resource.data.get('teacherId', '') == uid()
                     && request.resource.data.diff(resource.data)
@@ -385,6 +406,7 @@ service cloud.firestore {
       allow create: if signedIn()
                     && requestId == uid() + '_' + request.resource.data.teacherId
                     && request.resource.data.studentId == uid()
+                    && !isChild()
                     && request.resource.data.status == 'pending'
                     && inviteOpen(request.resource.data.inviteToken,
                                   request.resource.data.teacherId)
@@ -800,6 +822,7 @@ service cloud.firestore {
       allow list: if isMe(resource.data.ownerId);
 
       allow create: if isMe(request.resource.data.ownerId)
+                    && !isChild()
                     && validShare(request.resource.data);
 
       // Never. A share that could change after publication would let

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { SettingsScreen } from '@/components/ui/Panel'
 import { ChevronRight, Camera, Check, Mail, KeyRound } from 'lucide-react'
 import { useForm, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useAuth } from '@/hooks/useAuth'
+import { isChildEmail } from '@/lib/family/age'
 import { useAuthStore } from '@/stores/authStore'
 import { updateUserProfile } from '@/lib/firebase/teacher'
 import { changeEmail, changePassword, authErrorMessage } from '@/lib/firebase/account'
@@ -83,6 +84,7 @@ function Note({ tone, children }: { tone: 'ok' | 'bad'; children: React.ReactNod
 
 export default function ProfilePage() {
   const { profile, user } = useAuth()
+  const navigate = useNavigate()
   const { setProfile } = useAuthStore()
 
   const [saving, setSaving] = useState(false)
@@ -286,12 +288,15 @@ export default function ProfilePage() {
           {saveError && <Note tone="bad">{saveError}</Note>}
         </Block>
 
-        <SheetRow
-          icon={<Mail size={19} />}
-          label="Change email"
-          value={user?.email ?? '—'}
-          onClick={() => { setEmailDone(''); setEmailOpen(true) }}
-        />
+        {!profile?.child && (
+          // Someone who signed up under 13 has only an ID until they add one.
+          <SheetRow
+            icon={<Mail size={19} />}
+            label={isChildEmail(user?.email) ? 'Add your email' : 'Change email'}
+            value={isChildEmail(user?.email) ? '' : user?.email ?? '—'}
+            onClick={() => { if (isChildEmail(user?.email)) { navigate('/student/unlocked'); return } setEmailDone(''); setEmailOpen(true) }}
+          />
+        )}
         <SheetRow
           icon={<KeyRound size={19} />}
           label="Change password"

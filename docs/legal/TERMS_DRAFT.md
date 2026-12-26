@@ -10,9 +10,9 @@ Femata is operated by **[FULL LEGAL NAME], an individual doing business as Femat
 
 ## 2. Eligibility and accounts
 
-You must be at least 13 to create an account. Children under 13 may not use an account. If you are under 18, your parent or guardian must review these terms and provide any permission required where you live. Do not create an account for someone else without authority to do so. Keep your sign-in information private and tell Femata if you suspect unauthorized use.
+You must be at least 13 to create your own account. A child under 13 may use Femata only through an account a parent or guardian has approved, and that parent accepts these terms for them. If you are under 18, your parent or guardian must review these terms and provide any permission required where you live. Do not create an account for someone else without authority to do so. Keep your sign-in information private and tell Femata if you suspect unauthorized use.
 
-The current signup flow only asks users to confirm they are 13 or older. It does not verify age or record a parent's consent. This section must not be treated as a completed minor-consent process.
+Sign-up asks for a birthday and records a parent's approval by email for anyone under 13. It does not verify age or identity. **[COUNSEL]** Review before launch.
 
 ## 3. Student and teacher roles
 

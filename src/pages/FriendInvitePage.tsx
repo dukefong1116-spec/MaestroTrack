@@ -26,7 +26,6 @@ export default function FriendInvitePage() {
   if (!FRIENDS_ON) return <Navigate to="/start" replace />
 
   async function add() {
-    if (!profile?.birthYear) { holdPendingFriend(code); navigate('/student/friends'); return }
     setBusy(true); setError('')
     try {
       const r = await redeemCode(code)
@@ -45,7 +44,9 @@ export default function FriendInvitePage() {
         <p className="mt-2 max-w-sm text-[14.5px]" style={{ color: '#B9C8E6' }}>Start a duet streak on Femata. Each day you both play 10 minutes, it grows. You each get a free streak freeze.</p>
       </div>
       <div className="mx-auto w-full max-w-md space-y-3 px-6 pt-6">
-        {loading || provisional ? null : profile?.role === 'student' ? (
+        {loading || provisional ? null : profile?.child ? (
+          <p className="text-center text-[14px]" style={{ color: dim }}>Friends open up when you turn 13.</p>
+        ) : profile?.role === 'student' ? (
           <BigButton onClick={add} disabled={busy || asked}>{asked ? 'Request sent' : 'Add friend'}</BigButton>
         ) : profile ? (
           <p className="text-center text-[14px]" style={{ color: dim }}>Friends are for students’ accounts.</p>

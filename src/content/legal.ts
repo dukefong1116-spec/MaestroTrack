@@ -121,7 +121,18 @@ Depending on your location and applicable law, you may have rights to:
 You may also be able to update some profile information or remove certain content directly through Femata.
 For privacy-related requests, contact help@femataus.com.
 # 7. Children's privacy
-Femata may be used by students, including minors. We recognize the importance of protecting younger users' information. New Femata accounts are for people aged 13 and older.
+Everyone gives their birthday when they sign up. Someone under 13 can't use Femata until a parent or guardian approves by email.
+## Before a parent approves
+We keep only the child's birthday and the parent's email address, to ask for approval. Without it, both are deleted after 14 days, or at once if the parent says no.
+## What we keep about a child under 13
+Their first name, Femata ID, instrument, level and goals; their practice log, notes and pieces; recordings and pictures they add; and basic device details needed to run the app. We don't ask for their email. We keep the birthday and the parent's email separately, to run the parent page and to know when the child turns 13.
+## Who sees it
+Only the child and the parent. Until they turn 13 there are no friends, league, teacher or share links, and other people can't see anything about them. The companies that run our storage, sign-in, hosting and email handle it only to provide the service. We don't sell it, show ads or count their page visits.
+## A parent's choices
+At app.femataus.com/parent, a parent can ask for an emailed link to see and download what we keep, set a new password, take back their approval, or delete the account. Taking back approval signs the child out at once, and everything is deleted 30 days later. A parent can also write to help@femataus.com.
+## At 13
+The account becomes the child's own, the parent's access ends and the parent's email address is deleted.
+## Under 18
 If you are under the age of majority in your location, you should use Femata with the involvement of a parent or legal guardian where required by applicable law.
 Parents or legal guardians who have questions about a minor's information may contact us at help@femataus.com.
 We do not knowingly collect personal information from children in circumstances where doing so would violate applicable law.

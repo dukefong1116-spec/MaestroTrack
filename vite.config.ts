@@ -24,6 +24,8 @@ function leagueApiUnderEmulator(): Plugin {
       process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8085'
       process.env.FIREBASE_AUTH_EMULATOR_HOST ??= '127.0.0.1:9099'
       process.env.GCLOUD_PROJECT ??= 'demo-maestrotrack'
+      process.env.FIREBASE_STORAGE_EMULATOR_HOST ??= '127.0.0.1:9199'
+      process.env.VITE_FIREBASE_STORAGE_BUCKET ??= server.config.env.VITE_FIREBASE_STORAGE_BUCKET
       // The push endpoints too, against the emulators (nothing is really
       // sent: no Apple or Web Push keys exist locally).
       server.middlewares.use('/api/push', async (req, res, next) => {
@@ -64,6 +66,14 @@ function leagueApiUnderEmulator(): Plugin {
       server.middlewares.use('/api/friends', async (req, res, next) => {
         try {
           const mod = await server.ssrLoadModule('/api/friends.js')
+          await mod.default(req, res)
+        } catch (e) {
+          next(e)
+        }
+      })
+      server.middlewares.use('/api/family', async (req, res, next) => {
+        try {
+          const mod = await server.ssrLoadModule('/api/family.js')
           await mod.default(req, res)
         } catch (e) {
           next(e)

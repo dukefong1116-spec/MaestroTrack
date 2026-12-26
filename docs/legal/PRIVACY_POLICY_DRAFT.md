@@ -40,9 +40,11 @@ Femata does not sell personal information or use it for cross-context behavioral
 
 ## Children
 
-Femata currently intends to accept new accounts only from people aged 13 or older. Children under 13 must not create an account. If Femata learns it collected personal information from a child under 13, contact **help@femataus.com** so the account and information can be reviewed and removed. The signup screen currently uses self-attestation; it is not a verified age check. Because Femata's marketing refers to young students, counsel must assess whether the service is directed to children and whether COPPA obligations apply despite the age restriction. Do not launch until this is resolved.
+The app's own notice (`src/content/legal.ts`, section 7) is the current draft of this section, and femata-site's copy must match it. Femata asks everyone's birthday at sign-up. Under 13, a parent approves by email ("email plus": a second email follows the approval), and nothing about the child is disclosed to anyone else. See `CHILDREN_RETENTION_AND_SECURITY.md`.
 
-Users under 18 should have a parent or guardian review the applicable terms and provide any permission required where they live. A parent-request and consent process is not currently implemented; decide and build it before accepting minors if needed.
+**[COUNSEL]** Confirm before launch: that email consent is enough given nothing is disclosed; the wording of both parent emails and the approval page (`api/_lib/family.js`, `src/pages/ParentPage.tsx`), including the operator's legal name and address; accounts that gave an under-13 birth year before this was built; state laws; and countries outside the US.
+
+Users under 18 should have a parent or guardian review the applicable terms and provide any permission required where they live.
 
 ## Retention, access, export, and deletion
 

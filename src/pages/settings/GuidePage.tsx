@@ -186,7 +186,7 @@ const TEACHER: Topic[] = [
 export default function GuidePage() {
   const { profile } = useAuth()
   const teacher = profile?.role === 'teacher'
-  const topics = teacher ? TEACHER : STUDENT
+  const topics = teacher ? TEACHER : profile?.child ? STUDENT.filter((t) => t.id !== 'league' && t.id !== 'studio') : STUDENT
   const [open, setOpen] = useState<string | null>(topics[0].id)
 
   return (

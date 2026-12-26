@@ -39,7 +39,7 @@ export default function BadgeMomentHost() {
       badge={badge ? { id: badge.id, label: badge.label, description: badge.description } : null}
       open={showing && !!badge}
       onDismiss={() => { setShowing(false); game.dismissBadge() }}
-      onShare={badge ? () => {
+      onShare={badge && !profile?.child ? () => {
         const b = { id: badge.id, label: badge.label, description: badge.description }
         setShowing(false)
         game.dismissBadge()

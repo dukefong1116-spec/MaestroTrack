@@ -14,6 +14,10 @@
  */
 
 export const COPY = {
+  // An under-13's birthday: friends, the league and the rest open up.
+  'turned-13': { cat: 'streak', mood: 'Celebrate', to: '/student/unlocked', exempt: true, lines: [
+    ['Happy 13th birthday, {name}! 🎉', 'Friends, the league and more just opened up. Come and see.'],
+  ] },
   // ── Streak ──────────────────────────────────────────────────────────
   'streak-daily': { cat: 'streak', mood: 'Happy', to: '/student/session', lines: [
     ['Hey {name}!', 'Your {streak}-day streak is waiting. 10 minutes is all it takes 🎵'],

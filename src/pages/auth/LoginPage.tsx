@@ -14,11 +14,14 @@ import Button from '@/components/ui/Button'
 import Avatar from '@/components/profile/Avatar'
 import { lastLogin, forgetLogin } from '@/lib/lastLogin'
 import { isNativeApp } from '@/lib/native'
+import { childEmail } from '@/lib/family/age'
+import { cleanId, idProblem } from '@/lib/friends/ids'
 import { useWide } from '@/hooks/useWide'
 import type { InstrumentType } from '@/types'
 
 const schema = z.object({
-  email: z.string().email('Enter a valid email'),
+  // Under 13 sign in with their Femata ID.
+  email: z.string().trim().refine((v) => z.string().email().safeParse(v).success || !idProblem(cleanId(v)), 'Enter your email or Femata ID'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
 })
 type FormData = z.infer<typeof schema>
@@ -29,6 +32,11 @@ export default function LoginPage() {
   const wide = useWide()
   const [error, setError] = useState('')
   const { register, handleSubmit, setValue, setFocus, getValues, formState: { errors, isSubmitting } } = useForm<FormData>({ resolver: zodResolver(schema) })
+  // Whoever last signed in here: their email filled in, only the password to type.
+  const [last, setLast] = useState(lastLogin)
+  /** What Firebase knows them by: an ID stands for the child's address. */
+  const addressOf = (v: string) => (v.includes('@') ? v : childEmail(cleanId(v)))
+  const byId = !!last && !last.email.includes('@')
   // Or a code to their email instead of the password.
   const [byCode, setByCode] = useState(false)
   const [codeTo, setCodeTo] = useState('')
@@ -36,8 +44,6 @@ export default function LoginPage() {
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [devCode, setDevCode] = useState('')
-  // Whoever last signed in here: their email filled in, only the password to type.
-  const [last, setLast] = useState(lastLogin)
   // Stay signed in on this device. Off: signed out when the browser closes.
   // (The iPhone app always remembers you, as apps do.)
   const [remember, setRemember] = useState(true)
@@ -57,7 +63,7 @@ export default function LoginPage() {
   async function onSubmit(data: FormData) {
     setError('')
     try {
-      const user = await signIn(data.email, data.password, isNativeApp || remember)
+      const user = await signIn(addressOf(data.email), data.password, isNativeApp || remember)
       await landOn(user)
     } catch (e: unknown) {
       const err = e as { code?: string; message?: string }
@@ -67,6 +73,8 @@ export default function LoginPage() {
         setError(socialProviders.google
           ? "Invalid email or password. If you've used Continue with Google with this email, log in with Google or reset your password."
           : 'Invalid email or password.')
+      } else if (err.code === 'auth/user-disabled') {
+        setError('This account is paused. Ask your parent.')
       } else if (err.code === 'auth/too-many-requests') {
         setError('Too many attempts. Please wait and try again.')
       } else {
@@ -191,7 +199,7 @@ export default function LoginPage() {
           <>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className={last ? 'hidden' : undefined}>
-              <Input label="Email" type="email" placeholder="you@example.com" autoComplete="username" error={errors.email?.message} {...register('email')} />
+              <Input label="Email or Femata ID" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" placeholder="you@example.com" autoComplete="username" error={errors.email?.message} {...register('email')} />
             </div>
             <Input label="Password" type="password" placeholder="••••••••" error={errors.password?.message} {...register('password')} />
             <div className="flex items-center justify-between">
@@ -209,9 +217,9 @@ export default function LoginPage() {
               Sign In
             </Button>
           </form>
-          <button type="button" onClick={() => { setByCode(true); setCodeTo(getValues('email') ?? ''); setError('') }} className="mt-3 w-full text-center text-[13px] font-medium" style={{ color: 'var(--clay-accent)' }}>
+          {!byId && <button type="button" onClick={() => { setByCode(true); setCodeTo(getValues('email') ?? ''); setError('') }} className="mt-3 w-full text-center text-[13px] font-medium" style={{ color: 'var(--clay-accent)' }}>
             Email me a sign-in code instead
-          </button>
+          </button>}
           </>
           )}
           {!wide && <SocialButtons run={async (p) => landOn(await socialSignIn(p))} />}

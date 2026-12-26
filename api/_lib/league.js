@@ -68,6 +68,8 @@ export async function syncLeague(uid, { tzOffset = 0, nowMs = Date.now() } = {})
   let user = (await userRef.get()).data()
   if (!user) throw new HttpError(404, 'No profile yet.')
   if (user.role !== 'student') throw new HttpError(403, 'Leagues are for students.')
+  // Under 13: in no league, and nothing about them reaches anyone.
+  if (user.child) return { optedOut: true, week: '', tier: 0, xp: 0, days: [], streak: 0, roomId: null }
   const offset = clampOffset(tzOffset)
 
   // 1. Finish a room whose week is over.

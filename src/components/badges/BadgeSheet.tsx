@@ -3,6 +3,7 @@ import Modal from '@/components/ui/Modal'
 import Button from '@/components/ui/Button'
 import BadgeArt, { type BadgeArtName } from './BadgeArt'
 import { badgeProgress, isEarned, type BadgeContext, type FamilyState } from '@/lib/utils/progression'
+import { useChild } from '@/lib/family/family'
 import { MAX_PINNED } from '@/hooks/usePinnedBadges'
 
 /**
@@ -37,6 +38,7 @@ export default function BadgeSheet({
   onTogglePin: (id: string) => void
   onShare: (id: string) => void
 }) {
+  const child = useChild()
   if (!family) return null
 
   // The tier on show: the one you hold, or the one you are working toward.
@@ -119,9 +121,11 @@ export default function BadgeSheet({
         >
           {isPinned ? <><PinOff size={15} /> Unpin</> : <><Pin size={15} /> Pin to Today</>}
         </Button>
-        <Button variant="outline" disabled={!focusEarned} onClick={() => onShare(focus.id)}>
-          <Share2 size={15} /> Share
-        </Button>
+        {!child && (
+          <Button variant="outline" disabled={!focusEarned} onClick={() => onShare(focus.id)}>
+            <Share2 size={15} /> Share
+          </Button>
+        )}
       </div>
 
       {/* Say why a disabled button is disabled, rather than just refusing. */}

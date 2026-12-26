@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { isChildNow } from '@/lib/family/family'
 import type { FemataMood } from '@/components/femata/Femata'
 import type { ShareFields, ShareOptions } from '@/lib/share/fields'
 import type { ShareKind } from '@/lib/share/link'
@@ -29,5 +30,6 @@ export interface ShareRequest {
 
 export const useShareStore = create<{ request: ShareRequest | null }>(() => ({ request: null }))
 
-export const openShare = (request: ShareRequest) => useShareStore.setState({ request })
+/** Nothing to share for an under-13: their buttons are hidden, and this is the backstop. */
+export const openShare = (request: ShareRequest) => { if (!isChildNow()) useShareStore.setState({ request }) }
 export const closeShare = () => useShareStore.setState({ request: null })

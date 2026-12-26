@@ -9,7 +9,6 @@ import { inviteUrl } from '@/lib/friends/flag'
 import { shareLink } from '@/lib/share/destinations'
 import { BigButton, dim, ink } from './bits'
 import { MyId } from './AddFriends'
-import BirthYear from './BirthYear'
 import ChooseId from './ChooseId'
 
 /**
@@ -25,7 +24,6 @@ export default function InviteSheet({ open, onClose }: { open: boolean; onClose:
   const [choosing, setChoosing] = useState(false)
   const [error, setError] = useState('')
   const [said, setSaid] = useState('')
-  const hasYear = Number.isInteger(profile?.birthYear)
 
   useEffect(() => {
     if (!open || invite) return
@@ -42,7 +40,7 @@ export default function InviteSheet({ open, onClose }: { open: boolean; onClose:
 
   return (
     <Modal open={open} onClose={onClose} title="Invite a friend" size="sm">
-      {!hasYear ? <BirthYear /> : choosing ? (
+      {choosing ? (
         <ChooseId onDone={(id) => { setCode(id); setChosen(true); setChoosing(false) }}
           cancel={<button type="button" onClick={() => setChoosing(false)} className="mt-3 w-full text-center text-[14px] font-semibold" style={{ color: dim }}>Not now</button>} />
       ) : (

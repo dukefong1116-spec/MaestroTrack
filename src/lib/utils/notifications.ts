@@ -36,6 +36,7 @@ export type NotificationKind =
   | 'duet-invite'
   | 'friend-nudge'
   | 'friend-message'
+  | 'turned-13'
 
 export interface AppNotification {
   /** Deterministic, so "seen" survives a reload without storing anything. */

@@ -1635,7 +1635,7 @@ export default function SessionPage() {
         before={reward?.streakBefore ?? 0}
         after={reward?.streakAfter ?? 0}
         onDone={() => setIntro((q) => q.slice(1))}
-        onShare={() => {
+        onShare={profile?.child ? undefined : () => {
           if (!reward) return
           setIntro((q) => q.slice(1))
           openShare(streakShare(reward.streakAfter, reward.minutesToday, profile?.displayName))
@@ -1669,7 +1669,7 @@ export default function SessionPage() {
         // Straight on to the next page, with the celebration still up: clearing
         // it first showed the finished session page for a moment underneath.
         onDismiss={leaveAfterSave}
-        onShare={justSaved ? () => { setReward(null); setSharing(justSaved) } : undefined}
+        onShare={justSaved && !profile?.child ? () => { setReward(null); setSharing(justSaved) } : undefined}
       />
 
       {afterStep === 'friends' && <FriendsMoment minutesBefore={minutesBefore} onDone={leaveAfterSave} />}

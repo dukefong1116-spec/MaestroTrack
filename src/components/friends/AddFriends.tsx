@@ -12,7 +12,6 @@ import { inviteFrom } from '@/lib/friends/flag'
 import { ID_MAX, cleanId, idProblem } from '@/lib/friends/ids'
 import type { FriendPerson, FriendRequest } from '@/types'
 import { BigButton, Chip, Face, dim, firstOf, ink } from './bits'
-import BirthYear from './BirthYear'
 
 export type AddWhat = 'invite' | 'scan' | 'id' | 'requests'
 
@@ -64,7 +63,6 @@ const errText = (e: unknown) => (e as Error)?.message || 'Something went wrong. 
 
 /** Asks to be friends with whoever owns a Femata ID. They accept or ignore it. */
 export function AddByIdSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const profile = useAuthStore((s) => s.profile)
   const [id, setId] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -88,36 +86,33 @@ export function AddByIdSheet({ open, onClose }: { open: boolean; onClose: () => 
 
   return (
     <Modal open={open} onClose={onClose} title="Add by ID" size="sm">
-      {!Number.isInteger(profile?.birthYear) ? <BirthYear /> : (
-        <div>
-          <p className="text-[14px]" style={{ color: dim }}>Ask a friend for their Femata ID. It’s in their Friends tab, under Share invite link.</p>
-          <input
-            ref={input}
-            autoFocus
-            value={id}
-            onChange={(e) => { setId(e.target.value.replace(/\s/g, '')); setError('') }}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); input.current?.blur(); void send() } }}
-            placeholder="e.g. mia_plays"
-            maxLength={ID_MAX + 1}
-            autoCapitalize="none"
-            autoComplete="off"
-            enterKeyHint="send"
-            aria-label="Friend’s Femata ID"
-            className="mt-4 h-12 w-full rounded-[var(--clay-r-md)] px-4 text-center text-[18px] font-semibold outline-none"
-            style={{ background: 'var(--clay-bg)', color: ink }}
-          />
-          <div className="mt-3"><BigButton onClick={send} disabled={busy || !id.trim()}><UserPlus size={19} />Send request</BigButton></div>
-          {said && <p className="mt-3 text-center text-[13.5px] font-semibold" style={{ color: 'var(--clay-success-fg)' }}>{said}</p>}
-          {error && <p className="mt-3 text-center text-[13px]" style={{ color: 'var(--clay-danger-fg, #c0392b)' }}>{error}</p>}
-        </div>
-      )}
+      <div>
+        <p className="text-[14px]" style={{ color: dim }}>Ask a friend for their Femata ID. It’s in their Friends tab, under Share invite link.</p>
+        <input
+          ref={input}
+          autoFocus
+          value={id}
+          onChange={(e) => { setId(e.target.value.replace(/\s/g, '')); setError('') }}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); input.current?.blur(); void send() } }}
+          placeholder="e.g. mia_plays"
+          maxLength={ID_MAX + 1}
+          autoCapitalize="none"
+          autoComplete="off"
+          enterKeyHint="send"
+          aria-label="Friend’s Femata ID"
+          className="mt-4 h-12 w-full rounded-[var(--clay-r-md)] px-4 text-center text-[18px] font-semibold outline-none"
+          style={{ background: 'var(--clay-bg)', color: ink }}
+        />
+        <div className="mt-3"><BigButton onClick={send} disabled={busy || !id.trim()}><UserPlus size={19} />Send request</BigButton></div>
+        {said && <p className="mt-3 text-center text-[13.5px] font-semibold" style={{ color: 'var(--clay-success-fg)' }}>{said}</p>}
+        {error && <p className="mt-3 text-center text-[13px]" style={{ color: 'var(--clay-danger-fg, #c0392b)' }}>{error}</p>}
+      </div>
     </Modal>
   )
 }
 
 /** Scans a friend's invite QR: their link, so you're friends straight away. */
 export function ScanSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const profile = useAuthStore((s) => s.profile)
   const [said, setSaid] = useState('')
   const [error, setError] = useState('')
   useEffect(() => { if (!open) { setSaid(''); setError('') } }, [open])
@@ -134,7 +129,7 @@ export function ScanSheet({ open, onClose }: { open: boolean; onClose: () => voi
 
   return (
     <Modal open={open} onClose={onClose} title="Scan a friend’s code" size="sm">
-      {!Number.isInteger(profile?.birthYear) ? <BirthYear /> : said || error ? (
+      {said || error ? (
         <div className="flex flex-col items-center text-center">
           <Femata mood={said ? 'excited' : 'thinking'} size={72} />
           <p className="mt-2 text-[15px] font-bold" style={{ color: said ? 'var(--clay-success-fg)' : 'var(--clay-danger-fg, #c0392b)' }}>{said || error}</p>
@@ -166,7 +161,6 @@ export function PersonSheet({ person, onClose, children }: { person: FriendPerso
 /** Requests sent to you (accept or ignore) and the ones you've sent (take back). */
 export function RequestsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const uid = useAuthStore((s) => s.profile?.uid) ?? ''
-  const hasYear = useAuthStore((s) => Number.isInteger(s.profile?.birthYear))
   const { incoming, outgoing } = useFriendsStore()
   const navigate = useNavigate()
   const [busy, setBusy] = useState('')
@@ -197,7 +191,7 @@ export function RequestsSheet({ open, onClose }: { open: boolean; onClose: () =>
       {mine ? <Chip kind="grey" disabled={busy === r.id} onClick={() => act(r, 'cancel')}>Cancel</Chip> : (
         <>
           <Chip kind="grey" disabled={busy === r.id} onClick={() => act(r, 'ignore')}>Ignore</Chip>
-          <Chip kind="solid" disabled={busy === r.id || !hasYear} onClick={() => act(r, 'accept')}>Accept</Chip>
+          <Chip kind="solid" disabled={busy === r.id} onClick={() => act(r, 'accept')}>Accept</Chip>
         </>
       )}
     </div>
@@ -206,7 +200,6 @@ export function RequestsSheet({ open, onClose }: { open: boolean; onClose: () =>
   return (
     <>
       <Modal open={open && !viewing} onClose={onClose} title="My requests" size="sm">
-        {!hasYear && incoming.length > 0 && <div className="mb-4"><BirthYear compact /></div>}
         <p className="text-xs font-bold uppercase tracking-widest" style={{ color: dim }}>Received</p>
         {incoming.length ? incoming.map((r) => row(r, false)) : <p className="py-3 text-[13.5px]" style={{ color: dim }}>No requests right now.</p>}
         <p className="mt-4 text-xs font-bold uppercase tracking-widest" style={{ color: dim }}>Sent</p>
@@ -218,7 +211,7 @@ export function RequestsSheet({ open, onClose }: { open: boolean; onClose: () =>
           ? <BigButton kind="grey" onClick={() => act(viewing, 'cancel')} disabled={busy === viewing.id}>Cancel request</BigButton>
           : <>
               <BigButton kind="grey" onClick={() => act(viewing, 'ignore')} disabled={busy === viewing.id}>Ignore</BigButton>
-              <BigButton onClick={() => act(viewing, 'accept').then(() => { onClose(); navigate('/student/friends') })} disabled={busy === viewing.id || !hasYear}>Accept</BigButton>
+              <BigButton onClick={() => act(viewing, 'accept').then(() => { onClose(); navigate('/student/friends') })} disabled={busy === viewing.id}>Accept</BigButton>
             </>)}
       </PersonSheet>
     </>

@@ -147,7 +147,7 @@ export default function JoinPage() {
               </p>
             ) : !user ? (
               <div className="mt-6 space-y-2.5">
-                <Link to="/signup" onClick={remember} className="block">
+                <Link to="/start/setup" onClick={remember} className="block">
                   <Button variant="primary" className="w-full">Create an account</Button>
                 </Link>
                 <Link to="/login" onClick={remember} className="block">
@@ -160,6 +160,8 @@ export default function JoinPage() {
                 body="A teaching account cannot join another studio. Sign in as the student this was meant for."
                 inline
               />
+            ) : profile?.child ? (
+              <Excuse title="Studios open up when you turn 13" body="Until then, your practice stays between you and your parent." inline />
             ) : profile?.teacherId ? (
               <Excuse
                 title="You are already in a studio"

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useStepBack } from '@/hooks/useStepBack'
 import { useAuth } from '@/hooks/useAuth'
+import { isChildEmail } from '@/lib/family/age'
 import { subscribeMyStudioRequest } from '@/lib/firebase/requests'
 import { INSTRUMENT_THEMES } from '@/lib/utils/instruments'
 import MobileLogOut from '@/components/layout/MobileLogOut'
@@ -104,7 +105,7 @@ export default function SettingsPage() {
           <NavRow icon={<Bell size={19} />} label="Notifications" to="/student/settings/notifications" />
           <NavRow icon={<Palette size={19} />} label="Appearance" to="/student/settings/appearance" />
           <NavRow icon={<ShieldCheck size={19} />} label="Privacy & Security" to="/student/settings/privacy" />
-          {FRIENDS_ON && <NavRow icon={<Users size={19} />} label="Friends" to="/student/settings/friends" />}
+          {FRIENDS_ON && !profile?.child && <NavRow icon={<Users size={19} />} label="Friends" to="/student/settings/friends" />}
 
           {/* Studio. A row like its neighbours either way — being in one
               is a fact, joining one is a screen. The form that used to sit
@@ -119,7 +120,7 @@ export default function SettingsPage() {
                 </span>
               </span>
             </div>
-          ) : (
+          ) : !profile?.child && (
             <NavRow
               icon={<GraduationCap size={19} />}
               label="Join a studio"
@@ -129,12 +130,14 @@ export default function SettingsPage() {
           )}
 
           <NavRow icon={<BookOpen size={19} />} label="Guide" value="How everything works" to="/student/settings/guide" />
-          <FeedbackRow />
+          {!profile?.child && <FeedbackRow />}
           <NavRow icon={<LifeBuoy size={19} />} label="Support & Legal" to="/student/settings/about" />
 
-          <FactRow label="Email" value={user?.email ?? '—'} />
+          {isChildEmail(user?.email)
+            ? <FactRow label="Femata ID" value={profile?.friendCode ?? '—'} />
+            : <FactRow label="Email" value={user?.email ?? '—'} />}
           <FactRow label="Role" value={<span className="capitalize">{profile?.role ?? '—'}</span>} />
-          <FactRow label="Studio" value={linked ? (profile?.studioName || (profile?.teacherName ? `${profile.teacherName}’s studio` : 'Joined')) : '—'} />
+          {!profile?.child && <FactRow label="Studio" value={linked ? (profile?.studioName || (profile?.teacherName ? `${profile.teacherName}’s studio` : 'Joined')) : '—'} />}
           <FactRow
             label="Member since"
             value={profile?.createdAt ? new Date(profile.createdAt).toLocaleDateString() : '—'}

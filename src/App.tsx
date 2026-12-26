@@ -4,7 +4,7 @@ import { useLiveActivity } from '@/hooks/useLiveActivity'
 import { useStudentWidgets, useTeacherWidgets } from '@/hooks/useWidgetSync'
 import { lazyPage } from '@/lib/lazyPage'
 import { setOpeningPage } from '@/lib/openingPage'
-import { BrowserRouter, Routes, Route, Navigate, useNavigate, Outlet } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate, Outlet } from 'react-router-dom'
 import { armAudioContext } from '@/lib/utils/sound'
 import { useAuthInit } from '@/hooks/useAuth'
 import { useStudentData } from '@/hooks/useStudentData'
@@ -17,6 +17,8 @@ import { useLeagueSync } from '@/hooks/useLeagueSync'
 import { useFriends } from '@/hooks/useFriends'
 import DuetMoment from '@/components/friends/DuetMoment'
 import { FRIENDS_ON } from '@/lib/friends/flag'
+import { useThirteen } from '@/hooks/useThirteen'
+import { useChild } from '@/lib/family/family'
 import { useStreakUpkeep } from '@/hooks/useStreak'
 import LeagueResultGate from '@/components/league/LeagueResultGate'
 import BadgeMomentHost from '@/components/celebration/BadgeMomentHost'
@@ -49,8 +51,9 @@ const LoginPage = lazy(() => import('@/pages/auth/LoginPage'))
  * opens a teacher page; a teacher never opens the practice session. Each
  * screen now costs only the people who go there.
  */
-const SignupPage = lazy(() => import('@/pages/auth/SignupPage'))
-import AgeEligibilityGate from '@/pages/auth/AgeEligibilityGate'
+const BirthdayGate = lazy(() => import('@/pages/onboarding/BirthdayGate'))
+const ParentPage = lazy(() => import('@/pages/ParentPage'))
+const UnlockedPage = lazy(() => import('@/pages/student/UnlockedPage'))
 const StartPage = lazy(() => import('@/pages/onboarding/StartPage'))
 const StreakGoalHost = lazy(() => import('@/components/streak/StreakGoalHost'))
 const SetupPage = lazy(() => import('@/pages/onboarding/SetupPage'))
@@ -239,9 +242,11 @@ function DataProvider({ children }: { children: React.ReactNode }) {
   useStudioNameSync()
   useLessonDaySync()
   // The weekly league follows the session log; students only.
-  useLeagueSync(profile?.role === 'student' ? profile?.uid : undefined, profile?.leagueOptOut, profile?.league?.roomId)
+  const child = !!profile?.child
+  useLeagueSync(profile?.role === 'student' && !child ? profile?.uid : undefined, profile?.leagueOptOut, profile?.league?.roomId)
   // Friendships and duets, live; an invite link opened before signing up.
-  useFriends(profile?.role === 'student' ? profile?.uid : undefined, profile?.birthYear)
+  useFriends(profile?.role === 'student' && !child ? profile?.uid : undefined)
+  useThirteen()
   // Spends a freeze on a missed day and records a finished comeback.
   useStreakUpkeep(profile?.role === 'student' ? profile?.uid : undefined)
   usePrefetchTabs(profile?.role === 'student' || profile?.role === 'teacher' ? profile.role : undefined)
@@ -252,10 +257,12 @@ function DataProvider({ children }: { children: React.ReactNode }) {
   // Reminders scheduled on the phone, and this device's push registration.
   useStudentReminders(profile?.role === 'student')
   useTeacherReminders(profile?.role === 'teacher')
-  // Remembered for the sign-in screen's "Last signed in as".
+  // Remembered for the sign-in screen's "Last signed in as" (an under-13 by their ID).
+  const login = profile?.email || (child || profile?.turned13At ? profile?.friendCode : undefined)
   useEffect(() => {
-    if (profile?.email) rememberLogin({ email: profile.email, name: profile.displayName, avatar: profile.avatar, instrument: profile.instrument })
-  }, [profile?.email, profile?.displayName, profile?.avatar, profile?.instrument])
+    if (login) rememberLogin({ email: login, name: profile?.displayName, avatar: profile?.avatar, instrument: profile?.instrument })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [login, profile?.displayName, profile?.avatar, profile?.instrument])
   return (
     <>
       {children}
@@ -305,6 +312,13 @@ const TEACHER_TAB_PAGES = {
   '/teacher/more': <MorePage />,
 }
 
+/** Pages with other people in them, shut to an under-13. */
+const WITH_OTHERS = /^\/student\/(friends|league|studio|settings\/(join|friends|privacy\/links))(\/|$)/
+function Under13Door({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation()
+  return useChild() && WITH_OTHERS.test(pathname) ? <Navigate to="/student" replace /> : children
+}
+
 function AppRoutes() {
   useAuthInit()
   // A widget or the Live Activity opened the app at one of its pages.
@@ -318,13 +332,15 @@ function AppRoutes() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       {/* The front door when signed out, and the first-run setup behind
-          Get started. /signup stays for teachers (and old links). */}
+          Get started. /signup stays for old links. */}
       <Route path="/start" element={<StartPage />} />
-      <Route path="/start/setup" element={<AgeEligibilityGate><SetupPage /></AgeEligibilityGate>} />
-      <Route path="/start/studio" element={<AgeEligibilityGate><TeacherSetupPage /></AgeEligibilityGate>} />
+      <Route path="/start/setup" element={<BirthdayGate><SetupPage /></BirthdayGate>} />
+      <Route path="/start/studio" element={<BirthdayGate><TeacherSetupPage /></BirthdayGate>} />
       {/* A share link's sharer, open to anyone. */}
       <Route path="/s/:slug/profile" element={<PublicProfilePage />} />
-      <Route path="/signup" element={<SignupPage />} />
+      <Route path="/signup" element={<Navigate to="/start" replace />} />
+      {/* An under-13's parent, from an emailed link: approving, then their child's data. */}
+      <Route path="/parent" element={<ParentPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       {/* A teacher's invitation. Public on purpose: the person it was sent
           to very often has no account yet, and the page is what tells them
@@ -345,12 +361,15 @@ function AppRoutes() {
       <Route element={
         <ProtectedRoute role="student">
           <DataProvider>
-            <Outlet />
+            <Under13Door><Outlet /></Under13Door>
           </DataProvider>
         </ProtectedRoute>
       }>
       {/* Full-screen practice session: outside AppLayout, no sidebar. */}
       <Route path="/student/session" element={<SessionPage />} />
+
+      {/* What opened up on their 13th birthday. */}
+      <Route path="/student/unlocked" element={<UnlockedPage />} />
 
       {/* The studio's chat and full assignment list: full-screen too, like
           any messaging app's conversation, so outside AppLayout. */}

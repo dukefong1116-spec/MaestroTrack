@@ -323,7 +323,7 @@ export default function StudentDashboard() {
         </Block>
 
         {/* Duet streaks with friends: who has played today. */}
-        {FRIENDS_ON && <DuetRow />}
+        {FRIENDS_ON && !profile?.child && <DuetRow />}
 
         {/* Start practice: the one thing to do here. */}
         <Block>
@@ -401,7 +401,7 @@ export default function StudentDashboard() {
           </button>
         </Block>
       </Panel>
-      <div className="hidden xl:block"><TodayLeagueCard /></div>
+      {!profile?.child && <div className="hidden xl:block"><TodayLeagueCard /></div>}
 
       {/* What is coming, quietly. */}
       {nextLesson && (
@@ -486,7 +486,7 @@ export default function StudentDashboard() {
         open={!!game.pendingMastery}
         onConfirm={game.confirmMastery}
         onDismiss={game.dismissMastery}
-        onConfirmShare={() => {
+        onConfirmShare={profile?.child ? undefined : () => {
           const title = game.pendingMastery?.piece.title
           game.confirmMastery()
           if (title) openShare(pieceShare(title, 'learned', profile?.displayName))

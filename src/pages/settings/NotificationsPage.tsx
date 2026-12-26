@@ -49,7 +49,7 @@ export default function NotificationsPage() {
           {permission === 'prompt' && (
             <div className="flex items-center gap-3">
               <p className="min-w-0 flex-1 text-sm" style={{ color: 'var(--clay-dim)' }}>
-                {isTeacher ? 'Hear about hand-ins, messages and lessons, even with the app closed.' : 'Reminders that keep your streak alive, and news from your teacher, even with the app closed.'}
+                {isTeacher ? 'Hear about hand-ins, messages and lessons, even with the app closed.' : profile?.child ? 'Reminders that keep your streak alive, even with the app closed.' : 'Reminders that keep your streak alive, and news from your teacher, even with the app closed.'}
               </p>
               <Button size="sm" className="shrink-0" onClick={() => void turnOn()}>Turn on</Button>
             </div>
@@ -84,12 +84,14 @@ export default function NotificationsPage() {
           <>
             <ToggleRow icon={<Flame size={19} />} label="Practice reminders" hint="Your daily reminder, an evening nudge, freezes, pieces and performances" checked={prefs.notify.streak} onChange={toggle('streak')} />
             <ToggleRow icon={<MoonStar size={19} />} label="Last-chance streak alert" hint="Two hours before midnight, when nothing else can save your streak — even in quiet hours" checked={prefs.notify.lateStreak} onChange={toggle('lateStreak')} />
-            <ToggleRow icon={<Bell size={19} />} label="New assignments" hint="When your teacher sets something or adds a piece" checked={prefs.notify.assignments} onChange={toggle('assignments')} />
-            <ToggleRow icon={<MessageSquare size={19} />} label="Feedback" hint="When work comes back approved or for another go" checked={prefs.notify.feedback} onChange={toggle('feedback')} />
-            <ToggleRow icon={<CalendarDays size={19} />} label="Lesson reminders" hint="The evening before, and an hour before" checked={prefs.notify.lessons} onChange={toggle('lessons')} />
-            <ToggleRow icon={<Users size={19} />} label="Studio" hint="Messages from your teacher, and joining a studio" checked={prefs.notify.studio} onChange={toggle('studio')} />
-            <ToggleRow icon={<Trophy size={19} />} label="League" hint="When someone passes you, and the last day" checked={prefs.notify.league} onChange={toggle('league')} />
-            {FRIENDS_ON && <ToggleRow icon={<Users size={19} />} label="Friends" hint="Nudges, reactions, messages and duet milestones" checked={prefs.notify.friends} onChange={toggle('friends')} />}
+            {!profile?.child && <>
+              <ToggleRow icon={<Bell size={19} />} label="New assignments" hint="When your teacher sets something or adds a piece" checked={prefs.notify.assignments} onChange={toggle('assignments')} />
+              <ToggleRow icon={<MessageSquare size={19} />} label="Feedback" hint="When work comes back approved or for another go" checked={prefs.notify.feedback} onChange={toggle('feedback')} />
+              <ToggleRow icon={<CalendarDays size={19} />} label="Lesson reminders" hint="The evening before, and an hour before" checked={prefs.notify.lessons} onChange={toggle('lessons')} />
+              <ToggleRow icon={<Users size={19} />} label="Studio" hint="Messages from your teacher, and joining a studio" checked={prefs.notify.studio} onChange={toggle('studio')} />
+              <ToggleRow icon={<Trophy size={19} />} label="League" hint="When someone passes you, and the last day" checked={prefs.notify.league} onChange={toggle('league')} />
+              {FRIENDS_ON && <ToggleRow icon={<Users size={19} />} label="Friends" hint="Nudges, reactions, messages and duet milestones" checked={prefs.notify.friends} onChange={toggle('friends')} />}
+            </>}
             <ToggleRow icon={<Lightbulb size={19} />} label="Prompts on Today" hint="Nudges about your goal and your streak, in the app" checked={prefs.notify.nudges} onChange={toggle('nudges')} />
 
             <Block>

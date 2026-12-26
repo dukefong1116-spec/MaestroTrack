@@ -18,7 +18,7 @@ import { getFirestore } from 'firebase-admin/firestore'
 
 export const usingEmulator = Boolean(process.env.FIRESTORE_EMULATOR_HOST)
 
-function app() {
+export function app() {
   if (getApps().length) return getApps()[0]
   if (usingEmulator) return initializeApp({ projectId: process.env.GCLOUD_PROJECT || 'demo-maestrotrack' })
   const key = process.env.FIREBASE_SERVICE_ACCOUNT

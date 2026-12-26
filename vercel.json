@@ -45,6 +45,12 @@
       ]
     }
   ],
+  "crons": [
+    {
+      "path": "/api/family",
+      "schedule": "0 16 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/__/auth/:path*",

@@ -7,12 +7,14 @@ import AppErrorBoundary from '@/components/common/AppErrorBoundary'
 import { reloadForUpdate } from '@/lib/utils/reloadForUpdate'
 import { isNativeApp, lockNativeZoom } from '@/lib/native'
 import { inject } from '@vercel/analytics'
+import { noAnalytics } from '@/lib/family/family'
 
 lockNativeZoom()
 
 // Vercel Analytics (page views, no cookies). The website only: the iPhone
 // app runs from its own address, where Vercel's script is not served.
-if (!isNativeApp) inject()
+// Never on a parent's page, nor for a child under 13.
+if (!isNativeApp) inject({ beforeSend: (e) => (noAnalytics() ? null : e) })
 
 // A page's file from before a deploy failed to load: reload to get the
 // new one, before React ever sees the failure. See AppErrorBoundary.

@@ -93,6 +93,7 @@ export function useNotifications(): {
   const friendships = useFriendsStore((s) => s.friendships)
   const lastMessages = useFriendsStore((s) => s.lastMessages)
   const chatsReadAt = profile?.friendChatsReadAt
+  const turned13At = profile?.turned13At
   const items = useMemo(() => {
     if (!uid) return []
     // Only messages not yet read in the conversation itself: reading them
@@ -108,12 +109,13 @@ export function useNotifications(): {
           joined: teacherId && joinedAt ? { teacherId, at: joinedAt, studioName } : undefined,
           messages: studentMessages.filter((m) => m.from === 'teacher' && m.teacherId === teacherId && m.createdAt > (messagesReadAt ?? '')),
         }).concat(buildFriendNotifications({ uid, incoming, friendships, lastMessages, chatsReadAt, now: +now }))
+          .concat(turned13At ? [{ id: 'turned-13', kind: 'turned-13', title: 'You’re 13! See what opened up', body: 'Friends, the league, your teacher and sharing', at: turned13At, to: '/student/unlocked', priority: 95, sticker: 'star' }] : [])
           .sort((a, b) => b.at.localeCompare(a.at))
     return applyNotifyPrefs(all, notify ?? {})
   }, [uid, isTeacher, assignments, students, requests, lessons, pieces, now, notify,
       teacherMessages, studentMessages, threadsReadAt, messagesReadAt, teacherId, teacherName,
       leagueRoom, leagueResult, leagueSeen, leagueOff, joinedAt, studioName, notesDue,
-      incoming, friendships, lastMessages, chatsReadAt])
+      incoming, friendships, lastMessages, chatsReadAt, turned13At])
 
   const markAllRead = useCallback(() => {
     if (!uid) return

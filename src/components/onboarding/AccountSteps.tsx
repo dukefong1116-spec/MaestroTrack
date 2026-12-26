@@ -22,7 +22,7 @@ const field = (on: boolean) => ({ background: 'rgba(14,22,38,.55)', border: `2px
 const ERR = '#FF8FA3'
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-async function codeApi(body: object, user?: User): Promise<{ sent?: boolean; verified?: boolean; ticket?: string; devCode?: string; error?: string }> {
+export async function codeApi(body: object, user?: User): Promise<{ sent?: boolean; verified?: boolean; ticket?: string; devCode?: string; error?: string }> {
   try {
     const r = await fetch(apiUrl('/api/auth/code'), {
       method: 'POST',
@@ -158,11 +158,13 @@ export function CodeStep({ email, devCode, onDone }: { email: string; devCode?: 
 }
 
 /** A password — and with it, the account. */
-export function PasswordStep({ email, ticket, create, onDone, button }: {
+export function PasswordStep({ email, shownAs, ticket, create, onDone, button }: {
   email: string
+  /** Under 13: the Femata ID they sign in with; there is no email to confirm. */
+  shownAs?: string
   ticket: string
   /** Makes the account with this password. */
-  create: (password: string) => Promise<User>
+  create: (password: string) => Promise<User | null>
   onDone: () => void
   button: string
 }) {
@@ -183,8 +185,10 @@ export function PasswordStep({ email, ticket, create, onDone, button }: {
       const user = await create(password)
       // The code entered a moment ago confirms this account's email. If
       // that fails, the app asks for a fresh code at the door instead.
-      const r = await codeApi({ action: 'claim', ticket }, user)
-      if (r.verified) { await user.reload().catch(() => {}); await user.getIdToken(true).catch(() => {}) }
+      if (user) {
+        const r = await codeApi({ action: 'claim', ticket }, user)
+        if (r.verified) { await user.reload().catch(() => {}); await user.getIdToken(true).catch(() => {}) }
+      }
       onDone()
     } catch (err: unknown) {
       const ex = err as { code?: string; message?: string }
@@ -197,11 +201,11 @@ export function PasswordStep({ email, ticket, create, onDone, button }: {
 
   return (
     <form className="flex flex-1 flex-col" onSubmit={submit}>
-      <Ask mood="excited">Email confirmed! Now a password.</Ask>
+      <Ask mood="excited">{shownAs ? 'Nice ID! Now a password.' : 'Email confirmed! Now a password.'}</Ask>
       <h2 className="mb-1 text-[26px] font-black">Choose a password</h2>
-      <p className="mb-3 text-[14px] font-semibold" style={{ color: STAGE.muted }}>For {email}</p>
+      <p className="mb-3 text-[14px] font-semibold" style={{ color: STAGE.muted }}>For {shownAs ?? email}</p>
       {/* The address again, for password managers to save with it. */}
-      <input type="email" autoComplete="username" value={email} readOnly hidden />
+      <input type={shownAs ? 'text' : 'email'} autoComplete="username" value={shownAs ?? email} readOnly hidden />
       <div className="flex flex-col gap-2.5">
         <div className="relative">
           <input type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="Password (8+ characters)" value={password} onChange={(e) => setPassword(e.target.value)}

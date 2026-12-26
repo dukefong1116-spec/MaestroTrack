@@ -104,7 +104,7 @@ export default function AboutPage() {
             <Mail size={16} /> {SUPPORT_EMAIL}
           </a>
           <p className="mt-2 text-xs" style={{ color: 'var(--clay-faint)' }}>
-            Opens your mail app. Or use Send feedback in Settings.
+            Opens your mail app.{!profile?.child && ' Or use Send feedback in Settings.'}
           </p>
         </Block>
 

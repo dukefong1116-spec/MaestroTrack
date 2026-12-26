@@ -31,7 +31,8 @@ export function useAppNativeTabs(teacher: boolean, inStudio: boolean, here: stri
     const homeTab = items.find((t) => t.to === home)
     const order = homeTab ? [...after.slice(0, mid), homeTab, ...after.slice(mid)] : after
     return order.map((t) => ({ to: t.to, title: t.label, badge: t.to === '/student/studio' && studioAttention > 0 ? String(studioAttention) : undefined }))
-  }, [teacher, role, inStudio, toReview, studioAttention])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teacher, role, inStudio, toReview, studioAttention, profile?.child])
 
   // The lit tab: this page if it is one; for a teacher, More stays lit on
   // the pages opened from it.
