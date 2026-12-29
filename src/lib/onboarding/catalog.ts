@@ -1,62 +1,111 @@
 import type { ExperienceLevel, InstrumentType } from '@/types'
+import type { InstrumentArtId } from './instrumentArt'
 
 /**
  * What the first-run setup offers. The instruments the app has a type for
- * keep it; the other common ones are saved as 'other' with their own name
- * (UserProfile.instrumentName), drawn with the nearest family's glyph.
+ * keep it; the others are saved as 'other' with their own name
+ * (UserProfile.instrumentName). Each has its own picture (instrumentArt.ts).
  */
-export interface CatalogInstrument { id: string; label: string; glyph: InstrumentType; type?: InstrumentType }
+export interface CatalogInstrument {
+  id: InstrumentArtId
+  label: string
+  type?: InstrumentType
+  /** Other words it is looked up by in the search. */
+  also?: string
+}
 
 export const INSTRUMENT_GROUPS: { title: string; items: CatalogInstrument[] }[] = [
   { title: 'Keys', items: [
-    { id: 'piano', label: 'Piano', glyph: 'piano', type: 'piano' },
-    { id: 'organ', label: 'Organ', glyph: 'piano' },
-    { id: 'keyboard', label: 'Keyboard', glyph: 'piano' },
-    { id: 'accordion', label: 'Accordion', glyph: 'piano' },
+    { id: 'piano', label: 'Piano', type: 'piano' },
+    { id: 'organ', label: 'Organ' },
+    { id: 'keyboard', label: 'Keyboard', also: 'electric piano digital' },
+    { id: 'synthesizer', label: 'Synthesizer', also: 'synth' },
+    { id: 'accordion', label: 'Accordion' },
+    { id: 'melodica', label: 'Melodica' },
   ] },
   { title: 'Strings', items: [
-    { id: 'violin', label: 'Violin', glyph: 'violin', type: 'violin' },
-    { id: 'viola', label: 'Viola', glyph: 'viola', type: 'viola' },
-    { id: 'cello', label: 'Cello', glyph: 'cello', type: 'cello' },
-    { id: 'double-bass', label: 'Double Bass', glyph: 'cello' },
-    { id: 'harp', label: 'Harp', glyph: 'guitar' },
+    { id: 'violin', label: 'Violin', type: 'violin', also: 'fiddle' },
+    { id: 'viola', label: 'Viola', type: 'viola' },
+    { id: 'cello', label: 'Cello', type: 'cello' },
+    { id: 'double-bass', label: 'Double Bass', also: 'upright bass contrabass' },
+    { id: 'harp', label: 'Harp' },
   ] },
   { title: 'Guitar & folk', items: [
-    { id: 'guitar', label: 'Guitar', glyph: 'guitar', type: 'guitar' },
-    { id: 'electric-guitar', label: 'Electric Guitar', glyph: 'guitar' },
-    { id: 'bass-guitar', label: 'Bass Guitar', glyph: 'guitar' },
-    { id: 'ukulele', label: 'Ukulele', glyph: 'guitar' },
-    { id: 'banjo', label: 'Banjo', glyph: 'guitar' },
-    { id: 'mandolin', label: 'Mandolin', glyph: 'guitar' },
+    { id: 'guitar', label: 'Guitar', type: 'guitar', also: 'acoustic classical' },
+    { id: 'electric-guitar', label: 'Electric Guitar' },
+    { id: 'bass-guitar', label: 'Bass Guitar', also: 'electric bass' },
+    { id: 'ukulele', label: 'Ukulele', also: 'uke' },
+    { id: 'banjo', label: 'Banjo' },
+    { id: 'mandolin', label: 'Mandolin' },
+    { id: 'harmonica', label: 'Harmonica', also: 'mouth organ' },
+    { id: 'bagpipes', label: 'Bagpipes' },
+    { id: 'kalimba', label: 'Kalimba', also: 'thumb piano mbira' },
+  ] },
+  { title: 'World strings', items: [
+    { id: 'erhu', label: 'Erhu', also: '二胡 chinese violin' },
+    { id: 'pipa', label: 'Pipa', also: '琵琶' },
+    { id: 'guzheng', label: 'Guzheng', also: '古筝 zither koto' },
+    { id: 'shamisen', label: 'Shamisen', also: '三味線' },
+    { id: 'sitar', label: 'Sitar' },
+    { id: 'oud', label: 'Oud' },
+    { id: 'balalaika', label: 'Balalaika' },
   ] },
   { title: 'Woodwinds', items: [
-    { id: 'flute', label: 'Flute', glyph: 'flute', type: 'flute' },
-    { id: 'piccolo', label: 'Piccolo', glyph: 'flute' },
-    { id: 'recorder', label: 'Recorder', glyph: 'flute' },
-    { id: 'clarinet', label: 'Clarinet', glyph: 'clarinet', type: 'clarinet' },
-    { id: 'oboe', label: 'Oboe', glyph: 'clarinet' },
-    { id: 'bassoon', label: 'Bassoon', glyph: 'clarinet' },
-    { id: 'saxophone', label: 'Saxophone', glyph: 'saxophone', type: 'saxophone' },
+    { id: 'flute', label: 'Flute', type: 'flute' },
+    { id: 'piccolo', label: 'Piccolo' },
+    { id: 'recorder', label: 'Recorder' },
+    { id: 'clarinet', label: 'Clarinet', type: 'clarinet' },
+    { id: 'bass-clarinet', label: 'Bass Clarinet' },
+    { id: 'oboe', label: 'Oboe' },
+    { id: 'bassoon', label: 'Bassoon' },
+    { id: 'saxophone', label: 'Saxophone', type: 'saxophone', also: 'sax alto tenor' },
+    { id: 'pan-flute', label: 'Pan Flute', also: 'panpipes' },
+    { id: 'ocarina', label: 'Ocarina' },
   ] },
   { title: 'Brass', items: [
-    { id: 'trumpet', label: 'Trumpet', glyph: 'trumpet', type: 'trumpet' },
-    { id: 'french-horn', label: 'French Horn', glyph: 'trumpet' },
-    { id: 'trombone', label: 'Trombone', glyph: 'trombone', type: 'trombone' },
-    { id: 'euphonium', label: 'Euphonium', glyph: 'trombone' },
-    { id: 'tuba', label: 'Tuba', glyph: 'trombone' },
+    { id: 'trumpet', label: 'Trumpet', type: 'trumpet', also: 'cornet' },
+    { id: 'french-horn', label: 'French Horn' },
+    { id: 'trombone', label: 'Trombone', type: 'trombone' },
+    { id: 'euphonium', label: 'Euphonium', also: 'baritone' },
+    { id: 'tuba', label: 'Tuba' },
+    { id: 'sousaphone', label: 'Sousaphone' },
   ] },
   { title: 'Percussion', items: [
-    { id: 'drum-kit', label: 'Drum Kit', glyph: 'percussion' },
-    { id: 'percussion', label: 'Percussion', glyph: 'percussion', type: 'percussion' },
-    { id: 'marimba', label: 'Marimba', glyph: 'percussion' },
-    { id: 'xylophone', label: 'Xylophone', glyph: 'percussion' },
+    { id: 'drum-kit', label: 'Drum Kit', also: 'drums drum set' },
+    { id: 'percussion', label: 'Percussion', type: 'percussion', also: 'snare' },
+    { id: 'timpani', label: 'Timpani', also: 'kettledrums' },
+    { id: 'marimba', label: 'Marimba', also: 'vibraphone' },
+    { id: 'xylophone', label: 'Xylophone', also: 'glockenspiel' },
+    { id: 'cymbals', label: 'Cymbals' },
+    { id: 'tambourine', label: 'Tambourine' },
+    { id: 'triangle', label: 'Triangle' },
+    { id: 'bongos', label: 'Bongos', also: 'congas hand drums' },
+    { id: 'djembe', label: 'Djembe', also: 'hand drums' },
+    { id: 'cajon', label: 'Cajon', also: 'cajón box drum' },
+    { id: 'maracas', label: 'Maracas', also: 'shakers' },
+    { id: 'gong', label: 'Gong' },
+    { id: 'handbell', label: 'Handbell', also: 'bells' },
+  ] },
+  { title: 'Electronic', items: [
+    { id: 'turntable', label: 'Turntable', also: 'dj decks' },
+    { id: 'drum-machine', label: 'Drum Machine', also: 'beats pads launchpad' },
   ] },
   { title: 'Voice', items: [
-    { id: 'voice', label: 'Voice', glyph: 'voice', type: 'voice' },
+    { id: 'voice', label: 'Voice', type: 'voice', also: 'singing vocals singer choir' },
   ] },
 ]
 
-const BY_ID = new Map(INSTRUMENT_GROUPS.flatMap((g) => g.items).map((i) => [i.id, i]))
+const BY_ID = new Map<string, CatalogInstrument>(INSTRUMENT_GROUPS.flatMap((g) => g.items).map((i) => [i.id, i]))
+
+/** The groups with only what matches a search: by name, another word for it, or its group. */
+export function findInstruments(query: string): typeof INSTRUMENT_GROUPS {
+  const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const words = plain(query).split(/[\s-]+/).filter(Boolean)
+  if (!words.length) return INSTRUMENT_GROUPS
+  return INSTRUMENT_GROUPS
+    .map((g) => ({ ...g, items: g.items.filter((i) => { const text = plain(`${i.label} ${i.also ?? ''} ${g.title}`); return words.every((w) => text.includes(w)) }) }))
+    .filter((g) => g.items.length)
+}
 
 /** The profile fields for a pick (catalog ids, or free text from "Other:"), main first. */
 export function instrumentFields(picked: string[]): { instrument: InstrumentType; instrumentName?: string; instruments: string[] } {

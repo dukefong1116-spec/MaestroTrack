@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { isNativeApp } from '@/lib/native'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Medal, Music2, Sprout, Trophy } from 'lucide-react'
+import { Medal, Music2, Search, Sprout, Trophy, X } from 'lucide-react'
 import Femata from '@/components/femata/Femata'
-import InstrumentIcon from '@/components/icons/InstrumentIcon'
 import { Ask, BigButton, Choice, HoldToCommit, STAGE, Stage, TopBar } from '@/components/onboarding/stage'
-import { EXPERIENCE, INSTRUMENT_GROUPS, MINUTES, MINUTE_LINES, instrumentFields } from '@/lib/onboarding/catalog'
+import { EXPERIENCE, MINUTES, MINUTE_LINES, findInstruments, instrumentFields } from '@/lib/onboarding/catalog'
+import { instrumentArt } from '@/lib/onboarding/instrumentArt'
 import { signUp, socialSignUp, type SocialProvider } from '@/lib/firebase/auth'
 import { CodeStep, EmailStep, PasswordStep, PhotoStep } from '@/components/onboarding/AccountSteps'
 import { childEmail } from '@/lib/family/age'
@@ -295,12 +295,49 @@ export function InstrumentStep({ a, set, onNext, canGo, title = 'What do you pla
   hint?: string
 }) {
   const toggle = (id: string) => set({ picked: a.picked.includes(id) ? a.picked.filter((x) => x !== id) : [...a.picked, id] })
+  const [query, setQuery] = useState('')
+  const found = useMemo(() => findInstruments(query), [query])
+  const list = useRef<HTMLDivElement>(null)
+  /** Not on the list: into the "Other" box, and down to it, so it is seen to be there. */
+  const addOther = () => {
+    set({ other: query.trim() })
+    setQuery('')
+    requestAnimationFrame(() => list.current?.scrollTo({ top: list.current.scrollHeight }))
+  }
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <h2 className="text-[26px] font-black">{title}</h2>
       <p className="mb-2 mt-1 text-[14px] font-semibold" style={{ color: STAGE.muted }}>{hint}</p>
-      <div className="no-scrollbar -mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-3">
-        {INSTRUMENT_GROUPS.map((g) => (
+      <label className="mb-1 mt-1 flex h-11 shrink-0 items-center gap-2.5 rounded-[14px] px-3.5" style={{ border: `2px solid ${STAGE.ink3}`, background: 'rgba(14,22,38,.55)' }}>
+        <Search size={18} strokeWidth={2.6} style={{ color: STAGE.muted }} aria-hidden="true" />
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+          placeholder="Search instruments"
+          aria-label="Search instruments"
+          enterKeyHint="search"
+          autoComplete="off"
+          maxLength={30}
+          className="min-w-0 flex-1 bg-transparent text-[16px] font-bold outline-none"
+          style={{ color: STAGE.cream }}
+        />
+        {query && (
+          <button type="button" onClick={() => setQuery('')} aria-label="Clear search" className="-mr-2 grid h-9 w-9 shrink-0 place-items-center" style={{ color: STAGE.muted }}>
+            <X size={18} strokeWidth={2.6} />
+          </button>
+        )}
+      </label>
+      <div ref={list} className="no-scrollbar -mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-3">
+        {found.length === 0 && (
+          <div className="mt-6 text-center text-[14px] font-bold" style={{ color: STAGE.muted }}>
+            No “{query.trim()}” here yet.
+            <button type="button" onClick={addOther} className="mx-auto mt-3 block rounded-[14px] px-4 py-2.5 text-[15px] font-extrabold" style={{ border: `2px solid ${STAGE.sky}`, color: STAGE.sky }}>
+              Add it anyway
+            </button>
+          </div>
+        )}
+        {found.map((g) => (
           <div key={g.title}>
             <div className="mb-2 mt-4 text-[11.5px] font-black uppercase tracking-[.14em]" style={{ color: STAGE.muted }}>{g.title}</div>
             <div className="grid grid-cols-3 gap-2">
@@ -316,10 +353,10 @@ export function InstrumentStep({ a, set, onNext, canGo, title = 'What do you pla
                     className="relative flex flex-col items-center gap-1.5 rounded-[14px] px-1 pb-2.5 pt-3 text-[12.5px] font-extrabold leading-tight transition-[transform,background] duration-150 active:scale-95"
                     style={{ border: `2px solid ${on ? STAGE.sky : STAGE.ink3}`, background: on ? 'rgba(61,181,245,.16)' : 'rgba(14,22,38,.55)' }}
                   >
-                    <InstrumentIcon instrument={i.glyph} size={30} style={{ color: on ? STAGE.sky : STAGE.cream }} />
+                    <img src={instrumentArt(i.id)} alt="" width={52} height={52} draggable={false} />
                     {i.label}
                     {n === 0 && (
-                      <span className="absolute right-1.5 top-1.5 rounded-full px-1.5 py-[1px] text-[9px] font-black tracking-[.08em]" style={{ background: STAGE.sky, color: '#04223A' }}>MAIN</span>
+                      <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full px-2 py-[2px] text-[9px] font-black tracking-[.08em]" style={{ background: STAGE.sky, color: '#04223A' }}>MAIN</span>
                     )}
                   </button>
                 )
