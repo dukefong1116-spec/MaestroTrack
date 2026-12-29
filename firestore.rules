@@ -1186,10 +1186,6 @@ service cloud.firestore {
         && (!('secs' in m) || (m.secs is int && m.secs >= 0 && m.secs <= 7200));
     }
 
-    function acceptsTakes(other) {
-      return get(/databases/$(database)/documents/friendPrefs/$(other)).data.get('takes', false) == true;
-    }
-
     function validFriendMessage(d, pairId) {
       let kid = get(/databases/$(database)/documents/friendships/$(pairId)).data.get('kid', false) == true;
       let other = otherIn(pairId);
@@ -1207,9 +1203,8 @@ service cloud.firestore {
                 && exists(/databases/$(database)/documents/friendCards/$(uid())/cards/$(d.cardId)))
             || (d.kind == 'take' && !kid && d.takeId is string
                 && get(/databases/$(database)/documents/recordings/$(d.takeId)).data.userId == uid()
-                && other in get(/databases/$(database)/documents/recordings/$(d.takeId)).data.get('sharedWith', [])
-                && acceptsTakes(other))
-            || (d.kind in ['photo', 'video'] && !kid && validMedia(d.media, d.kind) && acceptsTakes(other)));
+                && other in get(/databases/$(database)/documents/recordings/$(d.takeId)).data.get('sharedWith', []))
+            || (d.kind in ['photo', 'video'] && !kid && validMedia(d.media, d.kind)));
     }
 
     match /chats/{pairId}/messages/{id} {

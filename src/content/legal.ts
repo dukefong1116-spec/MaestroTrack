@@ -41,7 +41,31 @@ We would love to hear what could make Femata better. Use **Send feedback** in Se
 Q: I found a bug. What should I do?
 Please email **help@femataus.com** with a description of the issue, what you were doing when it happened, and screenshots if helpful. Avoid including passwords or other sensitive information.`
 
-export const PRIVACY = `Effective date: November 25, 2026
+/**
+ * What friends, chats, photos and videos mean for your privacy. Part of
+ * the policy below, and on its own under Settings › Friends.
+ */
+export const FRIENDS_NOTICE = `Friends and chats are for people 13 and over. You become friends only when one of you accepts the other's request or opens the other's invite link.
+## What friends see
+- Your first name and last initial, picture and instrument. Someone who sends a request with your Femata ID sees these too.
+- Your practice days, duet streak and progress in quests you do together.
+- When you nudge them, and your quiet hours and time zone.
+Friends can't see your notes, or any recording you haven't sent them.
+## Chats
+A chat holds messages, stickers, reactions, recordings, photos and videos. Only the two of you can open it; teachers can't. Chats are stored with Firebase and are not end-to-end encrypted. We look at one only when it is reported, to keep people safe, or when the law requires it.
+## Recordings, photos and videos
+Any friend can send you these. We upload only what you choose to send, and use your camera only when you open it. Before a photo or video leaves your device, we remove the location your phone saved in it. A friend can still save, screenshot or pass on what you send.
+## Notifications
+A message or reaction can appear in a friend's notifications, including part of the message. You can turn yours off in Settings › Notifications.
+## Deleting
+- Deleting a message you sent removes it for both of you, with its photo or video. Your friend can no longer play a recording you delete from the chat.
+- Removing or blocking a friend deletes the whole chat for both of you.
+- Copies someone already saved are out of our reach.
+## Reports
+Reporting a friend sends us your reason and the last 20 messages. We keep these, and the photos and videos in that chat, even if the chat is deleted, for as long as we need them to look into it and keep people safe.
+We don't sell any of this or use it for ads.`
+
+export const PRIVACY = `Effective date: December 28, 2026
 At Femata, we believe your music journey should belong to you. We want you to understand what information is collected when you use our platform, how it is used, and what choices you have.
 This Privacy Policy explains how Femata ("we," "us," or "our") handles information when you use the Femata website, application, and related services.
 # 1. Information we collect
@@ -63,6 +87,8 @@ To provide practice tracking and progress features, Femata may store:
 ## Audio recordings and uploaded content
 If you use recording features, Femata may store audio recordings and related information, such as recording names, timestamps, and associated practice details.
 Recordings may be stored using Firebase Storage. Their access depends on the relevant account and sharing permissions.
+## Friends and chats
+If you use friends, we store your Femata ID, friends and requests, duets and quests, and what you send in chats: messages, stickers, reactions, recordings, photos and videos. If someone sends a report, we store that too.
 ## Teacher and studio information
 If you use Femata as a teacher or connect with a teacher, we may process information related to:
 - Teacher-student connections
@@ -80,6 +106,7 @@ We use information to:
 - Support teacher-student communication and collaboration.
 - Store and retrieve recordings.
 - Operate sharing and studio features.
+- Run friends, duets, quests and chats, and look into reports.
 - Maintain platform security and prevent misuse.
 - Diagnose technical problems and improve Femata.
 - Respond to support requests and user feedback.
@@ -89,6 +116,8 @@ We do not treat all information in your account as publicly accessible. Informat
 ## With your teacher
 When you connect with a teacher, certain information may become available to them through teacher-student features.
 For example, recordings that you explicitly submit or share with a teacher may become accessible to that teacher.
+## With your friends
+${FRIENDS_NOTICE}
 ## Through public sharing links
 Some Femata features allow you to publish information through a shareable link.
 Anyone who obtains a published link may be able to access the information associated with it. You should only publish information that you are comfortable sharing.
@@ -99,6 +128,7 @@ Femata uses third-party services to operate its platform. These may include:
 - **Vercel:** Website hosting and deployment infrastructure, and cookie-free page-view analytics on the website.
 - **Resend:** Sending emails, such as sign-up confirmation codes and replies to feedback.
 - **Google and Apple:** Sign-in, if you choose to sign in with your Google or Apple account.
+- **Apple, Google, Microsoft and Mozilla:** Delivering notifications, if you turn them on.
 These providers process information as necessary to provide their services, subject to their own terms and privacy practices.
 ## For legal and security reasons
 We may disclose information when reasonably necessary to comply with applicable law, respond to valid legal requests, protect users, or investigate security issues.

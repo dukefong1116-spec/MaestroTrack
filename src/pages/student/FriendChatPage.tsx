@@ -69,15 +69,18 @@ export default function FriendChatPage() {
     document.documentElement.classList.add('chat-hold')
     return () => { nativeKeyboardBar(true); document.documentElement.classList.remove('chat-hold') }
   }, [])
-  // Seen: the bell stops showing this chat until a newer message arrives.
-  const newest = messages[messages.length - 1]?.createdAt
+  // Seen: the bell stops showing this chat until something newer arrives.
+  const reactedAt = f?.reacted?.[friend]?.at ?? ''
+  const newest = `${messages[messages.length - 1]?.createdAt ?? ''}${reactedAt}`
   useEffect(() => {
     if (!uid || !pair || !newest) return
-    const at = new Date().toISOString()
+    // Never before the reaction itself, if this clock runs behind the server's.
+    const now = new Date().toISOString()
+    const at = now > reactedAt ? now : reactedAt
     const profile = useAuthStore.getState().profile
     if (profile) useAuthStore.getState().setProfile({ ...profile, friendChatsReadAt: { ...profile.friendChatsReadAt, [pair]: at } })
     void updateUserProfile(uid, { friendChatsReadAt: { [pair]: at } }).catch(() => {})
-  }, [uid, pair, newest])
+  }, [uid, pair, newest, reactedAt])
 
   const v = useMemo(() => (f ? duetView(f, uid, streak.todayMinutes, streak.today) : null), [f, uid, streak.todayMinutes, streak.today])
   if (!f || !v) return loaded ? <Navigate to="/student/friends" replace /> : null
@@ -108,8 +111,8 @@ export default function FriendChatPage() {
       </div>
 
       <ChatBox key={pair} pair={pair} uid={uid} friend={friend} name={name} kid={!!f.kid} />
-      {held && holding && <MessageMenu held={{ ...held, m: holding }} uid={uid} pair={pair} onClose={() => setHeld(null)} />}
-      {viewing && <PhotoView pair={pair} m={viewing} onClose={() => setViewing(null)} onDelete={viewing.from === uid ? () => { setViewing(null); void unsend(pair, viewing) } : undefined} />}
+      {held && holding && <MessageMenu held={{ ...held, m: holding }} uid={uid} pair={pair} onClose={() => setHeld(null)} onDelete={() => void unsend(pair, holding, messages)} />}
+      {viewing && <PhotoView pair={pair} m={viewing} onClose={() => setViewing(null)} onDelete={viewing.from === uid ? () => { setViewing(null); void unsend(pair, viewing, messages) } : undefined} />}
     </div>
   )
 }
@@ -175,7 +178,7 @@ function Bubble({ pair, m, mine, name, onView, onHold }: { pair: string; m: Frie
 const MENU_W = 292
 
 /** Reactions, and Copy or Delete, beside the message being held. */
-function MessageMenu({ held, uid, pair, onClose }: { held: { m: FriendMessage; top: number; bottom: number; room: number }; uid: string; pair: string; onClose: () => void }) {
+function MessageMenu({ held, uid, pair, onClose, onDelete }: { held: { m: FriendMessage; top: number; bottom: number; room: number }; uid: string; pair: string; onClose: () => void; onDelete: () => void }) {
   const { m, top, bottom, room } = held
   const mine = m.from === uid
   const words = m.kind === 'text' || m.kind === 'quick'
@@ -195,7 +198,7 @@ function MessageMenu({ held, uid, pair, onClose }: { held: { m: FriendMessage; t
         {(mine || words) && (
           <div className="flex" style={{ borderTop: '1px solid var(--clay-line)' }}>
             {words && <button type="button" className={act} style={{ color: ink }} onClick={() => { onClose(); void navigator.clipboard?.writeText(m.text ?? '').catch(() => {}) }}>Copy</button>}
-            {mine && <button type="button" className={act} style={{ color: 'var(--clay-danger-fg)' }} onClick={() => { onClose(); void unsend(pair, m) }}>Delete</button>}
+            {mine && <button type="button" className={act} style={{ color: 'var(--clay-danger-fg)' }} onClick={() => { onClose(); onDelete() }}>Delete</button>}
           </div>
         )}
       </div>

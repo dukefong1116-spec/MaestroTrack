@@ -184,6 +184,9 @@ export const COPY = {
   'friend-message': { cat: 'friends', mood: 'Wink', to: '/student/friends', lines: [
     ['{friend}', '{preview}'],
   ] },
+  'friend-react': { cat: 'friends', mood: 'Happy', to: '/student/friends', lines: [
+    ['{friend} reacted {reaction}', '{what}'],
+  ] },
 
   // ── Teacher ─────────────────────────────────────────────────────────
   'work-handed-in': { cat: 'submissions', mood: 'Thinking', to: '/teacher/review', lines: [

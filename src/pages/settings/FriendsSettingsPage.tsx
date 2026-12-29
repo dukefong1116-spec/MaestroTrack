@@ -4,6 +4,8 @@ import { Panel, ToggleRow, NavRow, SettingsScreen, FactRow } from '@/components/
 import Modal from '@/components/ui/Modal'
 import { useAuthStore } from '@/stores/authStore'
 import { useFriendsStore } from '@/stores/friendsStore'
+import { Doc } from '@/pages/settings/AboutPage'
+import { FRIENDS_NOTICE } from '@/content/legal'
 import { savePrefs, unblockFriend } from '@/lib/firebase/friends'
 import { FEED_ON } from '@/lib/friends/flag'
 import type { FriendPrefs } from '@/types'
@@ -15,6 +17,7 @@ export default function FriendsSettingsPage() {
   const profile = useAuthStore((s) => s.profile)
   const { prefs, setPrefs } = useFriendsStore()
   const [quiet, setQuiet] = useState(false)
+  const [notice, setNotice] = useState(false)
   const [blocked, setBlocked] = useState<string[]>(profile?.blocked ?? [])
   useEffect(() => setBlocked(profile?.blocked ?? []), [profile?.blocked])
   if (!profile) return null
@@ -33,11 +36,11 @@ export default function FriendsSettingsPage() {
         <ToggleRow label="Show piece names" hint="Off: just minutes and categories" checked={prefs.showPieces} onChange={(v) => set({ showPieces: v })} />
         </>}
         <ToggleRow first={!FEED_ON} label="Let friends nudge me" hint="Never in quiet hours" checked={prefs.nudges} onChange={(v) => set({ nudges: v })} />
-        <ToggleRow label="Friends can send me recordings, photos and videos" checked={prefs.takes} onChange={(v) => set({ takes: v })} />
       </Panel>
       <Panel>
         <NavRow first label="Quiet hours" value={`${hour(prefs.quiet.from)} – ${hour(prefs.quiet.to)}`} onClick={() => setQuiet(true)} />
         {blocked.length === 0 && <FactRow label="Blocked" value="None" />}
+        <NavRow label="Privacy notice" onClick={() => setNotice(true)} />
       </Panel>
       {blocked.length > 0 && (
         <Panel>
@@ -65,6 +68,9 @@ export default function FriendsSettingsPage() {
             </label>
           ))}
         </div>
+      </Modal>
+      <Modal open={notice} onClose={() => setNotice(false)} title="Friends and your privacy">
+        <div style={{ color: 'var(--clay-dim)' }}><Doc text={FRIENDS_NOTICE} /></div>
       </Modal>
     </SettingsScreen>
   )

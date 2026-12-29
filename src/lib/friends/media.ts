@@ -1,5 +1,5 @@
 import { auth, loadStorage } from '@/lib/firebase/config'
-import { deleteFriendMessage, sendFriendMessage } from '@/lib/firebase/friends'
+import { deleteFriendMessage, sendFriendMessage, unshareTake } from '@/lib/firebase/friends'
 import type { FriendMessage } from '@/types'
 
 /**
@@ -166,9 +166,16 @@ export function mediaUrl(pair: string, m: FriendMessage, still = false): Promise
   return link
 }
 
-/** Unsends one of your messages, with its photo or video. */
-export async function unsend(pair: string, m: FriendMessage): Promise<void> {
+/**
+ * Unsends one of your messages, with its photo or video. A recording can
+ * no longer be played by them either, unless it is still in the chat from
+ * another time you sent it.
+ */
+export async function unsend(pair: string, m: FriendMessage, chat: FriendMessage[]): Promise<void> {
   await deleteFriendMessage(pair, m.id)
+  if (m.takeId && !chat.some((x) => x.id !== m.id && x.takeId === m.takeId)) {
+    await unshareTake(m.takeId, pair.split('_').find((u) => u !== m.from) ?? '').catch(() => {})
+  }
   if (!m.media) return
   const { storage, ref, deleteObject } = await loadStorage()
   for (const f of new Set([m.media.file, stillOf(m.media.file)])) await deleteObject(ref(storage, `chats/${pair}/${m.from}/${f}`)).catch(() => {})

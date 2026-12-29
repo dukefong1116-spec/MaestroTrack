@@ -7,6 +7,7 @@
  * the person told is the one it is for — so no one can push words of their
  * choosing at anybody, or replay an old event to nag someone.
  */
+import { FieldValue } from 'firebase-admin/firestore'
 import { handler, callerUid, jsonBody, db, HttpError } from '../_lib/admin.js'
 import { sendToUser, firstName, clip } from '../_lib/push.js'
 
@@ -18,6 +19,9 @@ async function get(path) {
   const snap = await db().doc(path).get()
   return snap.exists ? snap.data() : null
 }
+
+/** Kept in step with CHAT_REACTIONS (src/lib/friends/flag.ts). */
+const REACTIONS = { love: '❤️', like: '👍', clap: '👏', laugh: '😂', wow: '😮', music: '🎵' }
 
 const TYPES = {
   // A teacher set an assignment: tell the student.
@@ -114,6 +118,29 @@ const TYPES = {
       : m.kind === 'video' ? 'Sent you a video 🎬'
       : 'Shared their practice'
     return { to, kind: 'friend-message', event: `fmsg:${pair}:${msgId}`, vars: { friend: firstName(me?.displayName) ?? 'Your friend', preview } }
+  },
+  // A reaction to a friend's message, put on or taken off. id:
+  // '<pairId>--<messageId>'. The bell reads it from the friendship; the
+  // push goes once an hour at most from each friend.
+  async 'friend-react'(uid, id) {
+    const [pair, msgId] = id.split('--')
+    if (!pair || !msgId || !pair.split('_').includes(uid)) return null
+    const [m, f] = await Promise.all([get(`chats/${pair}/messages/${msgId}`), get(`friendships/${pair}`)])
+    if (!m || !f || m.from === uid) return null
+    const k = m.reactions?.[uid]
+    const last = f.reacted?.[uid]
+    const ref = db().doc(`friendships/${pair}`)
+    if (!Object.hasOwn(REACTIONS, k ?? '')) {
+      if (last?.id === msgId) await ref.update({ [`reacted.${uid}`]: FieldValue.delete() })
+      return null
+    }
+    if (last?.id === msgId && last.k === k) return null
+    const at = new Date().toISOString()
+    await ref.update({ [`reacted.${uid}`]: { id: msgId, k, at } })
+    const me = await get(`users/${uid}`)
+    const what = m.kind === 'text' || m.kind === 'quick' ? `“${clip(m.text, 80)}”`
+      : `To your ${{ sticker: 'sticker', take: 'recording', photo: 'photo', video: 'video' }[m.kind] ?? 'message'}`
+    return { to: m.from, kind: 'friend-react', event: `freact:${pair}:${uid}:${at.slice(0, 13)}`, vars: { friend: firstName(me?.displayName) ?? 'Your friend', reaction: REACTIONS[k], what } }
   },
 }
 

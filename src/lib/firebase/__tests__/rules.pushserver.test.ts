@@ -220,3 +220,57 @@ describe('the league', () => {
     expect(s?.events?.some((e) => e.startsWith('league:'))).toBe(true)
   })
 })
+
+describe('a friend’s reaction', () => {
+  const PAIR = 'ana_ben'
+  const m = (id: string) => store.doc(`chats/${PAIR}/messages/${id}`)
+  const reacted = async () => (await store.doc(`friendships/${PAIR}`).get()).data()?.reacted
+  const react = (uid: string, id: string, pair = PAIR) => call(event, uid, { type: 'friend-react', id: `${pair}--${id}` })
+  async function chat() {
+    await people()
+    await device('ana')
+    await store.doc(`friendships/${PAIR}`).set({ members: ['ana', 'ben'], people: {}, since: now(), kid: false, days: {}, duet: { on: false, count: 0, best: 0 } })
+    await m('m1').set({ from: 'ana', kind: 'text', text: 'Hi!', createdAt: now(), reactions: { ben: 'love' } })
+    await m('m2').set({ from: 'ana', kind: 'photo', media: { file: 'x.jpg', w: 1, h: 1 }, createdAt: now(), reactions: { ben: 'music' } })
+  }
+
+  it('reaches the one who wrote the message, once, and at most once an hour', async () => {
+    await chat()
+    expect((await react('ben', 'm1')).body.sent).toBe(true)
+    const first = await reacted()
+    expect(first.ben).toMatchObject({ id: 'm1', k: 'love' })
+    expect((await react('ben', 'm1')).body.sent).toBe(false)
+    expect(await reacted()).toEqual(first)
+    // Another one straight after: on the bell, with no second push.
+    expect((await react('ben', 'm2')).body.sent).toBe(false)
+    expect((await reacted()).ben).toMatchObject({ id: 'm2', k: 'music' })
+    expect((await state('ana')).count).toBe(1)
+  })
+
+  it('goes from the bell when it is taken off', async () => {
+    await chat()
+    await react('ben', 'm1')
+    await m('m1').update({ reactions: {} })
+    expect((await react('ben', 'm1')).body.sent).toBe(false)
+    expect((await reacted()).ben).toBeUndefined()
+  })
+
+  it('never for a reaction that isn’t there, your own message, a stranger, or an ended friendship', async () => {
+    await chat()
+    await m('m3').set({ from: 'ana', kind: 'text', text: 'Hi!', createdAt: now() })
+    await m('m4').set({ from: 'ana', kind: 'text', text: 'Hi!', createdAt: now(), reactions: { ana: 'love', ben: 'constructor' } })
+    for (const [uid, id] of [['ben', 'm3'], ['ana', 'm4'], ['ben', 'm4'], ['stranger', 'm1'], ['ana', 'm1'], ['ben', 'none']]) {
+      expect((await react(uid, id)).body.sent).toBe(false)
+    }
+    expect(await reacted()).toBeUndefined()
+    await store.doc(`friendships/${PAIR}`).delete()
+    expect((await react('ben', 'm1')).body.sent).toBe(false)
+    expect((await store.doc(`friendships/${PAIR}`).get()).exists).toBe(false)
+  })
+
+  it('says nothing to someone with Friends notifications off', async () => {
+    await chat()
+    await store.doc('users/ana').update({ notify: { friends: false } })
+    expect((await react('ben', 'm1')).body.sent).toBe(false)
+  })
+})

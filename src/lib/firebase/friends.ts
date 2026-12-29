@@ -15,7 +15,7 @@ import type { FriendCard, FriendMessage, FriendPerson, FriendPrefs, FriendReques
  * checked by the rules against the friendship.
  */
 
-export const DEFAULT_PREFS: FriendPrefs = { showPractice: true, showPieces: true, nudges: true, takes: false, quiet: { from: 21, to: 8 } }
+export const DEFAULT_PREFS: FriendPrefs = { showPractice: true, showPieces: true, nudges: true, takes: true, quiet: { from: 21, to: 8 } }
 
 const tz = () => -new Date().getTimezoneOffset()
 
@@ -160,8 +160,10 @@ export async function sendFriendMessage(pair: string, msg: Omit<FriendMessage, '
 }
 
 /** Your reaction on a message, or none. */
-export const reactToMessage = (pair: string, id: string, uid: string, reaction: string | null) =>
-  updateDoc(doc(db, 'chats', pair, 'messages', id), { [`reactions.${uid}`]: reaction ?? deleteField() })
+export async function reactToMessage(pair: string, id: string, uid: string, reaction: string | null): Promise<void> {
+  await updateDoc(doc(db, 'chats', pair, 'messages', id), { [`reactions.${uid}`]: reaction ?? deleteField() })
+  void tell('friend-react', `${pair}--${id}`)
+}
 
 export const deleteFriendMessage = (pair: string, id: string) =>
   import('firebase/firestore').then(({ deleteDoc }) => deleteDoc(doc(db, 'chats', pair, 'messages', id)))

@@ -60,7 +60,7 @@ function inline(text: string) {
 }
 
 /** One of the documents in src/content/legal.ts, drawn from its light markup. */
-function Doc({ text }: { text: string }) {
+export function Doc({ text }: { text: string }) {
   const out: React.ReactNode[] = []
   let bullets: string[] = []
   const flush = () => {

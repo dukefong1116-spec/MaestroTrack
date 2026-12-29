@@ -1,5 +1,6 @@
 import { addDays, getDay, parseISO, set, startOfDay, differenceInCalendarDays } from 'date-fns'
 import type { Assignment, FriendMessage, FriendPerson, FriendRequest, Friendship, LeagueResult, LeagueRoom, LessonSlot, Message, NotifyKind, Piece, StudioRequest, UserProfile } from '@/types'
+import { CHAT_REACTIONS } from '@/lib/friends/flag'
 import { moveCounts, rankMembers, zoneOf, TIERS } from '@/lib/league/rules'
 import type { StickerName } from '@/components/stickers/Sticker'
 
@@ -36,6 +37,7 @@ export type NotificationKind =
   | 'duet-invite'
   | 'friend-nudge'
   | 'friend-message'
+  | 'friend-react'
   | 'turned-13'
 
 export interface AppNotification {
@@ -59,7 +61,7 @@ export const KINDS_BY_CATEGORY: Record<NotifyKind, readonly NotificationKind[]> 
   lessons: ['lesson-tomorrow', 'lesson-soon', 'lesson-note-due'],
   submissions: ['submission-received'],
   league: ['league-passed', 'league-last-day', 'league-results'],
-  friends: ['friend-request', 'duet-invite', 'friend-nudge', 'friend-message'],
+  friends: ['friend-request', 'duet-invite', 'friend-nudge', 'friend-message', 'friend-react'],
   // Phone reminders and pushes only; nothing on the bell.
   streak: [],
   lateStreak: [],
@@ -507,7 +509,8 @@ export function leagueNotifications(
 
 /**
  * Friends on the bell: requests waiting for you, duet invites, nudges in
- * the last day, and chats whose newest message is theirs and unread.
+ * the last day, and chats with a newest message or a reaction of theirs
+ * you haven't seen.
  */
 export function buildFriendNotifications(input: {
   uid: string
@@ -534,6 +537,11 @@ export function buildFriendNotifications(input: {
     if (nudged && now - Date.parse(nudged) < 86_400_000) {
       out.push({ id: `friend-nudge:${f.id}:${nudged}`, kind: 'friend-nudge', title: `${name} nudged you 👋`, body: 'Practise today to keep your duet going',
         at: nudged, to: '/student/session', priority: 70, sticker: 'bell' })
+    }
+    const r = f.reacted?.[friend]
+    if (r && CHAT_REACTIONS[r.k] && r.at > (input.chatsReadAt?.[f.id] ?? '')) {
+      out.push({ id: `friend-react:${f.id}:${r.at}`, kind: 'friend-react', title: `${name} reacted ${CHAT_REACTIONS[r.k]}`, body: 'To your message',
+        at: r.at, to: `/student/friends/${friend}/chat`, priority: 60, sticker: 'message' })
     }
     const m = input.lastMessages[f.id]
     if (m && m.from === friend && m.createdAt > (input.chatsReadAt?.[f.id] ?? '')) {

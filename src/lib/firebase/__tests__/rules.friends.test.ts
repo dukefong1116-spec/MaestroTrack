@@ -155,11 +155,11 @@ describe('chat', () => {
     await assertFails(setDoc(doc(as(ANA), 'chats', KIDPAIR, 'messages', 'c'), msg(ANA, { kind: 'quick', text: 'come over' })))
     await assertSucceeds(setDoc(doc(as(ANA), 'chats', KIDPAIR, 'messages', 'd'), { from: ANA, kind: 'sticker', sticker: 'proud', createdAt: '2026-12-09T10:00:00.000Z' }))
   })
-  it('a take message needs the take sent to them, and their yes to takes', async () => {
+  it('a take message needs the take sent to them', async () => {
     await assertSucceeds(setDoc(doc(as(ANA), 'chats', PAIR, 'messages', 'a'), { from: ANA, kind: 'take', takeId: 'take1', createdAt: '2026-12-09T10:00:00.000Z' }))
     await assertFails(setDoc(doc(as(ANA), 'chats', PAIR, 'messages', 'b'), { from: ANA, kind: 'take', takeId: 'take2', createdAt: '2026-12-09T10:00:00.000Z' }))
   })
-  it('a photo or video names only a file, and needs their yes too', async () => {
+  it('a photo or video names only a file, and is never for under 13', async () => {
     const at = '2026-12-09T10:00:00.000Z'
     const id = '0b9f6c1e-1111-4222-8333-444455556666'
     const send = (m: Record<string, unknown>, pair = PAIR, n = 'a') => setDoc(doc(as(ANA), 'chats', pair, 'messages', n), { from: ANA, createdAt: at, ...m })
@@ -172,12 +172,19 @@ describe('chat', () => {
     await assertFails(send({ kind: 'photo', media: { file: `${id}.jpg`, w: 0, h: 10 } }, PAIR, 'c'))
     await assertFails(send({ kind: 'photo', media: { file: `${id}.jpg`, w: 10, h: 10, note: 'hi' } }, PAIR, 'c'))
     await assertFails(send({ ...photo, text: 'hi' }, PAIR, 'c'))
-    // Someone under 13 in the pair, or they said no, or never said.
     await assertFails(send(photo, KIDPAIR))
+    await assertFails(send({ kind: 'video', media: { file: `${id}.mov`, w: 1080, h: 1920 } }, KIDPAIR))
+  })
+  it('recordings, photos and videos are on for everyone: an old “off”, or no settings, stops nothing', async () => {
+    const at = '2026-12-09T10:00:00.000Z'
+    const send = (m: Record<string, unknown>, n: string) => setDoc(doc(as(ANA), 'chats', PAIR, 'messages', n), { from: ANA, createdAt: at, ...m })
+    const photo = { kind: 'photo', media: { file: '0b9f6c1e-1111-4222-8333-444455556666.jpg', w: 1600, h: 1200 } }
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'friendPrefs', MIA), { ...prefs, takes: false }))
-    await assertFails(send(photo, PAIR, 'd'))
+    await assertSucceeds(send(photo, 'd'))
+    await assertSucceeds(send({ kind: 'take', takeId: 'take1' }, 'e'))
     await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), 'friendPrefs', MIA)))
-    await assertFails(send(photo, PAIR, 'd'))
+    await assertSucceeds(send(photo, 'f'))
+    await assertSucceeds(send({ kind: 'take', takeId: 'take1' }, 'g'))
   })
   it('a card message must point at your own card', async () => {
     await assertSucceeds(setDoc(doc(as(ANA), 'chats', PAIR, 'messages', 'a'), { from: ANA, kind: 'card', cardId: 's1', createdAt: '2026-12-09T10:00:00.000Z' }))

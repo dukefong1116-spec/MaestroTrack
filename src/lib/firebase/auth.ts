@@ -86,7 +86,7 @@ async function writeNewProfile(user: User, email: string, displayName: string, r
     displayName,
     legalAcceptance: {
       termsVersion: 'prelaunch-2026-11-24',
-      privacyVersion: 'prelaunch-2026-11-24',
+      privacyVersion: 'prelaunch-2026-12-28',
       acceptedAt: new Date().toISOString(),
     },
     instrument: options.instrument,

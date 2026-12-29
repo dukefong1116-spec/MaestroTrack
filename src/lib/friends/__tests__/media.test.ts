@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/firebase/config', () => ({ auth: {}, loadStorage: vi.fn() }))
-vi.mock('@/lib/firebase/friends', () => ({ deleteFriendMessage: vi.fn(), sendFriendMessage: vi.fn() }))
-const { withoutPlace } = await import('../media')
+vi.mock('@/lib/firebase/friends', () => ({ deleteFriendMessage: vi.fn(), sendFriendMessage: vi.fn(), unshareTake: vi.fn(async () => {}) }))
+const { unsend, withoutPlace } = await import('../media')
+const { unshareTake } = await import('@/lib/firebase/friends')
 
 const box = (type: string, body: string) => {
   const b = new Uint8Array(8 + body.length)
@@ -30,5 +31,15 @@ describe('withoutPlace', () => {
   }
   it('leaves anything without a moov, or cut short, as it was', async () => {
     for (const b of [new Blob(['hello']), new Blob([box('mdat', 'x')]), new Blob([])]) expect(await withoutPlace(b, 'mp4')).toBe(b)
+  })
+})
+
+describe('unsend', () => {
+  const take = (id: string) => ({ id, from: 'ben', kind: 'take' as const, takeId: 't1', createdAt: 'x' })
+  it('takes a recording back, unless it is still in the chat', async () => {
+    await unsend('ana_ben', take('a'), [take('a'), take('b')])
+    expect(unshareTake).not.toHaveBeenCalled()
+    await unsend('ana_ben', take('b'), [take('b')])
+    expect(unshareTake).toHaveBeenCalledWith('t1', 'ana')
   })
 })

@@ -1,15 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Camera, Image as ImageIcon, Mic, Play, Plus, Send, Smile, X } from 'lucide-react'
 import Femata, { type FemataMood } from '@/components/femata/Femata'
 import TakePicker from '@/components/assignments/TakePicker'
 import Modal from '@/components/ui/Modal'
-import { useFriendsStore } from '@/stores/friendsStore'
 import { usePracticeStore } from '@/stores/practiceStore'
-import { getPrefs, savePrefs, sendFriendMessage, shareTake } from '@/lib/firebase/friends'
+import { sendFriendMessage, shareTake } from '@/lib/firebase/friends'
 import { FRIEND_STICKERS, QUICK_REPLIES } from '@/lib/friends/flag'
 import { readMedia, sendMedia, type Media } from '@/lib/friends/media'
 import type { FriendMessage, Recording } from '@/types'
-import { BigButton, Chip, accent, accentInk, dim, ink } from './bits'
+import { BigButton, accent, accentInk, dim, ink } from './bits'
 
 /** Waiting above the text box, not sent yet. */
 type Draft = { key: string; pct?: number } & ({ media: Media } | { take: Recording })
@@ -22,7 +21,6 @@ const MOST = 10
  * you pick waits above the box until you send it.
  */
 export default function ChatBox({ pair, uid, friend, name, kid }: { pair: string; uid: string; friend: string; name: string; kid: boolean }) {
-  const { prefs, setPrefs } = useFriendsStore()
   const recordings = usePracticeStore((s) => s.recordings)
   const [text, setText] = useState('')
   const [panel, setPanel] = useState<'plus' | 'stickers' | null>(null)
@@ -32,18 +30,10 @@ export default function ChatBox({ pair, uid, friend, name, kid }: { pair: string
   const [error, setError] = useState('')
   const [picking, setPicking] = useState(false)
   const [picked, setPicked] = useState<string[]>([])
-  /** Whether they take recordings, photos and videos from friends. */
-  const [accepts, setAccepts] = useState<boolean | null>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   const library = useRef<HTMLInputElement>(null)
   const camera = useRef<HTMLInputElement>(null)
   const touch = matchMedia('(pointer: coarse)').matches
-
-  useEffect(() => {
-    if (kid || (panel !== 'plus' && accepts !== null)) return
-    void getPrefs(friend).then((p) => setAccepts(p.takes)).catch(() => {})
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [friend, kid, panel])
 
   // As tall as what's typed, up to five lines or so, then it scrolls.
   useLayoutEffect(() => {
@@ -207,20 +197,10 @@ export default function ChatBox({ pair, uid, friend, name, kid }: { pair: string
       {panel === 'plus' && (
         <div className="max-w-xl px-4 pb-4 pt-2">
           <div className="flex gap-3">
-            <Tile label="Recording" off={!accepts} onClick={() => setPicking(true)}><Mic size={22} /></Tile>
-            <Tile label="Photos" off={!accepts} onClick={() => library.current?.click()}><ImageIcon size={22} /></Tile>
-            {touch && <Tile label="Camera" off={!accepts} onClick={() => camera.current?.click()}><Camera size={22} /></Tile>}
+            <Tile label="Recording" onClick={() => setPicking(true)}><Mic size={22} /></Tile>
+            <Tile label="Photos" onClick={() => library.current?.click()}><ImageIcon size={22} /></Tile>
+            {touch && <Tile label="Camera" onClick={() => camera.current?.click()}><Camera size={22} /></Tile>}
           </div>
-          {accepts === false && (
-            <Row words={`${name} hasn’t turned these on.`}>
-              <Chip onClick={() => { setPanel(null); void say({ kind: 'text', text: 'Can you turn on recordings, photos and videos? Tap + in our chat.' }) }}>Ask {name}</Chip>
-            </Row>
-          )}
-          {!prefs.takes && (
-            <Row words="Let friends send these to you">
-              <Chip kind="solid" onClick={() => { const next = { ...prefs, takes: true }; setPrefs(next); void savePrefs(uid, next).catch(() => setPrefs(prefs)) }}>Turn on</Chip>
-            </Row>
-          )}
         </div>
       )}
 
@@ -239,20 +219,11 @@ export default function ChatBox({ pair, uid, friend, name, kid }: { pair: string
   )
 }
 
-function Tile({ label, off, onClick, children }: { label: string; off: boolean; onClick: () => void; children: ReactNode }) {
+function Tile({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} disabled={off} className="flex w-[76px] flex-col items-center gap-1.5 transition-transform active:scale-95 disabled:opacity-40">
+    <button type="button" onClick={onClick} className="flex w-[76px] flex-col items-center gap-1.5 transition-transform active:scale-95">
       <span className="flex h-14 w-14 items-center justify-center rounded-[18px]" style={{ background: 'var(--clay-accent-soft)', color: accentInk }}>{children}</span>
       <span className="text-[12.5px] font-medium" style={{ color: ink }}>{label}</span>
     </button>
-  )
-}
-
-function Row({ words, children }: { words: string; children: ReactNode }) {
-  return (
-    <div className="mt-3 flex items-center justify-between gap-3">
-      <p className="text-[13.5px]" style={{ color: dim }}>{words}</p>
-      {children}
-    </div>
   )
 }

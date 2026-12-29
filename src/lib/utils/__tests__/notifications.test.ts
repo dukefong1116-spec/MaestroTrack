@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import {
-  buildStudentNotifications, buildTeacherNotifications,
+  buildFriendNotifications, buildStudentNotifications, buildTeacherNotifications,
   nextOccurrence, unreadCount, isUnread,
 } from '../notifications'
-import type { Assignment, LessonSlot, UserProfile } from '@/types'
+import type { Assignment, Friendship, LessonSlot, UserProfile } from '@/types'
 
 const TEACHER = 'teacher-1'
 const ANA = 'student-ana'
@@ -216,5 +216,17 @@ describe('messages', () => {
       messages: [{ ...fromTeacher, from: 'student', text: '', attachment: { kind: 'recording', id: 'r1' } }],
     })
     expect(n).toMatchObject({ title: 'Ana sent a message', body: 'Shared a recording', to: '/teacher/students/s1' })
+  })
+})
+
+describe('a friend’s reaction', () => {
+  const at = '2026-12-28T10:00:00.000Z'
+  const f = { id: 'ana_ben', members: ['ana', 'ben'], people: { ben: { name: 'Ben K.' } }, reacted: { ben: { id: 'm1', k: 'clap', at } } } as unknown as Friendship
+  const bell = (uid: string, over = {}) => buildFriendNotifications({ uid, incoming: [], friendships: [f], lastMessages: {}, now: Date.parse(at), ...over })
+
+  it('is on the bell until the chat is opened, for the other friend only', () => {
+    expect(bell('ana')).toMatchObject([{ kind: 'friend-react', title: 'Ben reacted 👏', to: '/student/friends/ben/chat', at }])
+    expect(bell('ana', { chatsReadAt: { ana_ben: at } })).toEqual([])
+    expect(bell('ben')).toEqual([])
   })
 })

@@ -960,6 +960,8 @@ export interface Friendship {
   nudged?: Record<string, string>
   /** Each friend's nudges today (the other's day), for the limits. */
   nudges?: Record<string, string[]>
+  /** Each friend's newest reaction to a message of the other's, for the bell. */
+  reacted?: Record<string, { id: string; k: string; at: string }>
   updatedAt: string
 }
 
@@ -977,6 +979,7 @@ export interface FriendPrefs {
   showPractice: boolean
   showPieces: boolean
   nudges: boolean
+  /** Always on, and nothing asks: still written because the rules expect it. */
   takes: boolean
   quiet: { from: number; to: number }
   updatedAt?: string
