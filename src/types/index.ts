@@ -251,6 +251,8 @@ export interface UserProfile {
   turned13At?: string
   /** Students: year of birth, from sign-up. Kept for safety limits; never shown. */
   birthYear?: number
+  /** Birthday month and day, 'MM-dd', from sign-up (13 and over): for a birthday celebration. */
+  birthMonthDay?: string
   /** When each friend chat (by pair) was last opened, for the bell. */
   friendChatsReadAt?: Record<string, string>
   /** The strip behind the profile photo: an uploaded picture, else a plain colour (#rrggbb). */

@@ -14,6 +14,7 @@ import { DEFAULT_LESSON_TYPES } from '@/lib/studio/settings'
 import { enableNotifications } from '@/lib/notify/push'
 import { isNativeApp } from '@/lib/native'
 import { useAuth } from '@/hooks/useAuth'
+import { savedAge } from '@/lib/family/family'
 
 /**
  * A teacher's first run, on the same night stage as a student's (SetupPage):
@@ -39,6 +40,12 @@ interface Answers {
 const START: Answers = { name: '', studio: '', picked: [], other: '', minutes: 30, price: '', email: '', legal: false, ticket: '' }
 const KEY = 'femata_studio_setup'
 const LENGTHS = [30, 45, 60]
+
+/** The birthday's month and day from the first screen, for a celebration. */
+function birthdayMd(): { birthMonthDay?: string } {
+  const age = savedAge()
+  return age && 'md' in age && age.md ? { birthMonthDay: age.md } : {}
+}
 
 function load(): { step: Step; a: Answers } {
   try {
@@ -111,7 +118,7 @@ export default function TeacherSetupPage() {
       studioName: studio,
       instrument: fields.instrument,
       legalAccepted,
-      extra: { instruments: fields.instruments, ...(fields.instrumentName ? { instrumentName: fields.instrumentName } : {}) },
+      extra: { instruments: fields.instruments, ...birthdayMd(), ...(fields.instrumentName ? { instrumentName: fields.instrumentName } : {}) },
     }
   }
 

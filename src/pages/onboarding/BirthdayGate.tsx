@@ -51,7 +51,7 @@ function BirthdayStep({ onDone }: { onDone: (a: Age) => void }) {
   function next() {
     const b = birthdayOf(y, m, d, today)
     if (!b) { setError('That day isn’t on the calendar.'); return }
-    onDone(isUnder13(b, today) ? { birthday: b } : { year: y })
+    onDone(isUnder13(b, today) ? { birthday: b } : { year: y, md: b.slice(5) })
   }
   const pick = (label: string, value: number, set: (n: number) => void, options: [number, string][]) => (
     <select value={value || ''} aria-label={label} onChange={(e) => { set(Number(e.target.value)); setError('') }}

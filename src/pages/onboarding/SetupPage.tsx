@@ -110,7 +110,7 @@ export default function SetupPage() {
       // week's is seven of the minutes they chose.
       weeklyGoalMinutes: Math.max(30, a.minutes * 7),
       legalAccepted,
-      extra: { instruments: fields.instruments, practiceDaysPerWeek: a.days ?? 5, ...(age && 'year' in age ? { birthYear: age.year } : {}), ...(fields.instrumentName ? { instrumentName: fields.instrumentName } : {}) },
+      extra: { instruments: fields.instruments, practiceDaysPerWeek: a.days ?? 5, ...(age && 'year' in age ? { birthYear: age.year, ...(age.md ? { birthMonthDay: age.md } : {}) } : {}), ...(fields.instrumentName ? { instrumentName: fields.instrumentName } : {}) },
     }
   }
 
@@ -347,24 +347,28 @@ export function InstrumentStep({ a, set, onNext, canGo, title = 'What do you pla
 
 /* ── How long: our own vertical picker ────────────────────── */
 const ROW = 58
+// Most at the top, so the list moves the same way as the bar beside it:
+// scroll up for more minutes. `i` stays an index into MINUTES; a row's
+// place in the list is LAST - i.
+const LAST = MINUTES.length - 1
 function MinutePicker({ value, onChange }: { value: number; onChange: (m: number) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [i, setI] = useState(Math.max(0, MINUTES.indexOf(value)))
   useEffect(() => {
-    if (ref.current) ref.current.scrollTop = Math.max(0, MINUTES.indexOf(value)) * ROW
+    if (ref.current) ref.current.scrollTop = (LAST - Math.max(0, MINUTES.indexOf(value))) * ROW
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const onScroll = () => {
     const el = ref.current
     if (!el) return
-    const k = Math.max(0, Math.min(MINUTES.length - 1, Math.round(el.scrollTop / ROW)))
+    const k = LAST - Math.max(0, Math.min(LAST, Math.round(el.scrollTop / ROW)))
     if (k !== i) {
       setI(k)
       onChange(MINUTES[k])
       try { navigator.vibrate?.(5) } catch { /* not on this device */ }
     }
   }
-  const fill = 8 + (i / (MINUTES.length - 1)) * 84
+  const fill = 8 + (i / LAST) * 84
   return (
     <>
       <div className="relative flex min-h-[260px] flex-1 items-stretch gap-4">
@@ -394,13 +398,13 @@ function MinutePicker({ value, onChange }: { value: number; onChange: (m: number
             }}
           >
             <div style={{ height: `calc(50% - ${ROW / 2}px)` }} />
-            {MINUTES.map((m, k) => (
+            {MINUTES.map((m, k) => ({ m, k })).reverse().map(({ m, k }) => (
               <button
                 key={m}
                 type="button"
                 role="option"
                 aria-selected={k === i}
-                onClick={() => ref.current?.scrollTo({ top: k * ROW, behavior: 'smooth' })}
+                onClick={() => ref.current?.scrollTo({ top: (LAST - k) * ROW, behavior: 'smooth' })}
                 className="flex w-full snap-center items-center justify-center gap-1.5 font-black transition-[font-size,color] duration-150"
                 style={{ height: ROW, fontSize: k === i ? 36 : 22, color: k === i ? STAGE.cream : STAGE.muted }}
               >

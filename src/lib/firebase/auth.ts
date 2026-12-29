@@ -39,7 +39,7 @@ type NewAccountOptions = {
     studioName?: string
     /** More of the first-run setup's answers (instrumentName, instruments,
      *  practiceDaysPerWeek). */
-    extra?: Pick<UserProfile, 'instrumentName' | 'instruments' | 'practiceDaysPerWeek' | 'birthYear'>
+    extra?: Pick<UserProfile, 'instrumentName' | 'instruments' | 'practiceDaysPerWeek' | 'birthYear' | 'birthMonthDay'>
     /** Required confirmation from every account-creation path. */
     legalAccepted?: boolean
 }

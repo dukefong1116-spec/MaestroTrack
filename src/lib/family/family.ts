@@ -38,10 +38,11 @@ export const isChildNow = () => !!useAuthStore.getState().profile?.child
 
 /**
  * The birthday given at sign-up, kept for a day so going back can't
- * change it. Only the year for someone 13 or over; the whole date only
- * while a parent is being asked.
+ * change it. The year, and the month and day ('MM-dd') for their birthday
+ * celebration, for someone 13 or over; the whole date only while a parent
+ * is being asked.
  */
-export type Age = { year: number } | { birthday: string }
+export type Age = { year: number; md?: string } | { birthday: string }
 const AGE = 'femata_age'
 const ASKED = 'femata_parent_asked'
 const DAY = 86_400_000
