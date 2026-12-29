@@ -10,6 +10,8 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 const PROJECT = 'demo-friends-server'
 process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8085'
 process.env.GCLOUD_PROJECT = PROJECT
+process.env.FIREBASE_STORAGE_EMULATOR_HOST = '127.0.0.1:9199'
+process.env.VITE_FIREBASE_STORAGE_BUCKET = `${PROJECT}.appspot.com`
 
 let F, D, store
 const NOW = Date.UTC(2026, 11, 9, 18, 0) // Wednesday, 6 pm UTC
@@ -126,6 +128,23 @@ describe('ending a friendship', () => {
     await expect(F.redeem('mia', code, { nowMs: NOW })).rejects.toThrow(/isn’t right/)
     await F.unblock('ana', 'mia')
     await expect(F.redeem('mia', code, { nowMs: NOW })).resolves.toMatchObject({ pair: 'ana_mia' })
+  })
+})
+
+describe('photos and videos when it ends', () => {
+  const left = async (bucket) => (await bucket().getFiles())[0].map((f) => f.name).sort()
+  it('go with the chat, and only that chat’s; kept if someone reported', async () => {
+    const { bucket } = await import('../../../../api/_lib/family.js')
+    await bucket().deleteFiles({ prefix: 'chats/' })
+    for (const u of ['ana', 'mia', 'leo']) await user(u)
+    await friends('ana', 'mia'); await friends('ana', 'leo')
+    for (const p of ['chats/ana_mia/ana/a.jpg', 'chats/ana_mia/mia/b.mp4', 'chats/ana_leo/leo/c.jpg']) await bucket().file(p).save('x')
+    await F.removeFriend('ana', 'mia')
+    expect(await left(bucket)).toEqual(['chats/ana_leo/leo/c.jpg'])
+    await F.report('ana', 'leo', 'not nice')
+    await F.block('ana', 'leo')
+    expect(await fr('ana_leo')).toBeUndefined()
+    expect(await left(bucket)).toEqual(['chats/ana_leo/leo/c.jpg'])
   })
 })
 

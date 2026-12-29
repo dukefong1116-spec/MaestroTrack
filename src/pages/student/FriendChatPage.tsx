@@ -1,18 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
-import { ChevronLeft, Send, Smile } from 'lucide-react'
-import Femata, { type FemataMood } from '@/components/femata/Femata'
+import { ChevronLeft, Trash2, X } from 'lucide-react'
+import Femata from '@/components/femata/Femata'
 import StreakFlame from '@/components/icons/StreakFlame'
 import TakePlayer from '@/components/recordings/TakePlayer'
-import { Face, accent, accentInk, dim, duetView, firstOf, ink } from '@/components/friends/bits'
+import ChatBox from '@/components/friends/ChatBox'
+import { Face, accentInk, dim, duetView, firstOf, ink } from '@/components/friends/bits'
 import { useAuthStore } from '@/stores/authStore'
 import { useFriendsStore } from '@/stores/friendsStore'
+import { useKeyboardFit } from '@/hooks/useKeyboardFit'
 import { useStreak } from '@/hooks/useStreak'
-import { deleteFriendMessage, getFriendTake, sendFriendMessage, subscribeChat } from '@/lib/firebase/friends'
+import { getFriendTake, reactToMessage, subscribeChat } from '@/lib/firebase/friends'
 import { recordingAudio } from '@/lib/firebase/recordings'
 import { updateUserProfile } from '@/lib/firebase/teacher'
-import { FRIEND_STICKERS, QUICK_REPLIES } from '@/lib/friends/flag'
+import { CHAT_REACTIONS, FRIEND_STICKERS } from '@/lib/friends/flag'
+import { mediaUrl, unsend } from '@/lib/friends/media'
 import { pairOf } from '@/lib/friends/duet'
+import { nativeKeyboardBar } from '@/lib/nativeGlass'
 import type { FriendMessage } from '@/types'
 
 /**
@@ -27,15 +31,44 @@ export default function FriendChatPage() {
   const { friendships, loaded } = useFriendsStore()
   const streak = useStreak()
   const [messages, setMessages] = useState<FriendMessage[]>([])
-  const [text, setText] = useState('')
-  const [stickers, setStickers] = useState(false)
-  const [error, setError] = useState('')
-  const end = useRef<HTMLDivElement>(null)
+  const [viewing, setViewing] = useState<FriendMessage | null>(null)
+  const fit = useKeyboardFit()
+  const [held, setHeld] = useState<{ id: string; top: number; bottom: number; room: number } | null>(null)
+  const page = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const inner = useRef<HTMLDivElement>(null)
+  const atEnd = useRef(true)
+  const size = useRef('')
   const pair = uid && friend ? pairOf(uid, friend) : ''
   const f = friendships.find((x) => x.id === pair)
+  const ready = !!f
 
   useEffect(() => (pair && f ? subscribeChat(pair, setMessages) : undefined), [pair, f])
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [messages.length])
+  const toEnd = () => { if (list.current) list.current.scrollTop = list.current.scrollHeight }
+  useLayoutEffect(() => { atEnd.current = true; toEnd() }, [messages.length])
+  // Only you scrolling counts, not the list changing size under you.
+  const onScroll = () => {
+    const l = list.current!
+    const now = `${l.clientHeight} ${l.scrollHeight}`
+    if (now === size.current) atEnd.current = l.scrollHeight - l.scrollTop - l.clientHeight < 60
+    size.current = now
+  }
+  // Stays on the newest message as the keyboard opens or a player loads,
+  // unless you've scrolled up to read.
+  useEffect(() => {
+    if (!list.current || !inner.current) return
+    const seen = new ResizeObserver(() => { if (atEnd.current) toEnd() })
+    seen.observe(list.current)
+    seen.observe(inner.current)
+    return () => seen.disconnect()
+  }, [ready])
+  // As in any chat: no bar of arrows and a tick over the keyboard, and on
+  // a phone holding a message selects no text, here or behind.
+  useEffect(() => {
+    nativeKeyboardBar(false)
+    document.documentElement.classList.add('chat-hold')
+    return () => { nativeKeyboardBar(true); document.documentElement.classList.remove('chat-hold') }
+  }, [])
   // Seen: the bell stops showing this chat until a newer message arrives.
   const newest = messages[messages.length - 1]?.createdAt
   useEffect(() => {
@@ -49,14 +82,15 @@ export default function FriendChatPage() {
   const v = useMemo(() => (f ? duetView(f, uid, streak.todayMinutes, streak.today) : null), [f, uid, streak.todayMinutes, streak.today])
   if (!f || !v) return loaded ? <Navigate to="/student/friends" replace /> : null
   const name = firstOf(v.person)
-
-  async function send(m: Omit<FriendMessage, 'id' | 'createdAt' | 'from'>) {
-    setError('')
-    try { await sendFriendMessage(pair, { from: uid, ...m }) } catch { setError('That didn’t send. Try again.') }
+  const holding = held && messages.find((m) => m.id === held.id)
+  const hold = (id: string, el: HTMLElement) => {
+    const at = page.current!.getBoundingClientRect()
+    const r = el.getBoundingClientRect()
+    setHeld({ id, top: r.top - at.top, bottom: r.bottom - at.top, room: at.height })
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col" style={{ background: 'var(--clay-page)', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+    <div ref={page} className="fixed inset-0 z-40 flex flex-col" style={{ background: 'var(--clay-page)', paddingTop: 'env(safe-area-inset-top)', ...(fit ? { top: fit.top, height: fit.height, bottom: 'auto' } : { paddingBottom: 'env(safe-area-inset-bottom)' }) }}>
       <div className="flex items-center gap-3 px-4 py-3" style={{ borderBottom: '1px solid var(--clay-line)' }}>
         <button type="button" onClick={() => navigate(`/student/friends/${friend}`)} aria-label="Back" style={{ color: accentInk }}><ChevronLeft size={26} /></button>
         <Face p={v.person} size={40} />
@@ -66,83 +100,141 @@ export default function FriendChatPage() {
         </div>
       </div>
 
-      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+      <div ref={list} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div ref={inner} className="space-y-3 px-4 py-4">
         {!messages.length && <p className="pt-10 text-center text-[14px]" style={{ color: dim }}>Say hi to {name} 👋</p>}
-        {messages.map((m) => <Bubble key={m.id} m={m} mine={m.from === uid} name={name} onDelete={() => deleteFriendMessage(pair, m.id)} />)}
-        <div ref={end} />
+        {messages.map((m) => <Bubble key={m.id} pair={pair} m={m} mine={m.from === uid} name={name} onView={() => setViewing(m)} onHold={(el) => hold(m.id, el)} />)}
+        </div>
       </div>
 
-      {error && <p className="px-4 pb-1 text-[12.5px]" style={{ color: 'var(--clay-danger-fg)' }}>{error}</p>}
-      {stickers && (
-        <div className="grid grid-cols-4 gap-2 px-4 pb-2">
-          {FRIEND_STICKERS.map((s) => (
-            <button key={s} type="button" onClick={() => { setStickers(false); void send({ kind: 'sticker', sticker: s }) }} className="flex justify-center rounded-xl py-1" style={{ background: 'var(--clay-bg)' }} aria-label={s}>
-              <Femata mood={s as FemataMood} size={52} />
-            </button>
+      <ChatBox key={pair} pair={pair} uid={uid} friend={friend} name={name} kid={!!f.kid} />
+      {held && holding && <MessageMenu held={{ ...held, m: holding }} uid={uid} pair={pair} onClose={() => setHeld(null)} />}
+      {viewing && <PhotoView pair={pair} m={viewing} onClose={() => setViewing(null)} onDelete={viewing.from === uid ? () => { setViewing(null); void unsend(pair, viewing) } : undefined} />}
+    </div>
+  )
+}
+
+/**
+ * One message. Hold it, or tap a written one or its time, for reactions
+ * and the rest; a tap on a photo opens it.
+ */
+function Bubble({ pair, m, mine, name, onView, onHold }: { pair: string; m: FriendMessage; mine: boolean; name: string; onView: () => void; onHold: (el: HTMLElement) => void }) {
+  const body = useRef<HTMLDivElement>(null)
+  const hold = useRef<{ t?: ReturnType<typeof setTimeout>; x: number; y: number; held: boolean }>({ x: 0, y: 0, held: false })
+  const open = () => { if (body.current) onHold(body.current) }
+  const stop = () => clearTimeout(hold.current.t)
+  useEffect(() => () => clearTimeout(hold.current.t), [])
+  const time = new Date(m.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  const written = m.kind === 'text' || m.kind === 'quick' || m.kind === 'card'
+  const reactions = Object.values(m.reactions ?? {}).map((r) => CHAT_REACTIONS[r]).filter(Boolean)
+  return (
+    <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+      <div className={`flex max-w-[85%] flex-col ${mine ? 'items-end' : 'items-start'}`}>
+        <div
+          ref={body}
+          className="max-w-full"
+          onPointerDown={(e) => { stop(); hold.current = { x: e.clientX, y: e.clientY, held: false, t: setTimeout(() => { hold.current.held = true; open() }, 420) } }}
+          onPointerMove={(e) => { if (Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > 8) stop() }}
+          onPointerUp={stop}
+          onPointerCancel={stop}
+          onContextMenu={(e) => { e.preventDefault(); stop(); hold.current.held = true; open() }}
+          onClickCapture={(e) => { if (hold.current.held) { hold.current.held = false; e.preventDefault(); e.stopPropagation() } }}
+          onClick={() => { if (m.kind === 'photo') onView(); else if (written && !getSelection()?.toString()) open() }}
+        >
+          {m.kind === 'sticker' ? <Femata mood={FRIEND_STICKERS.find((s) => s === m.sticker) ?? 'happy'} size={84} />
+            : m.media ? <MediaView pair={pair} m={m} />
+              : (
+                <div className="max-w-full space-y-2 px-3.5 py-2.5" style={{ background: mine ? 'var(--clay-accent-soft)' : 'var(--clay-bg-deep)', color: ink, borderRadius: 16, borderBottomRightRadius: mine ? 4 : 16, borderBottomLeftRadius: mine ? 16 : 4 }}>
+                  {m.kind === 'take' && m.takeId ? (
+                    <div className="w-[250px] max-w-full">
+                      <TakePlayer label={mine ? 'A take you sent' : `A take from ${name}`} wave load={async () => {
+                        const t = await getFriendTake(m.takeId!)
+                        if (!t) throw new Error('Unsent')
+                        return recordingAudio(t)
+                      }} />
+                    </div>
+                  ) : m.kind === 'card' ? (
+                    <p className="text-[14px] font-semibold">Shared a practice session 🎵</p>
+                  ) : (
+                    <p className="whitespace-pre-wrap break-words text-[14px] leading-snug">{m.text}</p>
+                  )}
+                </div>
+              )}
+        </div>
+        {reactions.length > 0 && (
+          <button type="button" onClick={open} aria-label={`Reactions: ${reactions.join(' ')}`} className={`relative z-[1] -mt-2.5 flex h-[26px] items-center gap-0.5 rounded-full px-2 text-[14px] leading-none ${mine ? 'mr-2' : 'ml-2'}`} style={{ background: 'var(--clay-bg)', border: '2px solid var(--clay-page)' }}>
+            {reactions.map((r, i) => <span key={i}>{r}</span>)}
+          </button>
+        )}
+        {m.kind !== 'sticker' && <button type="button" onClick={open} className="mt-1 px-1 text-[10.5px]" style={{ color: 'var(--clay-faint)' }}>{mine ? 'You' : name} · {time}</button>}
+      </div>
+    </div>
+  )
+}
+
+const MENU_W = 292
+
+/** Reactions, and Copy or Delete, beside the message being held. */
+function MessageMenu({ held, uid, pair, onClose }: { held: { m: FriendMessage; top: number; bottom: number; room: number }; uid: string; pair: string; onClose: () => void }) {
+  const { m, top, bottom, room } = held
+  const mine = m.from === uid
+  const words = m.kind === 'text' || m.kind === 'quick'
+  const chosen = m.reactions?.[uid]
+  const height = mine || words ? 98 : 54
+  // Above it, or under it when there's no room, and never off the screen.
+  const y = top - height - 8 > 70 ? top - height - 8 : Math.max(70, Math.min(bottom + 8, room - height - 12))
+  const act = 'flex-1 py-2.5 text-[14px] font-semibold'
+  return (
+    <div className="absolute inset-0 z-50" style={{ background: 'rgba(14,22,38,.18)' }} onMouseDown={(e) => e.preventDefault()} onClick={onClose}>
+      <div role="menu" aria-label="Message" onClick={(e) => e.stopPropagation()} className={`absolute overflow-hidden rounded-[22px] ${mine ? 'right-4' : 'left-4'}`} style={{ top: y, width: MENU_W, maxWidth: 'calc(100% - 32px)', background: 'var(--clay-surface)', border: '1px solid var(--clay-line)' }}>
+        <div className="flex justify-between px-2 py-1.5">
+          {Object.entries(CHAT_REACTIONS).map(([k, e]) => (
+            <button key={k} type="button" aria-label={k} aria-pressed={chosen === k} onClick={() => { onClose(); void reactToMessage(pair, m.id, uid, chosen === k ? null : k).catch(() => {}) }} className="flex h-10 w-10 items-center justify-center rounded-full text-[23px] leading-none transition-transform active:scale-90" style={{ background: chosen === k ? 'var(--clay-accent-soft)' : undefined }}>{e}</button>
           ))}
         </div>
-      )}
-      <div className="flex gap-1.5 overflow-x-auto px-4 pb-2">
-        {QUICK_REPLIES.map((q) => (
-          <button key={q} type="button" onClick={() => send({ kind: 'quick', text: q })} className="shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold" style={{ background: 'var(--clay-bg)', color: ink }}>{q}</button>
-        ))}
-      </div>
-      <div className="flex items-center gap-2 px-4 pb-3">
-        <button type="button" onClick={() => setStickers((s) => !s)} aria-label="Stickers" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={{ background: 'var(--clay-bg)', color: ink }}><Smile size={20} /></button>
-        {f.kid ? (
-          <p className="flex-1 text-[12.5px]" style={{ color: dim }}>Stickers and quick replies keep chats friendly for everyone.</p>
-        ) : (
-          <>
-            <input
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && text.trim()) { void send({ kind: 'text', text: text.trim().slice(0, 500) }); setText('') } }}
-              placeholder={`Message ${name}…`}
-              maxLength={500}
-              className="h-10 min-w-0 flex-1 px-4 text-[14px]"
-              style={{ background: 'var(--clay-bg)', color: ink, borderRadius: 20 }}
-            />
-            <button type="button" aria-label="Send" disabled={!text.trim()} onClick={() => { void send({ kind: 'text', text: text.trim().slice(0, 500) }); setText('') }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full disabled:opacity-50" style={{ background: accent, color: '#fff' }}><Send size={18} /></button>
-          </>
+        {(mine || words) && (
+          <div className="flex" style={{ borderTop: '1px solid var(--clay-line)' }}>
+            {words && <button type="button" className={act} style={{ color: ink }} onClick={() => { onClose(); void navigator.clipboard?.writeText(m.text ?? '').catch(() => {}) }}>Copy</button>}
+            {mine && <button type="button" className={act} style={{ color: 'var(--clay-danger-fg)' }} onClick={() => { onClose(); void unsend(pair, m) }}>Delete</button>}
+          </div>
         )}
       </div>
     </div>
   )
 }
 
-function Bubble({ m, mine, name, onDelete }: { m: FriendMessage; mine: boolean; name: string; onDelete: () => void }) {
-  const time = new Date(m.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-  if (m.kind === 'sticker') {
-    return (
-      <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-        <Femata mood={FRIEND_STICKERS.find((s) => s === m.sticker) ?? 'happy'} size={84} />
-      </div>
-    )
-  }
+/** A photo, or a video behind its first frame, at its own shape from the start so nothing jumps. */
+function MediaView({ pair, m }: { pair: string; m: FriendMessage }) {
+  const { w, h } = m.media!
+  const [src, setSrc] = useState('')
+  const [still, setStill] = useState('')
+  const [gone, setGone] = useState(false)
+  useEffect(() => {
+    let here = true
+    mediaUrl(pair, m).then((u) => here && setSrc(u)).catch(() => here && setGone(true))
+    if (m.kind === 'video') mediaUrl(pair, m, true).then((u) => here && setStill(u)).catch(() => {})
+    return () => { here = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pair, m.id])
+  // Within 240 × 300, never thinner than a finger.
+  const width = Math.max(120, Math.round(Math.min(240, (300 * w) / h)))
+  const frame = { width, maxWidth: '100%', aspectRatio: `${w} / ${h}`, maxHeight: 300, background: 'var(--clay-bg-deep)' }
+  if (gone) return <p className="rounded-2xl px-3.5 py-2.5 text-[14px]" style={{ background: 'var(--clay-bg-deep)', color: dim }}>{m.kind === 'photo' ? 'Photo' : 'Video'} not available</p>
+  if (m.kind === 'video') return <video key={src} src={src || undefined} poster={still || undefined} controls playsInline preload="none" className="block rounded-2xl object-cover" style={frame} aria-label="Video" />
+  return <button type="button" aria-label="Open photo" className="block overflow-hidden rounded-2xl" style={frame}>{src && <img src={src} alt="" draggable={false} className="h-full w-full object-cover" />}</button>
+}
+
+/** One photo, filling the screen. */
+function PhotoView({ pair, m, onClose, onDelete }: { pair: string; m: FriendMessage; onClose: () => void; onDelete?: () => void }) {
+  const [src, setSrc] = useState('')
+  useEffect(() => { void mediaUrl(pair, m).then(setSrc).catch(onClose) }, [pair, m, onClose])
+  const round = 'absolute z-10 flex h-11 w-11 items-center justify-center rounded-full text-white'
+  const at = { top: 'calc(8px + env(safe-area-inset-top))', background: 'rgba(255,255,255,.18)' }
   return (
-    <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-      <div className={`flex max-w-[85%] flex-col ${mine ? 'items-end' : 'items-start'}`}>
-        <div
-          onContextMenu={mine ? (e) => { e.preventDefault(); if (confirm('Delete this message?')) onDelete() } : undefined}
-          className="max-w-full space-y-2 px-3.5 py-2.5"
-          style={{ background: mine ? 'var(--clay-accent-soft)' : 'var(--clay-bg-deep)', color: ink, borderRadius: 16, borderBottomRightRadius: mine ? 4 : 16, borderBottomLeftRadius: mine ? 16 : 4 }}
-        >
-          {m.kind === 'take' && m.takeId ? (
-            <div className="w-[250px] max-w-full">
-              <TakePlayer label={mine ? 'A take you sent' : `A take from ${name}`} wave load={async () => {
-                const t = await getFriendTake(m.takeId!)
-                if (!t) throw new Error('Unsent')
-                return recordingAudio(t)
-              }} />
-            </div>
-          ) : m.kind === 'card' ? (
-            <p className="text-[14px] font-semibold">Shared a practice session 🎵</p>
-          ) : (
-            <p className="whitespace-pre-wrap break-words text-[14px] leading-snug">{m.text}</p>
-          )}
-        </div>
-        <p className="mt-1 px-1 text-[10.5px]" style={{ color: 'var(--clay-faint)' }}>{mine ? 'You' : name} · {time}</p>
-      </div>
+    <div role="dialog" aria-label="Photo" className="fixed inset-0 z-[60] flex items-center justify-center bg-black" onClick={onClose}>
+      {src && <img src={src} alt="" className="max-h-full max-w-full object-contain" />}
+      <button type="button" aria-label="Close" className={`${round} left-4`} style={at} onClick={onClose}><X size={22} /></button>
+      {onDelete && <button type="button" aria-label="Delete photo" className={`${round} right-4`} style={at} onClick={(e) => { e.stopPropagation(); if (confirm('Delete this photo for both of you?')) onDelete() }}><Trash2 size={19} /></button>}
     </div>
   )
 }

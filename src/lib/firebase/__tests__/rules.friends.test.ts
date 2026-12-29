@@ -159,9 +159,47 @@ describe('chat', () => {
     await assertSucceeds(setDoc(doc(as(ANA), 'chats', PAIR, 'messages', 'a'), { from: ANA, kind: 'take', takeId: 'take1', createdAt: '2026-12-09T10:00:00.000Z' }))
     await assertFails(setDoc(doc(as(ANA), 'chats', PAIR, 'messages', 'b'), { from: ANA, kind: 'take', takeId: 'take2', createdAt: '2026-12-09T10:00:00.000Z' }))
   })
+  it('a photo or video names only a file, and needs their yes too', async () => {
+    const at = '2026-12-09T10:00:00.000Z'
+    const id = '0b9f6c1e-1111-4222-8333-444455556666'
+    const send = (m: Record<string, unknown>, pair = PAIR, n = 'a') => setDoc(doc(as(ANA), 'chats', pair, 'messages', n), { from: ANA, createdAt: at, ...m })
+    const photo = { kind: 'photo', media: { file: `${id}.jpg`, w: 1600, h: 1200 } }
+    await assertSucceeds(send(photo))
+    await assertSucceeds(send({ kind: 'video', media: { file: `${id}.mov`, w: 1080, h: 1920, secs: 12 } }, PAIR, 'b'))
+    await assertFails(send({ kind: 'photo', media: { file: `../${id}.jpg`, w: 10, h: 10 } }, PAIR, 'c'))
+    await assertFails(send({ kind: 'photo', media: { file: 'https://evil.example/x.jpg', w: 10, h: 10 } }, PAIR, 'c'))
+    await assertFails(send({ kind: 'photo', media: { file: `${id}.mov`, w: 10, h: 10 } }, PAIR, 'c'))
+    await assertFails(send({ kind: 'photo', media: { file: `${id}.jpg`, w: 0, h: 10 } }, PAIR, 'c'))
+    await assertFails(send({ kind: 'photo', media: { file: `${id}.jpg`, w: 10, h: 10, note: 'hi' } }, PAIR, 'c'))
+    await assertFails(send({ ...photo, text: 'hi' }, PAIR, 'c'))
+    // Someone under 13 in the pair, or they said no, or never said.
+    await assertFails(send(photo, KIDPAIR))
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'friendPrefs', MIA), { ...prefs, takes: false }))
+    await assertFails(send(photo, PAIR, 'd'))
+    await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), 'friendPrefs', MIA)))
+    await assertFails(send(photo, PAIR, 'd'))
+  })
   it('a card message must point at your own card', async () => {
     await assertSucceeds(setDoc(doc(as(ANA), 'chats', PAIR, 'messages', 'a'), { from: ANA, kind: 'card', cardId: 's1', createdAt: '2026-12-09T10:00:00.000Z' }))
     await assertFails(setDoc(doc(as(MIA), 'chats', PAIR, 'messages', 'b'), { from: MIA, kind: 'card', cardId: 's1', createdAt: '2026-12-09T10:00:00.000Z' }))
+  })
+  it('each person puts one reaction of a fixed few on a message, and only their own', async () => {
+    const m1 = (uid: string, pair = PAIR) => doc(as(uid), 'chats', pair, 'messages', 'm1')
+    await assertSucceeds(updateDoc(m1(ANA), { [`reactions.${ANA}`]: 'love' }))
+    await assertSucceeds(updateDoc(m1(MIA), { [`reactions.${MIA}`]: 'clap' }))
+    await assertSucceeds(updateDoc(m1(ANA), { [`reactions.${ANA}`]: 'music' }))
+    await assertFails(updateDoc(m1(ANA), { [`reactions.${MIA}`]: 'love' }))
+    await assertFails(updateDoc(m1(ANA), { [`reactions.${MIA}`]: deleteField() }))
+    await assertFails(updateDoc(m1(ANA), { [`reactions.${ANA}`]: 'come over' }))
+    await assertFails(updateDoc(m1(ANA), { [`reactions.${ANA}`]: { a: 1 } }))
+    await assertFails(updateDoc(m1(ANA), { [`reactions.${ANA}`]: 'love', text: 'edited' }))
+    await assertFails(updateDoc(m1(ANA), { reactions: {} }))
+    await assertFails(updateDoc(m1(ANA), { reactions: 'love' }))
+    await assertFails(updateDoc(m1(LEO), { [`reactions.${LEO}`]: 'love' }))
+    await assertSucceeds(updateDoc(m1(ANA), { [`reactions.${ANA}`]: deleteField() }))
+    await assertFails(setDoc(doc(as(ANA), 'chats', PAIR, 'messages', 'new'), msg(ANA, { reactions: { [MIA]: 'love' } })))
+    await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), 'friendships', PAIR)))
+    await assertFails(updateDoc(m1(ANA), { [`reactions.${ANA}`]: 'love' }))
   })
   it('no edits; you delete only your own', async () => {
     await assertFails(updateDoc(doc(as(MIA), 'chats', PAIR, 'messages', 'm1'), { text: 'edited' }))

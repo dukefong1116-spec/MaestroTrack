@@ -27,6 +27,9 @@ export const QUICK_REPLIES = ['Bravo!', 'Your turn!', 'Same time tomorrow?', 'Pr
 /** Femata stickers a friend can send — the rules hold the same list. */
 export const FRIEND_STICKERS = ['happy', 'excited', 'proud', 'wink', 'in-love', 'celebrate', 'cool', 'sleepy'] as const
 
+/** What you can put on a message — the rules hold the same keys. */
+export const CHAT_REACTIONS: Record<string, string> = { love: '❤️', like: '👍', clap: '👏', laugh: '😂', wow: '😮', music: '🎵' }
+
 /** The secret part of an invite link, from a link, a scan or the address bar. An ID's 6 letters (early links) pass too: the server only asks with those. */
 export function inviteFrom(text: string): string | null {
   const code = (/\/f\/([0-9A-Za-z]+)/.exec(text)?.[1] ?? text).replace(/[^0-9A-Za-z]/g, '').toUpperCase()

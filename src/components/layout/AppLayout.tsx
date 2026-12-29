@@ -39,9 +39,9 @@ export default function AppLayout({ tabs }: { tabs?: Record<string, ReactNode> }
   const cachedRole = user ? localStorage.getItem(`maestro_role_${user.uid}`) : null
   const teacher = (profile?.role ?? cachedRole) === 'teacher'
   // Pages whose colour runs to the top edge, behind the clock: they keep
-  // their own content clear of it (LeaguePage, LeaguePlayerPage).
+  // their own content clear of it (LeaguePage, LeaguePlayerPage, DuetPage).
   const { pathname } = useLocation()
-  const underStatusBar = /^\/student\/league\/?$|^\/student\/league\//.test(pathname)
+  const underStatusBar = /^\/student\/league\/?$|^\/student\/league\/|^\/student\/friends\/[^/]+\/?$/.test(pathname)
   // The tab bar only on the tabs themselves, as in an iPhone app: a page
   // opened from one (a student's record, Settings, a badge, a player) has
   // the screen to itself and a back arrow. A student in a studio reaches

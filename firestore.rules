@@ -1174,12 +1174,28 @@ service cloud.firestore {
                             && request.resource.data.bravos[uid()].at is string));
     }
 
+    // A photo or video sent in a chat: only the file's own name, so it can
+    // only ever mean the sender's folder in this chat (storage.rules).
+    function validMedia(m, kind) {
+      return m is map
+        && m.keys().hasOnly(['file', 'w', 'h', 'secs'])
+        && m.file is string
+        && (kind == 'photo' ? m.file.matches('^[a-f0-9-]{36}[.]jpg$') : m.file.matches('^[a-f0-9-]{36}[.](mp4|mov|webm)$'))
+        && m.w is int && m.w > 0 && m.w <= 10000
+        && m.h is int && m.h > 0 && m.h <= 10000
+        && (!('secs' in m) || (m.secs is int && m.secs >= 0 && m.secs <= 7200));
+    }
+
+    function acceptsTakes(other) {
+      return get(/databases/$(database)/documents/friendPrefs/$(other)).data.get('takes', false) == true;
+    }
+
     function validFriendMessage(d, pairId) {
       let kid = get(/databases/$(database)/documents/friendships/$(pairId)).data.get('kid', false) == true;
       let other = otherIn(pairId);
       // Each kind carries its own field and no other, so there is nowhere
       // to slip words to someone under 13.
-      let field = {'text': 'text', 'quick': 'text', 'sticker': 'sticker', 'card': 'cardId', 'take': 'takeId'}[d.kind];
+      let field = {'text': 'text', 'quick': 'text', 'sticker': 'sticker', 'card': 'cardId', 'take': 'takeId', 'photo': 'media', 'video': 'media'}[d.kind];
       return d.keys().hasOnly(['from', 'kind', 'createdAt', field])
         && d.from == uid()
         && d.createdAt is string
@@ -1192,7 +1208,8 @@ service cloud.firestore {
             || (d.kind == 'take' && !kid && d.takeId is string
                 && get(/databases/$(database)/documents/recordings/$(d.takeId)).data.userId == uid()
                 && other in get(/databases/$(database)/documents/recordings/$(d.takeId)).data.get('sharedWith', [])
-                && get(/databases/$(database)/documents/friendPrefs/$(other)).data.get('takes', false) == true));
+                && acceptsTakes(other))
+            || (d.kind in ['photo', 'video'] && !kid && validMedia(d.media, d.kind) && acceptsTakes(other)));
     }
 
     match /chats/{pairId}/messages/{id} {
@@ -1201,7 +1218,14 @@ service cloud.firestore {
       allow create: if inPair(pairId)
                     && exists(/databases/$(database)/documents/friendships/$(pairId))
                     && validFriendMessage(request.resource.data, pairId);
-      allow update: if false;
+      // A message never changes; each of you can only put your own
+      // reaction on it, one of a fixed few, or take it off.
+      allow update: if inPair(pairId)
+                    && exists(/databases/$(database)/documents/friendships/$(pairId))
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+                    && request.resource.data.reactions is map
+                    && request.resource.data.reactions.diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([uid()])
+                    && request.resource.data.reactions.get(uid(), 'love') in ['love', 'like', 'clap', 'laugh', 'wow', 'music'];
       allow delete: if inPair(pairId) && resource.data.from == uid();
     }
 

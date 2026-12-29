@@ -21,6 +21,7 @@ import { db, HttpError } from './admin.js'
 import { sendToUser, firstName, clip } from './push.js'
 import { sendMail, HELP_EMAIL } from './mail.js'
 import { ownPicture } from './league.js'
+import { bucket } from './family.js'
 import { creditedSessions } from './ticket.js'
 import { holdDays } from '../../src/lib/streak/engine.js'
 import { publicName } from '../../src/lib/league/rules.js'
@@ -314,6 +315,12 @@ async function deleteAll(query) {
   }
 }
 
+/** Has either of them reported the other? */
+async function reported(uid, friend) {
+  const by = (a, b) => db().collection('friendReports').where('by', '==', a).where('about', '==', b).limit(1).get()
+  return (await Promise.all([by(uid, friend), by(friend, uid)])).some((s) => !s.empty)
+}
+
 /** Ends a friendship: the chat goes, and takes sent either way are unsent. */
 export async function removeFriend(uid, friend) {
   if (!isUid(friend)) throw new HttpError(400, 'Who?')
@@ -329,6 +336,11 @@ export async function removeFriend(uid, friend) {
     for (const d of snap.docs) if (d.data().userId === owner) { batch.update(d.ref, { sharedWith: FieldValue.arrayRemove(reader) }); n++ }
     if (n) await batch.commit()
   }
+  // Photos and videos too: nobody could open them any more. Kept after a
+  // report, where only we can see them, so there is something to look at.
+  try {
+    if (!(await reported(uid, friend))) await bucket().deleteFiles({ prefix: `chats/${pair}/` })
+  } catch (e) { console.error('[friends] chat files', e) }
   return { removed: true }
 }
 
@@ -658,7 +670,7 @@ export async function report(uid, friend, reason) {
   const snap = await db().collection(`chats/${pair}/messages`).orderBy('createdAt', 'desc').limit(20).get()
   const lines = snap.docs.reverse().map((d) => {
     const m = d.data()
-    return `${clip(m.createdAt, 30)} ${m.from === uid ? 'reporter' : 'reported'}: [${clip(m.kind, 10)}] ${clip(m.text ?? m.sticker ?? m.takeId ?? m.cardId, 500)}`
+    return `${clip(m.createdAt, 30)} ${m.from === uid ? 'reporter' : 'reported'}: [${clip(m.kind, 10)}] ${clip(m.text ?? m.sticker ?? m.takeId ?? m.cardId ?? m.media?.file, 500)}`
   })
   const text = [
     `Reporter: ${uid}`,

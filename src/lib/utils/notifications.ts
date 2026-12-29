@@ -538,7 +538,7 @@ export function buildFriendNotifications(input: {
     const m = input.lastMessages[f.id]
     if (m && m.from === friend && m.createdAt > (input.chatsReadAt?.[f.id] ?? '')) {
       out.push({ id: `friend-message:${m.id}`, kind: 'friend-message', title: `${name} sent you a message`,
-        body: m.kind === 'text' || m.kind === 'quick' ? m.text : m.kind === 'sticker' ? 'Sent a sticker' : m.kind === 'take' ? 'Sent a recording' : 'Shared a practice',
+        body: m.kind === 'text' || m.kind === 'quick' ? m.text : m.kind === 'sticker' ? 'Sent a sticker' : m.kind === 'take' ? 'Sent a recording' : m.kind === 'photo' ? 'Sent a photo' : m.kind === 'video' ? 'Sent a video' : 'Shared a practice',
         at: m.createdAt, to: `/student/friends/${friend}/chat`, priority: 80, sticker: 'message' })
     }
   }

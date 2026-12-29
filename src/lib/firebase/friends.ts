@@ -154,10 +154,14 @@ export function subscribeChat(pair: string, cb: (list: FriendMessage[]) => void)
 export async function sendFriendMessage(pair: string, msg: Omit<FriendMessage, 'id' | 'createdAt'>): Promise<void> {
   const ref = doc(collection(db, 'chats', pair, 'messages'))
   const out: Record<string, unknown> = { from: msg.from, kind: msg.kind, createdAt: new Date().toISOString() }
-  for (const k of ['text', 'sticker', 'cardId', 'takeId'] as const) if (msg[k]) out[k] = msg[k]
+  for (const k of ['text', 'sticker', 'cardId', 'takeId', 'media'] as const) if (msg[k]) out[k] = msg[k]
   await setDoc(ref, out)
   void tell('friend-message', `${pair}--${ref.id}`)
 }
+
+/** Your reaction on a message, or none. */
+export const reactToMessage = (pair: string, id: string, uid: string, reaction: string | null) =>
+  updateDoc(doc(db, 'chats', pair, 'messages', id), { [`reactions.${uid}`]: reaction ?? deleteField() })
 
 export const deleteFriendMessage = (pair: string, id: string) =>
   import('firebase/firestore').then(({ deleteDoc }) => deleteDoc(doc(db, 'chats', pair, 'messages', id)))

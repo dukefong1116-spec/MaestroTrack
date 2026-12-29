@@ -999,10 +999,14 @@ export interface FriendCard {
 export interface FriendMessage {
   id: string
   from: string
-  kind: 'text' | 'quick' | 'sticker' | 'card' | 'take'
+  kind: 'text' | 'quick' | 'sticker' | 'card' | 'take' | 'photo' | 'video'
   text?: string
   sticker?: string
   cardId?: string
   takeId?: string
+  /** A photo or video: its file in chats/{pairId}/{from}/, its shape, a video's length. */
+  media?: { file: string; w: number; h: number; secs?: number }
+  /** Each person's reaction, by uid: a key of CHAT_REACTIONS. */
+  reactions?: Record<string, string>
   createdAt: string
 }

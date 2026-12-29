@@ -33,7 +33,7 @@ export default function FriendsSettingsPage() {
         <ToggleRow label="Show piece names" hint="Off: just minutes and categories" checked={prefs.showPieces} onChange={(v) => set({ showPieces: v })} />
         </>}
         <ToggleRow first={!FEED_ON} label="Let friends nudge me" hint="Never in quiet hours" checked={prefs.nudges} onChange={(v) => set({ nudges: v })} />
-        <ToggleRow label="Friends can send me recordings" checked={prefs.takes} onChange={(v) => set({ takes: v })} />
+        <ToggleRow label="Friends can send me recordings, photos and videos" checked={prefs.takes} onChange={(v) => set({ takes: v })} />
       </Panel>
       <Panel>
         <NavRow first label="Quiet hours" value={`${hour(prefs.quiet.from)} – ${hour(prefs.quiet.to)}`} onClick={() => setQuiet(true)} />

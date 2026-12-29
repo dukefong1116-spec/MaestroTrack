@@ -110,6 +110,8 @@ const TYPES = {
     const preview = m.kind === 'text' || m.kind === 'quick' ? clip(m.text, 80)
       : m.kind === 'sticker' ? 'Sent you a sticker'
       : m.kind === 'take' ? 'Sent you a recording 🎧'
+      : m.kind === 'photo' ? 'Sent you a photo 📷'
+      : m.kind === 'video' ? 'Sent you a video 🎬'
       : 'Shared their practice'
     return { to, kind: 'friend-message', event: `fmsg:${pair}:${msgId}`, vars: { friend: firstName(me?.displayName) ?? 'Your friend', preview } }
   },

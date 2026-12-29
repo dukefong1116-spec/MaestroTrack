@@ -1,4 +1,5 @@
 import UIKit
+import WebKit
 import Capacitor
 import CoreHaptics
 import Photos
@@ -50,6 +51,30 @@ class MutifViewController: CAPBridgeViewController {
     }
 
     static let launchTag = 4242
+}
+
+/// WebKit gives every text box in a page a bar over the keyboard and offers
+/// no setting for it. The view that owns the keyboard is given a subclass
+/// whose bar is nothing while `hidden`, and WebKit's own otherwise.
+enum KeyboardBar {
+    static var hidden = false
+    private static let name = "FemataWebContentView"
+
+    static func install(in web: UIView) {
+        guard let scroll = (web as? WKWebView)?.scrollView,
+              let content = scroll.subviews.first(where: { NSStringFromClass(type(of: $0)).hasPrefix("WKContentView") }),
+              let base: AnyClass = object_getClass(content), NSStringFromClass(base) != name else { return }
+        let getter = #selector(getter: UIResponder.inputAccessoryView)
+        guard let method = class_getInstanceMethod(base, getter) else { return }
+        if NSClassFromString(name) == nil, let made = objc_allocateClassPair(base, name, 0) {
+            typealias Getter = @convention(c) (AnyObject, Selector) -> UIView?
+            let original = unsafeBitCast(method_getImplementation(method), to: Getter.self)
+            let bar: @convention(block) (AnyObject) -> UIView? = { hidden ? nil : original($0, getter) }
+            class_addMethod(made, getter, imp_implementationWithBlock(bar), method_getTypeEncoding(method))
+            objc_registerClassPair(made)
+        }
+        if let ours = NSClassFromString(name) { object_setClass(content, ours) }
+    }
 }
 
 /// Apple's own tab bar (UITabBar), floating over the web view.
@@ -193,6 +218,7 @@ public class NativeGlassPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "remove", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "launchDone", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "appearance", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "keyboardBar", returnType: CAPPluginReturnPromise),
     ]
 
     /// The app's own Light/Dark choice, so Apple's controls (tab bar, glass,
@@ -203,6 +229,16 @@ public class NativeGlassPlugin: CAPPlugin, CAPBridgedPlugin {
             let s: UIUserInterfaceStyle = style == "dark" ? .dark : style == "light" ? .light : .unspecified
             self.bridge?.viewController?.view.window?.overrideUserInterfaceStyle = s
             self.bridge?.viewController?.overrideUserInterfaceStyle = s
+            call.resolve()
+        }
+    }
+
+    /// The bar of arrows and a tick over the keyboard, on or off (a chat has none).
+    @objc func keyboardBar(_ call: CAPPluginCall) {
+        let on = call.getBool("on") ?? true
+        DispatchQueue.main.async {
+            KeyboardBar.hidden = !on
+            if let web = self.bridge?.webView { KeyboardBar.install(in: web) }
             call.resolve()
         }
     }

@@ -68,10 +68,10 @@ export default function DuetPage() {
   const roundStyle = { background: 'color-mix(in srgb, var(--clay-surface) 85%, transparent)', color: ink }
 
   return (
-    <div className="relative -mx-6 -mt-8 min-h-full overflow-hidden px-5 pb-10 pt-8 lg:mx-0 lg:mt-0 lg:max-w-xl lg:rounded-[var(--clay-r-lg)] lg:px-8" style={{ background: WASH }}>
+    <div className="relative -mx-6 -mt-8 min-h-full overflow-hidden px-5 pb-10 pt-[calc(8px+env(safe-area-inset-top))] lg:mx-0 lg:mt-[env(safe-area-inset-top)] lg:pt-8 lg:max-w-xl lg:rounded-[var(--clay-r-lg)] lg:px-8" style={{ background: WASH }}>
       <Grain o={0.05} />
-      <Staff color="#7CCBF5" top={60} o={0.35} />
-      <div className="relative flex items-center justify-between gap-2" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+      <Staff color="#7CCBF5" top="calc(60px + env(safe-area-inset-top))" o={0.35} />
+      <div className="relative flex items-center justify-between gap-2">
         <button type="button" onClick={() => navigate('/student/friends')} aria-label="Back to Friends" className={round} style={roundStyle}><ChevronLeft size={24} /></button>
         <p className="truncate text-[16px] font-semibold" style={{ color: ink }}>Duet with {name}</p>
         <div className="flex gap-2">

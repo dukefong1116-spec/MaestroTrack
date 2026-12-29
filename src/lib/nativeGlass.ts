@@ -20,6 +20,7 @@ interface NativeGlass {
   remove(o: { id: string }): Promise<void>
   launchDone(): Promise<void>
   appearance(o: { style: 'dark' | 'light' | 'system' }): Promise<void>
+  keyboardBar(o: { on: boolean }): Promise<void>
   addListener(e: 'tap', fn: (d: { id: string }) => void): Promise<PluginListenerHandle>
   addListener(e: 'change', fn: (d: { id: string; index: number }) => void): Promise<PluginListenerHandle>
 }
@@ -122,4 +123,9 @@ export function nativeLaunchDone() {
 /** The app's Light/Dark choice, passed to Apple's controls. */
 export function nativeAppearance(style: 'dark' | 'light' | 'system') {
   if (isNativeApp) void Glass.appearance({ style }).catch(() => {})
+}
+
+/** The bar of arrows and a tick an iPhone puts over the keyboard: off in a chat, on everywhere else, where some keyboards have no other way to close. */
+export function nativeKeyboardBar(on: boolean) {
+  if (isNativeApp) void Glass.keyboardBar({ on }).catch(() => {})
 }

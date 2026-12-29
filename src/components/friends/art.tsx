@@ -30,7 +30,7 @@ export function Grain({ o = 0.07, blend = 'multiply' }: { o?: number; blend?: CS
 }
 
 /** A stave sweeping across, with a few notes riding it. */
-export function Staff({ color, top = 0, o = 0.3, notes = true }: { color: string; top?: number; o?: number; notes?: boolean }) {
+export function Staff({ color, top = 0, o = 0.3, notes = true }: { color: string; top?: number | string; o?: number; notes?: boolean }) {
   const d = (k: number) => `M-10 ${40 + k} C 100 ${5 + k}, 230 ${95 + k}, 400 ${35 + k}`
   return (
     <svg aria-hidden className="pointer-events-none absolute left-0 w-full" style={{ top, opacity: o }} height="160" viewBox="0 0 390 160" preserveAspectRatio="none" fill="none">

@@ -4,7 +4,7 @@ import {
   initializeTestEnvironment, assertSucceeds, assertFails,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing'
-import { ref, uploadBytes, getBytes, getDownloadURL, deleteObject } from 'firebase/storage'
+import { ref, uploadBytes, getBytes, getDownloadURL, deleteObject, listAll } from 'firebase/storage'
 import { doc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore'
 
 /**
@@ -427,5 +427,52 @@ describe('share pictures', () => {
     })
     await assertSucceeds(uploadBytes(ref(as(ANA), `shares/${ANA}/abc`), audio(), png))
     await assertFails(uploadBytes(ref(as('student-kid'), 'shares/student-kid/abc'), audio(), png))
+  })
+})
+
+describe('photos and videos in a friend chat', () => {
+  const PAIR = 'student-ana_student-ben'
+  const KID = 'student-ana_student-kid'
+  // A new name each time, as the app does: clearStorage leaves the
+  // emulator remembering files in nested folders.
+  let ID = ''
+  const at = (pair: string, from: string, f = `${ID}.jpg`) => `chats/${pair}/${from}/${f}`
+  const jpg = { contentType: 'image/jpeg' }
+  const put = (uid: string, path: string, meta = jpg, bytes = 1024) => uploadBytes(ref(as(uid), path), audio(bytes), meta)
+  beforeEach(async () => {
+    ID = crypto.randomUUID()
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'friendships', PAIR), { members: [ANA, BEN], kid: false })
+      await setDoc(doc(ctx.firestore(), 'friendships', KID), { members: [ANA, 'student-kid'], kid: true })
+    })
+  })
+
+  it('go in your own folder only, as a JPEG or a video, once', async () => {
+    await assertSucceeds(put(ANA, at(PAIR, ANA)))
+    await assertFails(put(ANA, at(PAIR, ANA)))
+    await assertSucceeds(put(ANA, at(PAIR, ANA, `${ID}.mov`), { contentType: 'video/quicktime' }))
+    await assertFails(put(BEN, at(PAIR, ANA, `${ID}.mp4`), { contentType: 'video/mp4' }))
+    await assertFails(put(BEN, at(PAIR, BEN), { contentType: 'text/html' }))
+    await assertFails(put(BEN, at(PAIR, BEN), { contentType: 'image/svg+xml' }))
+    await assertFails(put(BEN, at(PAIR, BEN, 'page.html')))
+    await assertFails(put(BEN, at(PAIR, BEN), jpg, 5 * 1024 * 1024 + 1))
+  })
+  it('open for the two friends, nobody else, and not once it ends', async () => {
+    await put(ANA, at(PAIR, ANA))
+    await assertSucceeds(getBytes(ref(as(ANA), at(PAIR, ANA))))
+    await assertSucceeds(getBytes(ref(as(BEN), at(PAIR, ANA))))
+    await assertFails(getBytes(ref(as(TEACHER), at(PAIR, ANA))))
+    await assertFails(getBytes(ref(anon(), at(PAIR, ANA))))
+    await assertFails(listAll(ref(as(BEN), `chats/${PAIR}/${ANA}`)))
+    await assertFails(deleteObject(ref(as(BEN), at(PAIR, ANA))))
+    await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), 'friendships', PAIR)))
+    await assertFails(getBytes(ref(as(BEN), at(PAIR, ANA))))
+    await assertFails(put(ANA, at(PAIR, ANA, `${ID}.mp4`), { contentType: 'video/mp4' }))
+    await assertSucceeds(deleteObject(ref(as(ANA), at(PAIR, ANA))))
+  })
+  it('never with someone under 13, nor a stranger’s chat', async () => {
+    await assertFails(put(ANA, at(KID, ANA)))
+    await assertFails(put('student-kid', at(KID, 'student-kid')))
+    await assertFails(put(TEACHER, at(PAIR, TEACHER)))
   })
 })
