@@ -349,7 +349,40 @@ function size(d: string, w = 0): number {
 const path = (d: string, w: number, c: string) => w
   ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
   : `<path d="${d}" fill="${c}"/>`
-const BOX = 'x="-40" y="-40" width="180" height="180"'
+
+/**
+ * A shaded piece, as three layers: the dark edge, the light rim shifted
+ * towards the light over it, and the base colour inside both. Only clips and
+ * plain shapes: WebKit draws masks at low resolution, which left jagged
+ * edges on an iPhone.
+ */
+function shaded(p: Shaded, id: string, toLight: (v: number) => string): { defs: string; out: string } {
+  const [base, edge, rim] = PAL[p.col]
+  const set = p.set ?? [[p.d ?? '', p.w ?? 0] as [string, number]]
+  const across = p.s ?? (p.set ? 40 : size(p.d ?? '', p.w))
+  const e = across < 14 ? 1.5 : across < 30 ? 2.2 : 3.2
+  let defs = ''
+  const layers = ['', '', '']
+  set.forEach(([d, w], k) => {
+    layers[0] += path(d, w, edge)
+    if (w) {
+      // A line: thinner lines nested inside it, so nothing needs clipping.
+      const dark = Math.min(e, w * 0.22)
+      const light = dark * 0.55
+      layers[1] += `<g transform="translate(${toLight(-dark / 2)})">${path(d, r1(w - dark * Math.SQRT2), rim)}</g>`
+      layers[2] += `<g transform="translate(${toLight((light - dark) / 2)})">${path(d, r1(w - (dark + light) * Math.SQRT2), base)}</g>`
+    } else {
+      const a = `${id}a${k}`
+      const b2 = `${id}b${k}`
+      defs += `<clipPath id="${a}"><path d="${d}"/></clipPath><clipPath id="${b2}"><path d="${d}" transform="translate(${toLight(e * 0.55)})"/></clipPath>`
+      const lit = (c: string) => `<g transform="translate(${toLight(-e)})">${path(d, 0, c)}</g>`
+      layers[1] += `<g clip-path="url(#${a})">${lit(rim)}</g>`
+      layers[2] += `<g clip-path="url(#${a})"><g clip-path="url(#${b2})">${lit(base)}</g></g>`
+    }
+  })
+  const out = layers.join('')
+  return { defs, out: p.rot ? `<g transform="rotate(${p.rot.join(' ')})">${out}</g>` : out }
+}
 
 function draw(id: InstrumentArtId): string {
   const [turn, pieces] = DRAWINGS[id] as Drawing
@@ -360,15 +393,9 @@ function draw(id: InstrumentArtId): string {
   let out = ''
   pieces.forEach((p, i) => {
     if (!p.shade) { out += path(p.d, p.w, FLAT[p.col]); return }
-    const set = p.set ?? [[p.d ?? '', p.w ?? 0] as [string, number]]
-    const [base, edge, rim] = PAL[p.col]
-    const shape = (c: string) => set.map(([d, w]) => path(d, w, c)).join('')
-    const across = p.s ?? (p.set ? 40 : size(p.d ?? '', p.w))
-    const e = across < 14 ? 1.5 : across < 30 ? 2.2 : 3.2
-    defs += `<mask id="m${i}" maskUnits="userSpaceOnUse" ${BOX}>${shape('#fff')}</mask>`
-      + `<mask id="r${i}" maskUnits="userSpaceOnUse" ${BOX}><rect ${BOX} fill="#fff"/><g transform="translate(${toLight(e * 0.55)})">${shape('#000')}</g></mask>`
-    out += `<g${p.rot ? ` transform="rotate(${p.rot.join(' ')})"` : ''}><g mask="url(#m${i})"><rect ${BOX} fill="${edge}"/>`
-      + `<g transform="translate(${toLight(-e)})">${shape(base)}</g><rect ${BOX} fill="${rim}" mask="url(#r${i})"/></g></g>`
+    const piece = shaded(p, `p${i}`, toLight)
+    defs += piece.defs
+    out += piece.out
   })
   const [scale, x, y] = FIT[id]
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 112 112"><defs>${defs}</defs><g transform="translate(${x} ${y}) scale(${scale}) rotate(${turn} 50 50)">${out}</g></svg>`
