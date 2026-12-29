@@ -105,9 +105,16 @@ export default function GoalMoment({ open, before, after, goal, onDone }: {
         >
           Daily goal reached
         </motion.p>
-        <p className="mt-1 text-[16px] tabular-nums" style={{ color: 'rgba(255,255,255,.75)' }}>
+        {/* Under its heading, so it arrives with it, not before. */}
+        <motion.p
+          className="mt-1 text-[16px] tabular-nums"
+          style={{ color: 'rgba(255,255,255,.75)' }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: full ? 1 : 0 }}
+          transition={{ delay: full && !reduced ? 0.15 : 0 }}
+        >
           {after} of {goal} min today
-        </p>
+        </motion.p>
       </div>
     </Moment>
   )

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Lock } from 'lucide-react'
 import { Panel, ToggleRow, NavRow, SettingsScreen, FactRow } from '@/components/ui/Panel'
 import Modal from '@/components/ui/Modal'
-import InviteSheet from '@/components/friends/InviteSheet'
 import { useAuthStore } from '@/stores/authStore'
 import { useFriendsStore } from '@/stores/friendsStore'
 import { savePrefs, unblockFriend } from '@/lib/firebase/friends'
@@ -11,11 +10,10 @@ import type { FriendPrefs } from '@/types'
 
 const hour = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' })
 
-/** Settings → Friends: what friends see, nudges, quiet hours, your code, who's blocked. */
+/** Settings → Friends: what friends see, nudges, quiet hours, who's blocked. */
 export default function FriendsSettingsPage() {
   const profile = useAuthStore((s) => s.profile)
   const { prefs, setPrefs } = useFriendsStore()
-  const [inviting, setInviting] = useState(false)
   const [quiet, setQuiet] = useState(false)
   const [blocked, setBlocked] = useState<string[]>(profile?.blocked ?? [])
   useEffect(() => setBlocked(profile?.blocked ?? []), [profile?.blocked])
@@ -39,7 +37,6 @@ export default function FriendsSettingsPage() {
       </Panel>
       <Panel>
         <NavRow first label="Quiet hours" value={`${hour(prefs.quiet.from)} – ${hour(prefs.quiet.to)}`} onClick={() => setQuiet(true)} />
-        <NavRow label="My Femata ID" value={profile.friendCode ?? 'Choose one'} onClick={() => setInviting(true)} />
         {blocked.length === 0 && <FactRow label="Blocked" value="None" />}
       </Panel>
       {blocked.length > 0 && (
@@ -56,7 +53,6 @@ export default function FriendsSettingsPage() {
         <span className="mt-0.5" style={{ color: 'var(--clay-dim)' }}><Lock size={16} /></span>
         <p className="text-[13px] leading-snug" style={{ color: 'var(--clay-dim)' }}>Friends join only with your link or QR code, or by asking with your Femata ID. You say yes or no, and your teacher can’t read your chats.</p>
       </div>
-      <InviteSheet open={inviting} onClose={() => setInviting(false)} />
       <Modal open={quiet} onClose={() => setQuiet(false)} title="Quiet hours" size="sm">
         <p className="text-[14px]" style={{ color: 'var(--clay-dim)' }}>Friends can’t nudge you between these times.</p>
         <div className="mt-3 grid grid-cols-2 gap-3">

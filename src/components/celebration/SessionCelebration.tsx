@@ -38,6 +38,8 @@ interface SessionCelebrationProps {
 }
 
 const AUTO_DISMISS_MS = 2800
+/** When the league panel (and wide-screen stats) come in, in seconds. */
+export const EXTRA_AT = 1.2
 /** Longer when there is ice to watch break, or a freeze to see arrive. */
 const AUTO_DISMISS_STREAK_MS = 4800
 
@@ -182,7 +184,7 @@ export default function SessionCelebration({
               style={{ background: 'var(--clay-accent-soft)', color: 'var(--clay-accent-ink)' }}
               initial={reduced ? false : { opacity: 0, scale: 0.8, y: -6 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 22, delay: 0.5 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 22, delay: 0.4 }}
             >
               {speech.text}
             </motion.p>
@@ -193,7 +195,7 @@ export default function SessionCelebration({
             style={{ color: 'var(--clay-ink)', textWrap: 'balance' } as React.CSSProperties}
             initial={reduced ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3, duration: 0.35 }}
+            transition={{ delay: 0.5, duration: 0.35 }}
           >
             {headline}
           </motion.h2>
@@ -203,7 +205,7 @@ export default function SessionCelebration({
             style={{ color: 'var(--clay-dim)' }}
             initial={reduced ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.38, duration: 0.35 }}
+            transition={{ delay: 0.58, duration: 0.35 }}
           >
             {sub}
           </motion.p>
@@ -213,11 +215,11 @@ export default function SessionCelebration({
             className="mt-6 flex items-baseline justify-center gap-1.5"
             initial={reduced ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.3 }}
+            transition={{ delay: 0.66 }}
           >
             <CountUp
               to={reward.minutes}
-              delay={0.3}
+              delay={0.66}
               className="text-5xl font-bold leading-none"
               style={{ color: 'var(--clay-accent)' }}
             />
@@ -233,7 +235,7 @@ export default function SessionCelebration({
               style={{ background: reward.thawed || reward.stillFrozen ? 'rgba(120,180,240,.16)' : 'var(--clay-bg)' }}
               initial={reduced ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.7, duration: 0.4 }}
+              transition={{ delay: 0.86, duration: 0.4 }}
             >
               {reward.thawed ? (
                 // Ice first, then the flame breaks out of it.
@@ -248,7 +250,7 @@ export default function SessionCelebration({
                 <motion.span
                   initial={reduced ? false : { scale: 0.5 }}
                   animate={{ scale: 1 }}
-                  transition={{ type: 'spring', stiffness: 400, damping: 14, delay: 1.1 }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 14, delay: 1.0 }}
                   style={{ display: 'inline-flex' }}
                 >
                   <StreakFlame streak={reward.streakAfter} size={26} still={!!reduced} />
@@ -270,7 +272,7 @@ export default function SessionCelebration({
               style={{ color: newLook.outer }}
               initial={reduced ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ delay: 1.3 }}
+              transition={{ delay: 1.1 }}
             >
               {newLook.name} flame unlocked
             </motion.p>
@@ -303,13 +305,23 @@ export default function SessionCelebration({
               style={{ color: '#2C7A4B' }}
               initial={reduced ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ delay: 0.9 }}
+              transition={{ delay: 1.1 }}
             >
               Daily goal reached
             </motion.p>
           )}
 
-          {extra}
+          {/* The league and stats come in after the streak, top to bottom;
+              the league's own counting waits for this (SessionPage). */}
+          {extra && (
+            <motion.div
+              initial={reduced ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: reduced ? 0 : EXTRA_AT, duration: 0.4 }}
+            >
+              {extra}
+            </motion.div>
+          )}
 
           {onShare && (
             <motion.div
@@ -319,7 +331,7 @@ export default function SessionCelebration({
               // After the number has finished counting. Offering it while
               // the figure is still moving reads as an interruption of
               // the thing someone is actually here to watch.
-              transition={{ delay: reduced ? 0 : 1.1 }}
+              transition={{ delay: reduced ? 0 : extra ? EXTRA_AT + 0.35 : 1.15 }}
             >
               <motion.button
                 whileTap={{ scale: 0.96 }}

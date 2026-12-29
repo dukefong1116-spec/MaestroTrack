@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { SettingsScreen } from '@/components/ui/Panel'
-import { ChevronRight, Camera, Check, Mail, KeyRound } from 'lucide-react'
+import { ChevronRight, Camera, Check, Mail, KeyRound, AtSign } from 'lucide-react'
 import { useForm, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -16,6 +16,8 @@ import Modal from '@/components/ui/Modal'
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
 import Select from '@/components/ui/Select'
+import InviteSheet from '@/components/friends/InviteSheet'
+import { FRIENDS_ON } from '@/lib/friends/flag'
 import type { InstrumentType, UserProfile } from '@/types'
 
 const schema = z.object({
@@ -98,6 +100,7 @@ export default function ProfilePage() {
    * nothing about this one.
    */
   const [saved, setSaved] = useState(false)
+  const [idOpen, setIdOpen] = useState(false)
   const [saveError, setSaveError] = useState('')
 
   useEffect(() => {
@@ -303,6 +306,14 @@ export default function ProfilePage() {
           value="••••••••"
           onClick={() => { setPwDone(''); setPwOpen(true) }}
         />
+        {FRIENDS_ON && (
+          <SheetRow
+            icon={<AtSign size={19} />}
+            label="Femata ID"
+            value={profile?.friendCode ?? 'Choose one'}
+            onClick={() => setIdOpen(true)}
+          />
+        )}
       </div>
 
       {/* The email note stays: it asks you to go and open a link, so it
@@ -399,6 +410,7 @@ export default function ProfilePage() {
           </Button>
         </div>
       </Modal>
+      {FRIENDS_ON && <InviteSheet open={idOpen} onClose={() => setIdOpen(false)} />}
     </SettingsScreen>
   )
 }

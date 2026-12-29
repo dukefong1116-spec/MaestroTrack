@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Confetti from '@/components/celebration/Confetti'
 import { useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check } from 'lucide-react'
@@ -134,7 +135,7 @@ function GoalFlow({ mode, reached, streak, firstName, onCommit, onClose }: {
                 </>
               ) : (
                 <>
-                  <Confetti />
+                  <Confetti delay={0.25} />
                   <motion.div className="mt-6" initial={{ scale: 0.3 }} animate={{ scale: [0.3, 1.15, 1] }} transition={{ duration: 0.7 }}>
                     <StreakFlame streak={streak} size={150} />
                   </motion.div>
@@ -234,7 +235,7 @@ function GoalFlow({ mode, reached, streak, firstName, onCommit, onClose }: {
                 >
                   <Femata mood="celebrate" tone="sunrise" size={140} />
                 </motion.div>
-                <Confetti delay={0.9} />
+                <Confetti delay={0.7} />
               </div>
               <motion.h3 className="text-[28px] font-black" style={{ color: '#F2852A' }} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.3 }}>
                 {pick}-day goal set!
@@ -269,28 +270,6 @@ function PrimaryButton({ children, onClick }: { children: React.ReactNode; onCli
     >
       {children}
     </button>
-  )
-}
-
-const COLS = ['#F2852A', '#FFC93C', '#3DB5F5', '#FF8FA3', '#7FE3A0']
-function Confetti({ delay = 0.2 }: { delay?: number }) {
-  const bits = useMemo(() => Array.from({ length: 28 }, (_, i) => {
-    const a = Math.random() * Math.PI * 2, d = 110 + Math.random() * 110
-    return { i, x: Math.cos(a) * d, y: Math.sin(a) * d - 40, r: Math.random() * 540 - 270, c: COLS[i % COLS.length] }
-  }), [])
-  return (
-    <div aria-hidden className="pointer-events-none absolute left-1/2 top-[40%]">
-      {bits.map((b) => (
-        <motion.i
-          key={b.i}
-          className="absolute h-[7px] w-[10px] rounded-[2px]"
-          style={{ background: b.c }}
-          initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
-          animate={{ x: b.x, y: b.y, rotate: b.r, opacity: 0 }}
-          transition={{ duration: 1.6, delay, ease: [0.2, 0.7, 0.4, 1] }}
-        />
-      ))}
-    </div>
   )
 }
 

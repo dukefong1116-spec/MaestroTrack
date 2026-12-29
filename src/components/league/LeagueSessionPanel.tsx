@@ -13,11 +13,13 @@ import type { InstrumentType, LeagueRoom } from '@/types'
  * earned, and — if it moved you — the climb, on the few rows around it.
  * Joining the week's league with this session gets its own line.
  */
-export default function LeagueSessionPanel({ result, climb, uid, instrument }: {
+export default function LeagueSessionPanel({ result, climb, uid, instrument, delay = 0 }: {
   result: SyncResult
   climb: Climb | null
   uid: string
   instrument?: InstrumentType
+  /** Seconds until it is on screen: the XP and the climb wait for it. */
+  delay?: number
 }) {
   const [room, setRoom] = useState<LeagueRoom | null>(null)
   useEffect(() => (result.roomId ? subscribeRoom(result.roomId, setRoom) : undefined), [result.roomId])
@@ -52,7 +54,7 @@ export default function LeagueSessionPanel({ result, climb, uid, instrument }: {
           <motion.span
             initial={{ scale: 0.6, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 16, delay: 0.2 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 16, delay: delay + 0.2 }}
             className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold"
             style={{ background: 'var(--clay-accent-soft)', color: 'var(--clay-accent-ink)' }}
           >
@@ -62,7 +64,7 @@ export default function LeagueSessionPanel({ result, climb, uid, instrument }: {
       </div>
       <div className="px-1.5 pb-2 pt-2">
         {room && (
-          <LeagueBoard key={climb ? 'climb' : 'still'} room={room} me={uid} climb={climb} compact instrument={instrument} />
+          <LeagueBoard key={climb ? 'climb' : 'still'} room={room} me={uid} climb={climb} compact instrument={instrument} startMs={delay * 1000 + 300} />
         )}
       </div>
     </motion.div>

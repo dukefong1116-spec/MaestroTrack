@@ -9,6 +9,7 @@ import { isNativeApp } from '@/lib/native'
 import { useAppNativeTabs } from './useAppNativeTabs'
 import { bootReady, isBootFinished, onBootFinished } from '@/lib/boot'
 import { FRIENDS_ON } from '@/lib/friends/flag'
+import { warmImage } from '@/lib/utils/warmImage'
 import { useMomentStore, useSheetStore } from '@/stores/momentStore'
 
 /**
@@ -33,6 +34,8 @@ export default function AppLayout({ tabs }: { tabs?: Record<string, ReactNode> }
   // motion setting follow the profile rather than the device.
   usePrefs()
   const { profile, user } = useAuth()
+  // Your banner and photo are ready before you open a page that shows them.
+  useEffect(() => { warmImage(profile?.bannerImage); warmImage(profile?.avatar) }, [profile?.bannerImage, profile?.avatar])
   const cachedRole = user ? localStorage.getItem(`maestro_role_${user.uid}`) : null
   const teacher = (profile?.role ?? cachedRole) === 'teacher'
   // Pages whose colour runs to the top edge, behind the clock: they keep

@@ -51,7 +51,7 @@ type Phase = 'idle' | 'count' | 'zoom' | 'climb' | 'settle' | 'done'
 
 interface Row { uid: string; name: string; colour: number; xp: number }
 
-export default function LeagueBoard({ room, me, climb, compact, instrument, onClimbDone, cards, onOpen }: {
+export default function LeagueBoard({ room, me, climb, compact, instrument, onClimbDone, cards, onOpen, startMs = 0 }: {
   room: LeagueRoom
   me: string
   climb?: Climb | null
@@ -62,6 +62,8 @@ export default function LeagueBoard({ room, me, climb, compact, instrument, onCl
   cards?: Record<string, LeagueCard | null>
   /** Tapping a row opens that player's profile. */
   onOpen?: (uid: string) => void
+  /** Milliseconds to wait before the climb starts (while it comes into view). */
+  startMs?: number
 }) {
   const reduced = usePrefersReducedMotion()
   const after = useMemo<Row[]>(
@@ -92,7 +94,7 @@ export default function LeagueBoard({ room, me, climb, compact, instrument, onCl
   useEffect(() => {
     if (!moving || !climb) return
     const timers: ReturnType<typeof setTimeout>[] = []
-    const at = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms))
+    const at = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms + startMs))
     const places = Math.max(0, climb.oldRank - climb.newRank)
     const beforeZone = zoneOf(climb.oldRank - 1, n, room.tier, climb.oldXp)
     const afterZone = zoneOf(climb.newRank - 1, n, room.tier, climb.xp)

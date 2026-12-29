@@ -20,7 +20,8 @@ export default function Banner({ image, color, height, children }: {
   const fill = color ? `color-mix(in srgb, ${color} var(--clay-banner-mix), #000)` : 'var(--clay-accent-soft)'
   return (
     <div className="relative overflow-hidden" style={{ height, background: fill, borderBottom: '1px solid var(--clay-line)' }}>
-      {image && <img src={image} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
+      {/* sync: the layout warms this picture up, so it draws in the first frame. */}
+      {image && <img src={image} alt="" decoding="sync" className="absolute inset-0 h-full w-full object-cover" />}
       {children}
     </div>
   )

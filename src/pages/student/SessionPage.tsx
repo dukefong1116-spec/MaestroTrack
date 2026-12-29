@@ -21,7 +21,7 @@ import { playSessionChime, primeAudioContext } from '@/lib/utils/sound'
 import { unlock, peek } from '@/lib/audio/engine'
 import { Metronome, TapTempo } from '@/lib/audio/metronome'
 import { detectPitch, toNote, type PitchReading } from '@/lib/audio/pitch'
-import SessionCelebration from '@/components/celebration/SessionCelebration'
+import SessionCelebration, { EXTRA_AT } from '@/components/celebration/SessionCelebration'
 import FriendsMoment from '@/components/friends/FriendsMoment'
 import StreakLitMoment from '@/components/celebration/StreakLitMoment'
 import { openShare } from '@/stores/shareStore'
@@ -1663,6 +1663,7 @@ export default function SessionPage() {
               climb={league.climb}
               uid={(profile?.uid ?? user?.uid)!}
               instrument={profile?.instrument as InstrumentType | undefined}
+              delay={EXTRA_AT}
             />
           ) : null}
         </> : undefined}
