@@ -5,7 +5,7 @@ import Modal from '@/components/ui/Modal'
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
 import { family, FamilyError } from '@/lib/family/family'
-import { logOut } from '@/lib/firebase/auth'
+import { logOut, revokeAppleSignIn } from '@/lib/firebase/auth'
 import { forgetLogin } from '@/lib/lastLogin'
 
 /**
@@ -35,6 +35,11 @@ export default function DeleteAccount({ teacher = false, child = false }: { teac
     setBusy(true)
     setErr('')
     try {
+      // An account made with Apple: Apple confirms, and its sign-in is revoked first.
+      try { await revokeAppleSignIn() } catch (e) {
+        const m = e instanceof Error ? e.message : String(e)
+        throw new FamilyError(/cancel/i.test(m) ? 'Confirm with Apple to delete your account.' : `Apple: ${m}`)
+      }
       await family('deleteMe', {}, true)
       await logOut().catch(() => {})
       forgetLogin() // no "Is this you?" for an account that is gone

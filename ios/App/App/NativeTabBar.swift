@@ -612,7 +612,11 @@ public class FemataSignInPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationCon
               let data = cred.identityToken, let token = String(data: data, encoding: .utf8) else {
             pending?.reject("No token"); pending = nil; return
         }
-        pending?.resolve(["idToken": token])
+        var out: [String: Any] = ["idToken": token]
+        // The one-time code too: with it Firebase can revoke this Apple
+        // sign-in when the account is deleted (App Store 5.1.1(v)).
+        if let c = cred.authorizationCode, let code = String(data: c, encoding: .utf8) { out["code"] = code }
+        pending?.resolve(out)
         pending = nil
     }
 

@@ -18,6 +18,7 @@ import {
   updatePassword,
   reauthenticateWithCredential,
   reauthenticateWithPopup,
+  revokeAccessToken,
   type User,
   type UserCredential,
 } from 'firebase/auth'
@@ -138,7 +139,7 @@ export const socialProviders: Record<SocialProvider, boolean> = {
 /** Google and Apple's own sign-in sheets in the iPhone app (FemataSignInPlugin). */
 const NativeSignIn = registerPlugin<{
   google(o: { clientId: string }): Promise<{ idToken: string }>
-  apple(o: { nonce: string }): Promise<{ idToken: string }>
+  apple(o: { nonce: string }): Promise<{ idToken: string; code?: string }>
 }>('FemataSignIn')
 
 async function sha256Hex(s: string): Promise<string> {
@@ -166,6 +167,22 @@ async function socialCredential(p: SocialProvider): Promise<UserCredential> {
   apple.addScope('email')
   apple.addScope('name')
   return signInWithPopup(auth, apple)
+}
+
+/**
+ * Before deleting an account made with Sign in with Apple, Apple wants
+ * that sign-in revoked too (App Store guideline 5.1.1(v)). In the iPhone
+ * app Apple's sheet asks once more, for a fresh one-time code, and
+ * Firebase revokes it. Throws if they cancel, so nothing is deleted.
+ * Elsewhere (the website has no Apple sign-in) there is nothing to do.
+ */
+export async function revokeAppleSignIn(): Promise<void> {
+  await auth.authStateReady()
+  if (!isNativeApp || !auth.currentUser?.providerData.some((p) => p.providerId === 'apple.com')) return
+  const rawNonce = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('')
+  const { code } = await NativeSignIn.apple({ nonce: await sha256Hex(rawNonce) })
+  if (!code) throw new Error('Apple didn’t confirm. Try again.')
+  await revokeAccessToken(auth, code)
 }
 
 /**
