@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import Femata from '@/components/femata/Femata'
 import QRCode from '@/components/ui/QRCode'
 import { Ask, BigButton, Choice, STAGE, Stage, TapToCommit, TopBar } from '@/components/onboarding/stage'
 import Confetti from '@/components/celebration/Confetti'
@@ -263,7 +262,7 @@ export default function TeacherSetupPage() {
               <Ask mood="wink">Can I tell you when students hand in work?</Ask>
               <div className="mx-auto mt-6 w-full max-w-[300px] rounded-[18px] p-3.5" style={{ background: 'rgba(255,255,255,.08)' }}>
                 <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[11px]" style={{ background: STAGE.sky }}><Femata size={30} /></span>
+                  <img src="/apple-touch-icon.png" alt="" className="h-10 w-10 shrink-0 rounded-[11px]" draggable={false} />
                   <span className="min-w-0 text-[14px] font-extrabold leading-tight">Ana handed in her scales 🎻
                     <span className="block text-[12.5px] font-bold" style={{ color: STAGE.muted }}>Tap to listen and review.</span>
                   </span>

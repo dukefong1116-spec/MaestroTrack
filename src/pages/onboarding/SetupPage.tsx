@@ -259,7 +259,7 @@ export default function SetupPage() {
               <Ask mood="wink">Can I give you a nudge when it's practice time?</Ask>
               <div className="mx-auto mt-6 w-full max-w-[300px] rounded-[18px] p-3.5" style={{ background: 'rgba(255,255,255,.08)' }}>
                 <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[11px]" style={{ background: STAGE.sky }}><Femata size={30} /></span>
+                  <img src="/apple-touch-icon.png" alt="" className="h-10 w-10 shrink-0 rounded-[11px]" draggable={false} />
                   <span className="min-w-0 text-[14px] font-extrabold leading-tight">Your streak is on the line!
                     <span className="block text-[12.5px] font-bold" style={{ color: STAGE.muted }}>{Math.min(10, a.minutes)} minutes keeps it going.</span>
                   </span>

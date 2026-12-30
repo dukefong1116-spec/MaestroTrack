@@ -60,6 +60,12 @@ export function savedAge(): Age | null {
   return a
 }
 export const saveAge = (a: Age | null) => write(AGE, a && { ...a, at: Date.now() })
+/**
+ * Starting over (the start or log-in page): a 13-or-over answer is asked
+ * again. An under-13 one stays, so a child can't go back and pick an
+ * older year.
+ */
+export function forgetAdultAge() { if (savedAge() && 'year' in savedAge()!) saveAge(null) }
 
 /** The parent who was asked, and this device's token for the answer. */
 export interface Asked { token: string; email: string; devLink?: string }

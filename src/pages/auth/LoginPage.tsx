@@ -13,6 +13,7 @@ import Femata from '@/components/femata/Femata'
 import Button from '@/components/ui/Button'
 import Avatar from '@/components/profile/Avatar'
 import { lastLogin, forgetLogin } from '@/lib/lastLogin'
+import { forgetAdultAge } from '@/lib/family/family'
 import { isNativeApp } from '@/lib/native'
 import { childEmail } from '@/lib/family/age'
 import { cleanId, idProblem } from '@/lib/friends/ids'
@@ -27,6 +28,7 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>
 
 export default function LoginPage() {
+  useEffect(forgetAdultAge, [])
   const navigate = useNavigate()
   // iPad and Mac: the brand on a blue half, the form on the other, social sign-in first.
   const wide = useWide()

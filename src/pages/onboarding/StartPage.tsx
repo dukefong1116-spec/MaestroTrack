@@ -6,10 +6,12 @@ import { Stage, BigButton, STAGE } from '@/components/onboarding/stage'
 import { useAuth } from '@/hooks/useAuth'
 import Avatar from '@/components/profile/Avatar'
 import { lastLogin, forgetLogin } from '@/lib/lastLogin'
+import { forgetAdultAge } from '@/lib/family/family'
 import type { InstrumentType } from '@/types'
 
 /** The front door for someone signed out: Femata, the name, and two ways in. */
 export default function StartPage() {
+  useEffect(forgetAdultAge, [])
   const navigate = useNavigate()
   const { user, profile } = useAuth()
   // Signed out, but someone has signed in on this device before: "Is this you?"
