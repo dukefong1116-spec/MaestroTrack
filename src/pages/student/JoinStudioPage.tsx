@@ -10,6 +10,7 @@ import Sticker from '@/components/stickers/Sticker'
 import ConfirmSheet from '@/components/ui/ConfirmSheet'
 import { tokenFromScan } from '@/lib/utils/inviteLink'
 import type { StudioInvite } from '@/types'
+import { enterKey, tidyWhenPicked } from '@/lib/utils/typing'
 
 // The camera and its decoder are the heaviest thing on this screen and
 // most people will type the code, so they arrive only if Scan is tapped.
@@ -184,10 +185,10 @@ export default function JoinStudioPage() {
                 autoFocus
                 placeholder="ABC123"
                 value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                {...tidyWhenPicked((v) => v.toUpperCase(), setCode)}
                 className="max-w-[160px] tabular-nums tracking-[0.18em]"
                 maxLength={7}
-                onKeyDown={(e) => { if (e.key === 'Enter') void submitCode() }}
+                onKeyDown={(e) => { if (enterKey(e)) void submitCode() }}
               />
               <Button onClick={submitCode} loading={busy}>Ask to join</Button>
             </div>

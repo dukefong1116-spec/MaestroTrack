@@ -5,6 +5,7 @@ import { Pause, Pencil, Play, Send, Trash2 } from 'lucide-react'
 import ConfirmSheet from '@/components/ui/ConfirmSheet'
 import { isNativeApp } from '@/lib/native'
 import { NativeAudio } from '@/lib/audio/nativePlayer'
+import { enterKey } from '@/lib/utils/typing'
 
 /**
  * A practice take.
@@ -300,7 +301,7 @@ export default function TakePlayer({
                 onChange={(e) => setDraft(e.target.value)}
                 onBlur={commitName}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') { e.preventDefault(); commitName() }
+                  if (enterKey(e)) { e.preventDefault(); commitName() }
                   if (e.key === 'Escape') { setDraft(label); setEditing(false) }
                 }}
                 className="min-w-0 flex-1 bg-transparent text-[12.5px] font-semibold outline-none"

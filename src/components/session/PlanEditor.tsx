@@ -4,6 +4,7 @@ import type { PlanItem } from '@/types'
 import { PLAN_MAX } from '@/lib/firebase/plans'
 import { completeName, linkStep, stepId, type Suggestion } from '@/lib/plan/suggest'
 import { usePlanNames } from './usePlanSuggestions'
+import { enterKey } from '@/lib/utils/typing'
 
 /**
  * The plan as a list you can edit: the steps (tap one to change it), a
@@ -72,7 +73,7 @@ export default function PlanEditor({
           <li key={it.id} className="flex min-h-[40px] items-center gap-2.5">
             <span className="h-[20px] w-[20px] shrink-0 rounded-full" style={{ border: '2px solid var(--clay-faint)' }} aria-hidden />
             <input value={it.text} onChange={(e) => edit(it.id, e.target.value)} onBlur={() => settle(it.id)}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }}
+              onKeyDown={(e) => { if (enterKey(e)) { e.preventDefault(); e.currentTarget.blur() } }}
               maxLength={120} aria-label="Plan step"
               className="h-9 min-w-0 flex-1 bg-transparent text-[15px] font-medium outline-none" style={{ color: 'var(--clay-ink)' }} />
             <button type="button" aria-label={`Remove ${it.text}`} onClick={() => onChange(items.filter((x) => x.id !== it.id))}
@@ -91,7 +92,7 @@ export default function PlanEditor({
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') { e.preventDefault(); commit() }
+                if (enterKey(e)) { e.preventDefault(); commit() }
                 else if (ghost && (e.key === 'Tab' || (e.key === 'ArrowRight' && e.currentTarget.selectionStart === draft.length))) { e.preventDefault(); accept() }
               }}
               onBlur={commit}

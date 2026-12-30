@@ -4,6 +4,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { chooseId } from '@/lib/firebase/friends'
 import { ID_MAX, cleanId, idProblem } from '@/lib/friends/ids'
 import { BigButton, ink } from './bits'
+import { tidyWhenPicked } from '@/lib/utils/typing'
 
 /** The typing, checking and saving of a Femata ID, for both places it's chosen. */
 function useChooseId(onDone: (id: string) => void, pick?: (id: string) => void, initial = '') {
@@ -24,7 +25,7 @@ function useChooseId(onDone: (id: string) => void, pick?: (id: string) => void, 
     setBusy(false)
   }
   const field = {
-    value: id, onChange: (e: { target: { value: string } }) => { setId(e.target.value.replace(/\s/g, '')); setError('') },
+    value: id, ...tidyWhenPicked((v) => v.replace(/\s/g, ''), (v) => { setId(v); setError('') }),
     placeholder: 'mia_plays', maxLength: ID_MAX, autoCapitalize: 'none', autoCorrect: 'off', autoComplete: 'off', spellCheck: false, 'aria-label': 'Your Femata ID',
   }
   return { busy, error, save, field, ready: cleanId(id).length >= 4 }

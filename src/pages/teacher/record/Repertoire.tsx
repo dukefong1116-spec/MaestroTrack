@@ -12,6 +12,7 @@ import Modal from '@/components/ui/Modal'
 import { inputCls, inputStyle, toneColors } from '@/components/teacher/studio/tokens'
 import type { RepertoireItem, RepertoireStatus } from '@/types'
 import { REP_STATUS } from '@/lib/studio/labels'
+import { enterKey } from '@/lib/utils/typing'
 
 /** What they are working on: pieces and skills, how far along, the tempo goal and the next step. */
 export default function Repertoire({ m }: { m: Member }) {
@@ -57,7 +58,7 @@ export default function Repertoire({ m }: { m: Member }) {
       {/* A window over the page, like adding a piece on the student side. */}
       <Modal open={adding} onClose={() => { setAdding(false); setTitle('') }} title={`Add to ${m.name.split(' ')[0]}’s repertoire`}>
         <div className="space-y-3">
-          <input autoFocus aria-label="New piece or skill" className={`${inputCls} w-full`} style={inputStyle} value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} placeholder="e.g. Minuet in G, or D major scale" />
+          <input autoFocus aria-label="New piece or skill" className={`${inputCls} w-full`} style={inputStyle} value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => enterKey(e) && add()} placeholder="e.g. Minuet in G, or D major scale" />
           <select aria-label="Kind" className={`${inputCls} w-full`} style={inputStyle} value={kind} onChange={(e) => setKind(e.target.value as 'piece' | 'skill')}><option value="piece">Piece</option><option value="skill">Skill</option></select>
           {kind === 'piece' && linked && <p className="text-[12.5px]" style={{ color: 'var(--clay-dim)' }}>It goes straight into {m.name.split(' ')[0]}’s Library, and they’re told.</p>}
           <div className="flex justify-end gap-2 pt-1">

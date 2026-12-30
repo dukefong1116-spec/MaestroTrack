@@ -12,6 +12,7 @@ import { inviteFrom } from '@/lib/friends/flag'
 import { ID_MAX, cleanId, idProblem } from '@/lib/friends/ids'
 import type { FriendPerson, FriendRequest } from '@/types'
 import { BigButton, Chip, Face, dim, firstOf, ink } from './bits'
+import { enterKey, tidyWhenPicked } from '@/lib/utils/typing'
 
 export type AddWhat = 'invite' | 'scan' | 'id' | 'requests'
 
@@ -92,8 +93,8 @@ export function AddByIdSheet({ open, onClose }: { open: boolean; onClose: () => 
           ref={input}
           autoFocus
           value={id}
-          onChange={(e) => { setId(e.target.value.replace(/\s/g, '')); setError('') }}
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); input.current?.blur(); void send() } }}
+          {...tidyWhenPicked((v) => v.replace(/\s/g, ''), (v) => { setId(v); setError('') })}
+          onKeyDown={(e) => { if (enterKey(e)) { e.preventDefault(); input.current?.blur(); void send() } }}
           placeholder="e.g. mia_plays"
           maxLength={ID_MAX + 1}
           autoCapitalize="none"

@@ -18,6 +18,7 @@ import { takePendingInvite } from '@/lib/utils/pendingInvite'
 import { useAuth } from '@/hooks/useAuth'
 import type { ExperienceLevel } from '@/types'
 import { enableNotifications } from '@/lib/notify/push'
+import { enterKey } from '@/lib/utils/typing'
 
 /**
  * The first-run setup, one question a screen: what you play, your name,
@@ -318,7 +319,7 @@ export function InstrumentStep({ a, set, onNext, canGo, title = 'What do you pla
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+          onKeyDown={(e) => { if (enterKey(e)) e.currentTarget.blur() }}
           placeholder="Search instruments"
           aria-label="Search instruments"
           enterKeyHint="search"

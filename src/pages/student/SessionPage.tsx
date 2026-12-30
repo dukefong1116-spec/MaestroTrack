@@ -58,6 +58,7 @@ import type { PlanItem } from '@/types'
 import PrepScreen, { type PrepResult } from '@/components/session/PrepScreen'
 import SessionClock from '@/components/session/SessionClock'
 import Pickers from '@/components/session/Pickers'
+import { enterKey } from '@/lib/utils/typing'
 import PlanList from '@/components/session/PlanList'
 import RecWave from '@/components/session/RecWave'
 import SavedStats from '@/components/session/SavedStats'
@@ -1224,7 +1225,7 @@ export default function SessionPage() {
               autoFocus value={titleDraft} maxLength={60} aria-label="Name this session"
               onChange={(e) => setTitleDraft(e.target.value)}
               onBlur={() => { sp.setTitle(titleDraft === defaultTitle ? null : titleDraft); setRenaming(false) }}
-              onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
+              onKeyDown={(e) => { if (enterKey(e)) (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
               className="min-w-0 flex-1 bg-transparent text-center text-[19px] font-medium outline-none"
               style={{ borderBottom: '2px solid var(--clay-accent)', color: 'var(--clay-ink)' }}
             />

@@ -11,6 +11,7 @@ import { recordingAudio, shareRecordings } from '@/lib/firebase/recordings'
 import { takeLabel, takeNamesByDay } from '@/lib/utils/takeNames'
 import { dueLabel, normaliseStatus } from '@/lib/utils/assignments'
 import type { Assignment, Message, MessageAttachment, Recording } from '@/types'
+import { enterKey } from '@/lib/utils/typing'
 
 /**
  * A conversation between a teacher and one student.
@@ -208,7 +209,7 @@ export default function MessageThread({
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } }}
+              onKeyDown={(e) => { if (enterKey(e) && !e.shiftKey) { e.preventDefault(); void send() } }}
               rows={1}
               maxLength={2000}
               placeholder={`Message ${otherName}…`}

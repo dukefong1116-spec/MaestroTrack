@@ -5,6 +5,7 @@ import { saveStudioSettings } from '@/lib/firebase/studio'
 import { TAG_SWATCHES } from '@/lib/studio/settings'
 import { inputCls } from '@/components/teacher/studio/tokens'
 import type { CalendarTag } from '@/types'
+import { enterKey } from '@/lib/utils/typing'
 
 /**
  * The calendar's tags: what colour a lesson is drawn in. Rename one,
@@ -69,7 +70,7 @@ export default function TagsPanel({ counts }: { counts: Record<string, number> }
                     maxLength={40}
                     onChange={(e) => setNames({ ...names, [t.id]: e.target.value })}
                     onBlur={() => commitName(t.id)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') { commitName(t.id); setEditing(null) } }}
+                    onKeyDown={(e) => { if (enterKey(e)) { commitName(t.id); setEditing(null) } }}
                   />
                 </label>
                 <div role="group" aria-label="Tag colour" className="flex flex-wrap gap-1.5">

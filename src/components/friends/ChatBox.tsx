@@ -10,6 +10,7 @@ import { readMedia, sendMedia, type Media } from '@/lib/friends/media'
 import { rude } from '@/lib/friends/kind'
 import type { FriendMessage, Recording } from '@/types'
 import { BigButton, accent, accentInk, dim, ink } from './bits'
+import { enterKey } from '@/lib/utils/typing'
 
 /** Waiting above the text box, not sent yet. */
 type Draft = { key: string; pct?: number } & ({ media: Media } | { take: Recording })
@@ -171,7 +172,7 @@ export default function ChatBox({ pair, uid, friend, name, kid }: { pair: string
               value={text}
               onChange={(e) => setText(e.target.value)}
               onFocus={() => setPanel(null)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send() } }}
+              onKeyDown={(e) => { if (enterKey(e) && !e.shiftKey) { e.preventDefault(); void send() } }}
               enterKeyHint="send"
               placeholder={`Message ${name}`}
               aria-label={`Message ${name}`}

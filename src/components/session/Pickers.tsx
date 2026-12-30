@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, ChevronDown, Plus } from 'lucide-react'
 import type { Piece, PracticeCategory } from '@/types'
+import { enterKey } from '@/lib/utils/typing'
 
 function PickerButton({ label, picked, onClick, coach, open }: { label: string; picked: boolean; onClick: () => void; coach: string; open: boolean }) {
   return (
@@ -111,7 +112,7 @@ export default function Pickers({
           <div className="p-1.5">
             <div className="flex gap-2">
               <input autoFocus value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void add() } }}
+                onKeyDown={(e) => { if (enterKey(e)) { e.preventDefault(); void add() } }}
                 placeholder="Piece name" aria-label="New piece name"
                 className="h-[42px] min-w-0 flex-1 rounded-xl bg-transparent px-3 text-[15px] font-medium outline-none"
                 style={{ boxShadow: 'inset 0 0 0 2px var(--clay-accent)', color: 'var(--clay-ink)' }} />
