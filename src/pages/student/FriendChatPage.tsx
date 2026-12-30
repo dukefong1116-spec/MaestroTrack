@@ -10,12 +10,13 @@ import { useAuthStore } from '@/stores/authStore'
 import { useFriendsStore } from '@/stores/friendsStore'
 import { useKeyboardFit } from '@/hooks/useKeyboardFit'
 import { useStreak } from '@/hooks/useStreak'
-import { getFriendTake, reactToMessage, subscribeChat } from '@/lib/firebase/friends'
+import { getFriendTake, reactToMessage, reportFriend, subscribeChat } from '@/lib/firebase/friends'
 import { recordingAudio } from '@/lib/firebase/recordings'
 import { updateUserProfile } from '@/lib/firebase/teacher'
 import { CHAT_REACTIONS, FRIEND_STICKERS } from '@/lib/friends/flag'
 import { mediaUrl, unsend } from '@/lib/friends/media'
 import { pairOf } from '@/lib/friends/duet'
+import { mask } from '@/lib/friends/kind'
 import { nativeKeyboardBar } from '@/lib/nativeGlass'
 import type { FriendMessage } from '@/types'
 
@@ -34,6 +35,8 @@ export default function FriendChatPage() {
   const [viewing, setViewing] = useState<FriendMessage | null>(null)
   const fit = useKeyboardFit()
   const [held, setHeld] = useState<{ id: string; top: number; bottom: number; room: number } | null>(null)
+  const [said, setSaid] = useState('')
+  useEffect(() => { if (!said) return; const t = setTimeout(() => setSaid(''), 4000); return () => clearTimeout(t) }, [said])
   const page = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const inner = useRef<HTMLDivElement>(null)
@@ -105,13 +108,19 @@ export default function FriendChatPage() {
 
       <div ref={list} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div ref={inner} className="space-y-3 px-4 py-4">
+        {/* Guideline 1.2: how to report and block, where it is needed. */}
+        <p className="text-center text-[12px]" style={{ color: dim }}>Be kind 💛 Hold a message to report it. You can block {name} from their page.</p>
         {!messages.length && <p className="pt-10 text-center text-[14px]" style={{ color: dim }}>Say hi to {name} 👋</p>}
         {messages.map((m) => <Bubble key={m.id} pair={pair} m={m} mine={m.from === uid} name={name} onView={() => setViewing(m)} onHold={(el) => hold(m.id, el)} />)}
         </div>
       </div>
 
+      {said && <p role="status" className="px-4 pb-2 text-center text-[12.5px] font-semibold" style={{ color: ink }}>{said}</p>}
       <ChatBox key={pair} pair={pair} uid={uid} friend={friend} name={name} kid={!!f.kid} />
-      {held && holding && <MessageMenu held={{ ...held, m: holding }} uid={uid} pair={pair} onClose={() => setHeld(null)} onDelete={() => void unsend(pair, holding, messages)} />}
+      {held && holding && <MessageMenu held={{ ...held, m: holding }} uid={uid} pair={pair} onClose={() => setHeld(null)} onDelete={() => void unsend(pair, holding, messages)} onReport={() => {
+        if (!confirm(`Report this message from ${name}? We’ll look at it. You can also block ${name} from their page.`)) return
+        void reportFriend(friend, `Reported a message: ${holding.text ?? holding.kind}`.slice(0, 480)).then(() => setSaid('Thanks. We’ll look into it.'), (e) => setSaid(e instanceof Error && e.message ? e.message : 'That didn’t send. Try again.'))
+      }} />}
       {viewing && <PhotoView pair={pair} m={viewing} onClose={() => setViewing(null)} onDelete={viewing.from === uid ? () => { setViewing(null); void unsend(pair, viewing, messages) } : undefined} />}
     </div>
   )
@@ -159,7 +168,7 @@ function Bubble({ pair, m, mine, name, onView, onHold }: { pair: string; m: Frie
                   ) : m.kind === 'card' ? (
                     <p className="text-[14px] font-semibold">Shared a practice session 🎵</p>
                   ) : (
-                    <p className="whitespace-pre-wrap break-words text-[14px] leading-snug">{m.text}</p>
+                    <p className="whitespace-pre-wrap break-words text-[14px] leading-snug">{mask(m.text)}</p>
                   )}
                 </div>
               )}
@@ -177,13 +186,13 @@ function Bubble({ pair, m, mine, name, onView, onHold }: { pair: string; m: Frie
 
 const MENU_W = 292
 
-/** Reactions, and Copy or Delete, beside the message being held. */
-function MessageMenu({ held, uid, pair, onClose, onDelete }: { held: { m: FriendMessage; top: number; bottom: number; room: number }; uid: string; pair: string; onClose: () => void; onDelete: () => void }) {
+/** Reactions, and Copy, Delete (yours) or Report (theirs), beside the message being held. */
+function MessageMenu({ held, uid, pair, onClose, onDelete, onReport }: { held: { m: FriendMessage; top: number; bottom: number; room: number }; uid: string; pair: string; onClose: () => void; onDelete: () => void; onReport: () => void }) {
   const { m, top, bottom, room } = held
   const mine = m.from === uid
   const words = m.kind === 'text' || m.kind === 'quick'
   const chosen = m.reactions?.[uid]
-  const height = mine || words ? 98 : 54
+  const height = 98
   // Above it, or under it when there's no room, and never off the screen.
   const y = top - height - 8 > 70 ? top - height - 8 : Math.max(70, Math.min(bottom + 8, room - height - 12))
   const act = 'flex-1 py-2.5 text-[14px] font-semibold'
@@ -195,12 +204,11 @@ function MessageMenu({ held, uid, pair, onClose, onDelete }: { held: { m: Friend
             <button key={k} type="button" aria-label={k} aria-pressed={chosen === k} onClick={() => { onClose(); void reactToMessage(pair, m.id, uid, chosen === k ? null : k).catch(() => {}) }} className="flex h-10 w-10 items-center justify-center rounded-full text-[23px] leading-none transition-transform active:scale-90" style={{ background: chosen === k ? 'var(--clay-accent-soft)' : undefined }}>{e}</button>
           ))}
         </div>
-        {(mine || words) && (
-          <div className="flex" style={{ borderTop: '1px solid var(--clay-line)' }}>
-            {words && <button type="button" className={act} style={{ color: ink }} onClick={() => { onClose(); void navigator.clipboard?.writeText(m.text ?? '').catch(() => {}) }}>Copy</button>}
-            {mine && <button type="button" className={act} style={{ color: 'var(--clay-danger-fg)' }} onClick={() => { onClose(); onDelete() }}>Delete</button>}
-          </div>
-        )}
+        <div className="flex" style={{ borderTop: '1px solid var(--clay-line)' }}>
+          {words && <button type="button" className={act} style={{ color: ink }} onClick={() => { onClose(); void navigator.clipboard?.writeText(mask(m.text) ?? '').catch(() => {}) }}>Copy</button>}
+          {mine && <button type="button" className={act} style={{ color: 'var(--clay-danger-fg)' }} onClick={() => { onClose(); onDelete() }}>Delete</button>}
+          {!mine && <button type="button" className={act} style={{ color: 'var(--clay-danger-fg)' }} onClick={() => { onClose(); onReport() }}>Report</button>}
+        </div>
       </div>
     </div>
   )

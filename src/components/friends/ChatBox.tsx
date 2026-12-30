@@ -7,6 +7,7 @@ import { usePracticeStore } from '@/stores/practiceStore'
 import { sendFriendMessage, shareTake } from '@/lib/firebase/friends'
 import { FRIEND_STICKERS, QUICK_REPLIES } from '@/lib/friends/flag'
 import { readMedia, sendMedia, type Media } from '@/lib/friends/media'
+import { rude } from '@/lib/friends/kind'
 import type { FriendMessage, Recording } from '@/types'
 import { BigButton, accent, accentInk, dim, ink } from './bits'
 
@@ -79,6 +80,8 @@ export default function ChatBox({ pair, uid, friend, name, kid }: { pair: string
   async function send() {
     const words = text.trim()
     if (busy || reading || (!words && !drafts.length)) return
+    // Stopped here, before anything goes (guideline 1.2); the words stay to fix.
+    if (words && rude(words)) { setError('Please keep it kind. That message has a word we don’t allow.'); return }
     setBusy(true)
     setError('')
     // One at a time, in order; the words come last. Whatever fails stays

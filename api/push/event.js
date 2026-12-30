@@ -10,6 +10,7 @@
 import { FieldValue } from 'firebase-admin/firestore'
 import { handler, callerUid, jsonBody, db, HttpError } from '../_lib/admin.js'
 import { sendToUser, firstName, clip } from '../_lib/push.js'
+import { mask } from '../../src/lib/friends/kind.js'
 
 /** An event older than this is not news; refused rather than sent late. */
 const FRESH_MS = 10 * 60_000
@@ -111,7 +112,7 @@ const TYPES = {
     if (!m || m.from !== uid || !fresh(m.createdAt) || !(await get(`friendships/${pair}`))) return null
     const me = await get(`users/${uid}`)
     const to = pair.split('_').find((u) => u !== uid)
-    const preview = m.kind === 'text' || m.kind === 'quick' ? clip(m.text, 80)
+    const preview = m.kind === 'text' || m.kind === 'quick' ? clip(mask(m.text), 80)
       : m.kind === 'sticker' ? 'Sent you a sticker'
       : m.kind === 'take' ? 'Sent you a recording 🎧'
       : m.kind === 'photo' ? 'Sent you a photo 📷'
@@ -138,7 +139,7 @@ const TYPES = {
     const at = new Date().toISOString()
     await ref.update({ [`reacted.${uid}`]: { id: msgId, k, at } })
     const me = await get(`users/${uid}`)
-    const what = m.kind === 'text' || m.kind === 'quick' ? `“${clip(m.text, 80)}”`
+    const what = m.kind === 'text' || m.kind === 'quick' ? `“${clip(mask(m.text), 80)}”`
       : `To your ${{ sticker: 'sticker', take: 'recording', photo: 'photo', video: 'video' }[m.kind] ?? 'message'}`
     return { to: m.from, kind: 'friend-react', event: `freact:${pair}:${uid}:${at.slice(0, 13)}`, vars: { friend: firstName(me?.displayName) ?? 'Your friend', reaction: REACTIONS[k], what } }
   },

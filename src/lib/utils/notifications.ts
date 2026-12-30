@@ -1,6 +1,7 @@
 import { addDays, getDay, parseISO, set, startOfDay, differenceInCalendarDays } from 'date-fns'
 import type { Assignment, FriendMessage, FriendPerson, FriendRequest, Friendship, LeagueResult, LeagueRoom, LessonSlot, Message, NotifyKind, Piece, StudioRequest, UserProfile } from '@/types'
 import { CHAT_REACTIONS } from '@/lib/friends/flag'
+import { mask } from '@/lib/friends/kind'
 import { moveCounts, rankMembers, zoneOf, TIERS } from '@/lib/league/rules'
 import type { StickerName } from '@/components/stickers/Sticker'
 
@@ -546,7 +547,7 @@ export function buildFriendNotifications(input: {
     const m = input.lastMessages[f.id]
     if (m && m.from === friend && m.createdAt > (input.chatsReadAt?.[f.id] ?? '')) {
       out.push({ id: `friend-message:${m.id}`, kind: 'friend-message', title: `${name} sent you a message`,
-        body: m.kind === 'text' || m.kind === 'quick' ? m.text : m.kind === 'sticker' ? 'Sent a sticker' : m.kind === 'take' ? 'Sent a recording' : m.kind === 'photo' ? 'Sent a photo' : m.kind === 'video' ? 'Sent a video' : 'Shared a practice',
+        body: m.kind === 'text' || m.kind === 'quick' ? mask(m.text) : m.kind === 'sticker' ? 'Sent a sticker' : m.kind === 'take' ? 'Sent a recording' : m.kind === 'photo' ? 'Sent a photo' : m.kind === 'video' ? 'Sent a video' : 'Shared a practice',
         at: m.createdAt, to: `/student/friends/${friend}/chat`, priority: 80, sticker: 'message' })
     }
   }
