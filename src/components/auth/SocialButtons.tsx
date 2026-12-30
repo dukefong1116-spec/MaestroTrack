@@ -35,7 +35,7 @@ export default function SocialButtons({ run, divider = 'or', dark = false, first
   )
   return (
     <div className={first ? 'mb-4' : 'mt-4'}>
-      {!first && rule}
+      {!first && divider && rule}
       <div className="flex flex-col gap-2.5">
         {list.map((p) => (
           <button key={p} type="button" disabled={!!busy} onClick={() => void go(p)}
@@ -48,7 +48,7 @@ export default function SocialButtons({ run, divider = 'or', dark = false, first
           </button>
         ))}
       </div>
-      {first && rule}
+      {first && divider && rule}
       {error && <p className="mt-2 text-[13px] font-bold" style={{ color: dark ? '#FF8FA3' : 'var(--clay-danger)' }}>{error}</p>}
     </div>
   )

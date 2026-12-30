@@ -18,6 +18,7 @@ import { isNativeApp } from '@/lib/native'
 import { childEmail } from '@/lib/family/age'
 import { cleanId, idProblem } from '@/lib/friends/ids'
 import { useWide } from '@/hooks/useWide'
+import { ChevronLeft, Mail } from 'lucide-react'
 import type { InstrumentType } from '@/types'
 
 const schema = z.object({
@@ -49,12 +50,20 @@ export default function LoginPage() {
   // Stay signed in on this device. Off: signed out when the browser closes.
   // (The iPhone app always remembers you, as apps do.)
   const [remember, setRemember] = useState(true)
+  // Phones: first Apple, Google or "Continue with email"; the boxes are a second screen.
+  const [choosing, setChoosing] = useState(true)
+  const twoStep = !wide && (socialProviders.google || socialProviders.apple)
+  const choose = twoStep && choosing
+  // The app's email screen: "Email me a code" beside "Forgot password?" (no Remember me there).
+  const codeInRow = twoStep && isNativeApp && !byId
+  const toCode = () => { setByCode(true); setCodeTo(getValues('email') ?? ''); setError('') }
   useEffect(() => {
     if (!last) return
     setValue('email', last.email)
+    if (choose) return
     const t = setTimeout(() => setFocus('password'), 350)
     return () => clearTimeout(t)
-  }, [last, setValue, setFocus])
+  }, [last, choose, setValue, setFocus])
   function notMe() {
     forgetLogin()
     setLast(null)
@@ -131,8 +140,28 @@ export default function LoginPage() {
     navigate(invited ? `/join/${invited}` : role === 'teacher' ? '/teacher' : '/student')
   }
 
+  if (choose) return (
+    <div className="flex min-h-[100dvh] flex-col" style={{ background: 'var(--clay-page)', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'max(24px, env(safe-area-inset-bottom))' }}>
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-7">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="flex flex-1 flex-col items-center justify-center py-6 text-center">
+          <Femata mood="happy" tone="pop" size={170} />
+          <h1 className="mt-5 text-[30px] font-extrabold" style={{ color: 'var(--clay-ink)' }}>Welcome back!</h1>
+          <p className="mt-1.5 text-[15px]" style={{ color: 'var(--clay-dim)' }}>Sign in to keep your streak going.</p>
+        </motion.div>
+        {error && <div className="mb-3 rounded-xl px-4 py-3 text-sm" style={{ background: 'var(--clay-accent-soft)', color: 'var(--clay-danger)' }}>{error}</div>}
+        <SocialButtons divider="" run={async (p) => landOn(await socialSignIn(p))} />
+        <button type="button" onClick={() => { setChoosing(false); setError('') }} className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-[14px] py-3 text-[15.5px] font-semibold" style={{ border: '2px solid var(--clay-accent)', color: 'var(--clay-accent)' }}>
+          <Mail size={18} /> Continue with email
+        </button>
+        <p className="mt-5 text-center text-sm" style={{ color: 'var(--clay-dim)' }}>
+          New here? <Link to="/start/setup" className="font-medium" style={{ color: 'var(--clay-accent)' }}>Create an account</Link>
+        </p>
+      </div>
+    </div>
+  )
+
   return (
-    <div className="min-h-[100dvh] flex items-center justify-center p-4 lg:items-stretch lg:p-0" style={{ background: 'var(--clay-page)' }}>
+    <div className={`min-h-[100dvh] flex justify-center p-4 lg:items-stretch lg:p-0 ${twoStep ? 'items-start pt-[max(16px,env(safe-area-inset-top))]' : 'items-center'}`} style={{ background: 'var(--clay-page)' }}>
       <div className="absolute inset-0 pointer-events-none lg:hidden" style={{ background: 'radial-gradient(ellipse at 60% 0%, rgba(232,80,58,.06) 0%, transparent 60%)' }} />
       {/* iPad and Mac: what Femata is, on a blue half beside the form. */}
       <div className="relative hidden w-1/2 flex-col p-12 lg:flex" style={{ background: 'var(--clay-accent)', color: '#fff' }}>
@@ -153,14 +182,15 @@ export default function LoginPage() {
         animate={{ opacity: 1, y: 0 }}
         className="relative w-full max-w-md"
       >
-        <div className="text-center mb-8 lg:hidden">
+        <div className={`text-center mb-8 lg:hidden ${twoStep ? 'hidden' : ''}`}>
           <div className="mb-3 flex justify-center"><Femata mood="happy" tone="pop" size={132} /></div>
           <h1 className="text-3xl font-bold" style={{ color: 'var(--clay-ink)' }}>Femata</h1>
           <p className="mt-2" style={{ color: 'var(--clay-dim)' }}>The practice intelligence platform for musicians</p>
         </div>
 
-        <div className="rounded-2xl p-8 lg:!bg-transparent lg:p-0" style={{ background: 'var(--clay-surface)', border: 'none' }}>
-          <h2 className="text-xl font-semibold mb-6 lg:mb-1.5 lg:text-[28px] lg:font-bold" style={{ color: 'var(--clay-ink)' }}>Welcome back</h2>
+        <div className={`rounded-2xl lg:!bg-transparent lg:p-0 ${twoStep ? 'px-3 pb-6 pt-1' : 'p-8'}`} style={{ background: 'var(--clay-surface)', border: 'none' }}>
+          {twoStep && <button type="button" aria-label="Back" onClick={() => { setChoosing(true); setByCode(false); setSent(false); setError('') }} className="-ml-2 mb-3 p-1" style={{ color: 'var(--clay-accent)' }}><ChevronLeft size={30} /></button>}
+          <h2 className={twoStep ? 'mb-6 text-[26px] font-extrabold' : 'text-xl font-semibold mb-6 lg:mb-1.5 lg:text-[28px] lg:font-bold'} style={{ color: 'var(--clay-ink)' }}>{twoStep ? 'Sign in with email' : 'Welcome back'}</h2>
           <p className="mb-6 hidden text-[15px] lg:block" style={{ color: 'var(--clay-dim)' }}>Sign in to pick up where you left off.</p>
           {wide && <SocialButtons first run={async (p) => landOn(await socialSignIn(p))} />}
 
@@ -210,6 +240,8 @@ export default function LoginPage() {
                   <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4" style={{ accentColor: 'var(--clay-accent)' }} />
                   Remember me
                 </label>
+              ) : codeInRow ? (
+                <button type="button" onClick={toCode} className="text-xs font-medium" style={{ color: 'var(--clay-accent)' }}>Email me a code</button>
               ) : <span />}
               <Link to="/forgot-password" className="text-xs font-medium transition-colors" style={{ color: 'var(--clay-accent)' }}>
                 Forgot password?
@@ -219,14 +251,14 @@ export default function LoginPage() {
               Sign In
             </Button>
           </form>
-          {!byId && <button type="button" onClick={() => { setByCode(true); setCodeTo(getValues('email') ?? ''); setError('') }} className="mt-3 w-full text-center text-[13px] font-medium" style={{ color: 'var(--clay-accent)' }}>
+          {!byId && !codeInRow && <button type="button" onClick={toCode} className="mt-3 w-full text-center text-[13px] font-medium" style={{ color: 'var(--clay-accent)' }}>
             Email me a sign-in code instead
           </button>}
           </>
           )}
-          {!wide && <SocialButtons run={async (p) => landOn(await socialSignIn(p))} />}
+          {!wide && !twoStep && <SocialButtons run={async (p) => landOn(await socialSignIn(p))} />}
 
-          <p className="text-center text-sm mt-6" style={{ color: 'var(--clay-dim)' }}>
+          <p className={`text-center text-sm mt-6 ${twoStep ? 'hidden' : ''}`} style={{ color: 'var(--clay-dim)' }}>
             New here?{' '}
             <Link to="/start/setup" className="font-medium transition-colors" style={{ color: 'var(--clay-accent)' }}>
               Create an account
