@@ -32,7 +32,7 @@ import { requestTicket, type SyncResult } from '@/lib/firebase/league'
 import { useLeagueStore, type Climb } from '@/stores/leagueStore'
 import { useTour } from '@/hooks/useTour'
 import { useTourStore } from '@/stores/tourStore'
-import { useHoldMoment } from '@/stores/momentStore'
+import { useBadgeGate, useHoldMoment } from '@/stores/momentStore'
 import { useAuthStore } from '@/stores/authStore'
 import { updateUserProfile } from '@/lib/firebase/teacher'
 import ShareSheet from '@/components/share/ShareSheet'
@@ -189,7 +189,7 @@ export default function SessionPage() {
   const [categoryChosen, setCategoryChosen] = useState(CATEGORIES.includes(fromAssignment as PracticeCategory))
   const [reward, setReward] = useState<SessionReward | null>(null)
   /** Full-screen moments that play before the summary card, in order. */
-  const [intro, setIntro] = useState<('streak' | 'goal')[]>([])
+  const [intro, setIntro] = useState<('streak' | 'badge' | 'goal')[]>([])
   const [goalMinutes, setGoalMinutes] = useState(0)
   const [justSaved, setJustSaved] = useState<PracticeSession | null>(null)
   /**
@@ -227,6 +227,16 @@ export default function SessionPage() {
     })
   }, [sessions, sharing])
   const [saving, setSaving] = useState(false)
+  // Saving holds the screen, so a badge won by this session can't jump in
+  // before its streak; it gets its own turn in the queue below.
+  useHoldMoment(saving)
+  const badgeGate = useBadgeGate((s) => s.state)
+  useEffect(() => {
+    if (intro[0] !== 'badge' || badgeGate !== 'none') return
+    // No badge (or it's been dismissed): a breath, then the next screen.
+    const t = setTimeout(() => setIntro((q) => (q[0] === 'badge' ? q.slice(1) : q)), 600)
+    return () => clearTimeout(t)
+  }, [intro, badgeGate])
   const [saveError, setSaveError] = useState('')
   /** Finish is a two-beat flow now: capture the length, then ask how it went. */
   const [askingConfidence, setAskingConfidence] = useState(false)
@@ -1033,6 +1043,8 @@ export default function SessionPage() {
     setGoalMinutes(goal)
     setIntro([
       ...((earned.streakState === 'started' || earned.streakState === 'extended') ? ['streak' as const] : []),
+      // Always the streak first, then a badge this session won.
+      'badge' as const,
       ...(earned.hitDailyGoal && earned.minutesToday - earned.minutes < goal ? ['goal' as const] : []),
     ])
     setReward(earned)

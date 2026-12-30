@@ -8,6 +8,14 @@ import { create } from 'zustand'
  */
 export const useMomentStore = create<{ open: number }>(() => ({ open: 0 }))
 
+/**
+ * Where the badge unlock is: none to show, one waiting its turn, or on
+ * screen. Lets the others take turns with it — the session shows its
+ * streak first, then gives the badge its turn; the streak goal on Today
+ * waits until it's done.
+ */
+export const useBadgeGate = create<{ state: 'none' | 'waiting' | 'showing' }>(() => ({ state: 'none' }))
+
 /** Counts this celebration as on screen while `open` is true. */
 export function useHoldMoment(open: boolean) {
   useEffect(() => {

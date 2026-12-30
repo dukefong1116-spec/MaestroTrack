@@ -231,26 +231,62 @@ export default function TourLayer() {
   // A must-tap step moves on when its element is tapped. Listened for on
   // the way down, and acted on after, so the tap itself still does what
   // it always does — Start still starts, a chip is still picked.
+  //
+  // Category and Piece open a dropdown: the guide steps aside while it's
+  // open (so its choices can be tapped) and moves on once it's closed,
+  // rather than leaving it open under the next step.
+  const [aside, setAside] = useState(false)
   useEffect(() => {
     if (!show?.mustTap || !show.target) return
     const id = show.id
     const target = show.target
-    const chips = id === 'category' || id === 'piece-prompt'
+    const menu = id === 'category' || id === 'piece-prompt'
+    let poll = 0
+    const watch = () => {
+      if (poll) return
+      const since = Date.now()
+      let opened = false
+      poll = window.setInterval(() => {
+        const open = document.querySelector(`[data-coach="${target}"]`)?.getAttribute('aria-expanded') === 'true'
+        if (open) { opened = true; setAside(true); return }
+        // Closed again, or it never opened (no dropdown here): move on.
+        if (opened || Date.now() - since > 600) {
+          window.clearInterval(poll)
+          poll = 0
+          setAside(false)
+          advance.current(id)
+        }
+      }, 120)
+    }
     const onClick = (e: MouseEvent) => {
       const el = e.target as Element | null
       const inside = el?.closest(`[data-coach="${target}"]`)
       if (!inside) return
-      if (chips && !el?.closest('button')) return
+      if (menu) { if (el?.closest('button')) watch(); return }
       window.setTimeout(() => advance.current(id), 0)
     }
     document.addEventListener('click', onClick, true)
-    return () => document.removeEventListener('click', onClick, true)
+    return () => { document.removeEventListener('click', onClick, true); window.clearInterval(poll); setAside(false) }
   }, [show?.id, show?.mustTap, show?.target])
+
+  // "Play as long as you like, then tap Finish": a tap anywhere else puts
+  // the tip and its ring away, so the session is theirs to explore. Finish
+  // itself still works as ever.
+  useEffect(() => {
+    if (show?.id !== 'finish') return
+    const onDown = (e: PointerEvent) => {
+      const el = e.target as Element | null
+      if (el?.closest('[data-coach="session-finish"]') || (el && bubbleRef.current?.contains(el))) return
+      setSub('saving')
+    }
+    document.addEventListener('pointerdown', onDown, true)
+    return () => document.removeEventListener('pointerdown', onDown, true)
+  }, [show?.id, setSub])
 
   // Apple's glass controls step aside while the guide is up.
   useHoldCover(!!show && !waiting)
 
-  if (!show || waiting) return null
+  if (!show || waiting || aside) return null
 
   const mandatoryPhase = teacher ? teacherTour !== 'done' : onboarding?.tour !== 'done'
   const canSkip = mandatoryPhase && (teacher ? teacherOnboarding?.teacherReplay : onboarding?.replay)

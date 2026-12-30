@@ -7,7 +7,7 @@ import Femata from '@/components/femata/Femata'
 import StreakFlame from '@/components/icons/StreakFlame'
 import { useAuth } from '@/hooks/useAuth'
 import { useStreak } from '@/hooks/useStreak'
-import { useHoldMoment, useMomentStore } from '@/stores/momentStore'
+import { useBadgeGate, useHoldMoment, useMomentStore } from '@/stores/momentStore'
 import { useAuthStore } from '@/stores/authStore'
 import { updateUserProfile } from '@/lib/firebase/teacher'
 import { nextGoals } from '@/lib/onboarding/catalog'
@@ -38,6 +38,8 @@ export default function StreakGoalHost() {
   const { pathname } = useLocation()
   const live = useStreak()
   const busy = useMomentStore((s) => s.open)
+  // A badge won by the same session goes first.
+  const badge = useBadgeGate((s) => s.state)
   const [open, setOpen] = useState<null | { mode: Mode; reached: number }>(null)
 
   const goal = profile?.streakGoal ?? 0
@@ -49,15 +51,15 @@ export default function StreakGoalHost() {
 
   // Waits for Today, and for any other moment to finish first.
   useEffect(() => {
-    if (!open && due && onToday && busy === 0) {
+    if (!open && due && onToday && busy === 0 && badge === 'none') {
       // A breath after Today appears, and only if nothing else took the
       // screen in the meantime.
       const t = setTimeout(() => {
-        if (useMomentStore.getState().open === 0) setOpen({ mode: due, reached: due === 'reached' ? goal : 0 })
+        if (useMomentStore.getState().open === 0 && useBadgeGate.getState().state === 'none') setOpen({ mode: due, reached: due === 'reached' ? goal : 0 })
       }, 900)
       return () => clearTimeout(t)
     }
-  }, [open, due, onToday, busy, goal])
+  }, [open, due, onToday, busy, goal, badge])
 
   useHoldMoment(!!open)
   return (
@@ -120,7 +122,8 @@ function GoalFlow({ mode, reached, streak, firstName, onCommit, onClose }: {
             <motion.div key="intro" className="flex w-full flex-1 flex-col items-center" initial={{ opacity: 0, x: 28 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -28 }} transition={{ duration: 0.3, ease: 'easeOut' }}>
               {mode === 'first' ? (
                 <>
-                  <motion.div className="mt-8" initial={{ scale: 0.3, rotate: -20, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ delay: 0.3, type: 'spring', stiffness: 200, damping: 13 }}>
+                  {/* The flame, words and Femata as one group in the middle (mt-auto … mb-auto), not split by a gap. */}
+                  <motion.div className="mt-auto" initial={{ scale: 0.3, rotate: -20, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ delay: 0.3, type: 'spring', stiffness: 200, damping: 13 }}>
                     <StreakFlame streak={Math.max(1, streak)} size={150} />
                   </motion.div>
                   <Rise delay={0.65}><div className="mt-2 text-[64px] font-black leading-none" style={{ color: '#F2852A' }}>{Math.max(1, streak)}</div></Rise>
@@ -128,7 +131,7 @@ function GoalFlow({ mode, reached, streak, firstName, onCommit, onClose }: {
                   <Rise delay={1}><p className="mt-4 max-w-[300px] text-[15px] font-bold" style={{ color: 'var(--clay-dim)' }}>
                     A streak counts the days you've practised in a row.
                   </p></Rise>
-                  <Rise delay={1.25} className="mt-auto flex flex-col items-center">
+                  <Rise delay={1.25} className="mb-auto mt-8 flex flex-col items-center">
                     <Bubble>{streak <= 1 ? "Day one, done! Let's pick a goal." : "You're on a roll! Let's pick a goal."}</Bubble>
                     <Femata mood="proud" size={96} />
                   </Rise>
@@ -136,7 +139,7 @@ function GoalFlow({ mode, reached, streak, firstName, onCommit, onClose }: {
               ) : (
                 <>
                   <Confetti delay={0.25} />
-                  <motion.div className="mt-6" initial={{ scale: 0.3 }} animate={{ scale: [0.3, 1.15, 1] }} transition={{ duration: 0.7 }}>
+                  <motion.div className="mt-auto" initial={{ scale: 0.3 }} animate={{ scale: [0.3, 1.15, 1] }} transition={{ duration: 0.7 }}>
                     <StreakFlame streak={streak} size={150} />
                   </motion.div>
                   <div className="mt-2 text-[22px] font-black" style={{ color: '#F2852A' }}>Goal reached!</div>
@@ -144,7 +147,7 @@ function GoalFlow({ mode, reached, streak, firstName, onCommit, onClose }: {
                   <p className="mt-3 max-w-[300px] text-[15px] font-bold" style={{ color: 'var(--clay-dim)' }}>
                     You kept your promise{firstName ? `, ${firstName}` : ''}. That's a real habit.
                   </p>
-                  <div className="mt-auto flex flex-col items-center">
+                  <div className="mb-auto mt-8 flex flex-col items-center">
                     <Bubble>{goals.length ? 'Ready for the next one?' : 'I knew you could do it!'}</Bubble>
                     <motion.div animate={{ y: [0, -18, 0] }} transition={{ duration: 0.55, repeat: 2, delay: 0.5 }}>
                       <Femata mood="celebrate" tone="sunrise" size={110} />
