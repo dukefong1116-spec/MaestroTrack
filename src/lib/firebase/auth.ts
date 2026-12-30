@@ -121,6 +121,9 @@ async function writeNewProfile(user: User, email: string, displayName: string, r
 export type SocialProvider = 'google' | 'apple'
 const env = import.meta.env
 
+/** The iPhone app's Google sign-in client (Google Cloud → Credentials → "Femata iOS"). Public, like any app's. */
+const GOOGLE_IOS_CLIENT_ID = String(env.VITE_GOOGLE_IOS_CLIENT_ID || '346903155146-v4okjjnul4v7c8kmmhv0e0crdod9e642.apps.googleusercontent.com')
+
 /**
  * Which of Google and Apple are switched on. Each needs setting up outside
  * the code first (Firebase's sign-in methods; for Apple, the paid Apple
@@ -129,7 +132,8 @@ const env = import.meta.env
  * emulator, whose sign-in accepts any provider.
  */
 export const socialProviders: Record<SocialProvider, boolean> = {
-  google: env.VITE_USE_EMULATOR === '1' || (env.VITE_GOOGLE_SIGN_IN === '1' && (!isNativeApp || !!env.VITE_GOOGLE_IOS_CLIENT_ID)),
+  // Always in the iPhone app (its own iOS client, above); the website waits for the variable.
+  google: env.VITE_USE_EMULATOR === '1' || env.VITE_GOOGLE_SIGN_IN === '1' || isNativeApp,
   // Always in the iPhone app (its own Sign in with Apple entitlement; App
   // Store guideline 4.8 wants it beside Google). The website needs an Apple
   // Services ID first, so there it waits for the variable.
@@ -151,7 +155,7 @@ async function sha256Hex(s: string): Promise<string> {
 async function socialCredential(p: SocialProvider): Promise<UserCredential> {
   if (isNativeApp) {
     if (p === 'google') {
-      const { idToken } = await NativeSignIn.google({ clientId: String(env.VITE_GOOGLE_IOS_CLIENT_ID ?? '') })
+      const { idToken } = await NativeSignIn.google({ clientId: GOOGLE_IOS_CLIENT_ID })
       return signInWithCredential(auth, GoogleAuthProvider.credential(idToken))
     }
     const rawNonce = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('')
@@ -240,7 +244,7 @@ export async function addPassword(password: string): Promise<void> {
           const { idToken } = await NativeSignIn.apple({ nonce: await sha256Hex(rawNonce) })
           return new OAuthProvider('apple.com').credential({ idToken, rawNonce })
         })()
-        : GoogleAuthProvider.credential((await NativeSignIn.google({ clientId: String(env.VITE_GOOGLE_IOS_CLIENT_ID ?? '') })).idToken)
+        : GoogleAuthProvider.credential((await NativeSignIn.google({ clientId: GOOGLE_IOS_CLIENT_ID })).idToken)
       await reauthenticateWithCredential(u, again)
     } else {
       await reauthenticateWithPopup(u, apple ? new OAuthProvider('apple.com') : new GoogleAuthProvider())
