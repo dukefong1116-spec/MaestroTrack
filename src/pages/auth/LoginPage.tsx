@@ -153,7 +153,7 @@ export default function LoginPage() {
         <button type="button" onClick={() => { setChoosing(false); setError('') }} className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-[14px] py-3 text-[15.5px] font-semibold" style={{ border: '2px solid var(--clay-accent)', color: 'var(--clay-accent)' }}>
           <Mail size={18} /> Continue with email
         </button>
-        <p className="mt-5 text-center text-sm" style={{ color: 'var(--clay-dim)' }}>
+        <p className="mb-[6dvh] mt-5 text-center text-sm" style={{ color: 'var(--clay-dim)' }}>
           New here? <Link to="/start/setup" className="font-medium" style={{ color: 'var(--clay-accent)' }}>Create an account</Link>
         </p>
       </div>
@@ -190,7 +190,7 @@ export default function LoginPage() {
 
         <div className={`rounded-2xl lg:!bg-transparent lg:p-0 ${twoStep ? 'px-3 pb-6 pt-1' : 'p-8'}`} style={{ background: 'var(--clay-surface)', border: 'none' }}>
           {twoStep && <button type="button" aria-label="Back" onClick={() => { setChoosing(true); setByCode(false); setSent(false); setError('') }} className="-ml-2 mb-3 p-1" style={{ color: 'var(--clay-accent)' }}><ChevronLeft size={30} /></button>}
-          <h2 className={twoStep ? 'mb-6 text-[26px] font-extrabold' : 'text-xl font-semibold mb-6 lg:mb-1.5 lg:text-[28px] lg:font-bold'} style={{ color: 'var(--clay-ink)' }}>{twoStep ? 'Sign in with email' : 'Welcome back'}</h2>
+          <h2 className={twoStep ? 'mb-8 mt-[9dvh] text-[28px] font-extrabold' : 'text-xl font-semibold mb-6 lg:mb-1.5 lg:text-[28px] lg:font-bold'} style={{ color: 'var(--clay-ink)' }}>{twoStep ? 'Sign in with email' : 'Welcome back'}</h2>
           <p className="mb-6 hidden text-[15px] lg:block" style={{ color: 'var(--clay-dim)' }}>Sign in to pick up where you left off.</p>
           {wide && <SocialButtons first run={async (p) => landOn(await socialSignIn(p))} />}
 
@@ -229,7 +229,7 @@ export default function LoginPage() {
             </div>
           ) : (
           <>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={handleSubmit(onSubmit)} className={twoStep ? 'space-y-5' : 'space-y-4'}>
             <div className={last ? 'hidden' : undefined}>
               <Input label="Email or Femata ID" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" placeholder="you@example.com" autoComplete="username" error={errors.email?.message} {...register('email')} />
             </div>
