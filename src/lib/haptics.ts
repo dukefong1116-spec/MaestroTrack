@@ -84,6 +84,14 @@ const PATTERNS = {
   nudge: [[tap(0, 0.35, 0.5), tap(0.09, 0.2, 0.6)]],
   /** The launch screen's hop: two little landings. */
   hop: [[tap(0, 0.35, 0.3), tap(0.36, 0.25, 0.3)]],
+  /** Tap-to-commit, each tap firmer as Femata fills: light, medium, heavy. */
+  pump1: [[tap(0, 0.2, 0.55)]],
+  pump2: [[tap(0, 0.5, 0.6)]],
+  pump3: [[tap(0, 0.85, 0.7)]],
+  /** Just before she bursts: a quick, rising buzz. */
+  buzz: [[...ramp(0, 0.15, 5, 0.6, 1, 0.9)]],
+  /** She bursts: one big pop, a short rumble, then the ribbons sparkling. */
+  burst: [() => [tap(0, 1, 0.5), rumble(0.03, 0.28, 0.55, 0.2), ...sparkle(8, 0.7).map((e) => ({ ...e, t: e.t + 0.18 }))]],
 } satisfies Record<string, Take[]>
 
 export type HapticName = keyof typeof PATTERNS

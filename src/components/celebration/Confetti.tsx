@@ -12,7 +12,8 @@ function prefersReducedMotion(): boolean {
  * Two cannons fire from the bottom corners the moment the card lands, and
  * a moment later a lighter shower drifts down from the top. Pieces rise
  * fast, then flutter down slowly, flipping like paper: ribbons, dots and
- * little stars in Femata's colours.
+ * little stars in Femata's colours. With `origin`, instead, one burst
+ * flies out from that point (tap-to-commit).
  *
  * Portalled to <body>: drawn inside a moment it sat behind the card (or
  * was clipped to the card's size), so it was only seen once it fell out
@@ -29,6 +30,8 @@ interface ConfettiProps {
   count?: number
   /** Seconds before the cannons fire, to land with the card. */
   delay?: number
+  /** Burst from this point (viewport px) instead of the corner cannons. */
+  origin?: { x: number; y: number }
 }
 
 type Shape = 'ribbon' | 'dot' | 'star'
@@ -68,7 +71,7 @@ function star(ctx: CanvasRenderingContext2D, r: number) {
   ctx.fill()
 }
 
-export default function Confetti({ colors = [], count = 150, delay = 0.12 }: ConfettiProps) {
+export default function Confetti({ colors = [], count = 150, delay = 0.12, origin }: ConfettiProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   // Read once at mount so the canvas is never even created for a viewer
   // who has asked for reduced motion.
@@ -100,13 +103,22 @@ export default function Confetti({ colors = [], count = 150, delay = 0.12 }: Con
       vf: 0.08 + Math.random() * 0.14,
       sway: Math.random() * Math.PI * 2,
       swayAmp: 0.6 + Math.random() * 1.2,
-      fall: 1.6 + Math.random() * 1.6,
+      // Terminal speed, px per 60 Hz frame: quick enough that it's gone in
+      // about two seconds, varied so pieces never fall as one line.
+      fall: 3 + Math.random() * 3.5,
       size: 6 + Math.random() * 6,
       color: pick(),
       shape: shape(),
     })
 
     const t0 = performance.now() + delay * 1000
+    if (origin) {
+      // One burst from a point, in every direction, over a sixth of a second.
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2, sp = 6 + Math.random() * 14
+        pieces.push(make(origin.x, origin.y, Math.cos(a) * sp, Math.sin(a) * sp - 3, t0 + Math.random() * 160))
+      }
+    } else {
     // Cannons: up and inward from both bottom corners, hard enough to reach
     // the top third of any screen.
     const cannon = Math.round(count * 0.65)
@@ -124,6 +136,7 @@ export default function Confetti({ colors = [], count = 150, delay = 0.12 }: Con
     // Shower: a beat later, drifting in from above.
     for (let i = cannon; i < count; i++) {
       pieces.push(make(Math.random() * w, -20 - Math.random() * 80, (Math.random() - 0.5) * 1.5, 1 + Math.random() * 2, t0 + 380 + Math.random() * 500))
+    }
     }
 
     let raf = 0
@@ -145,7 +158,7 @@ export default function Confetti({ colors = [], count = 150, delay = 0.12 }: Con
           p.vy *= Math.pow(0.99, k)
         } else {
           // Falling: paper reaches its slow drift almost at once.
-          p.vy = Math.min(p.fall, p.vy + 0.12 * k)
+          p.vy = p.vy > p.fall ? p.fall + (p.vy - p.fall) * Math.pow(0.9, k) : Math.min(p.fall, p.vy + 0.22 * k)
           p.vx *= Math.pow(0.95, k)
           p.sway += 0.05 * k
         }
@@ -176,7 +189,7 @@ export default function Confetti({ colors = [], count = 150, delay = 0.12 }: Con
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
-  }, [colorKey, count, delay, reduced])
+  }, [colorKey, count, delay, reduced, origin?.x, origin?.y])
 
   if (reduced) return null
   return createPortal(

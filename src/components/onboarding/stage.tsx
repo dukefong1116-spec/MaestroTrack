@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { ChevronLeft } from 'lucide-react'
-import Femata, { type FemataMood } from '@/components/femata/Femata'
+import Femata, { type FemataMood, type FemataTone } from '@/components/femata/Femata'
+import { haptic } from '@/lib/haptics'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 
 /**
  * The first-run screens' own world: a navy stage with blue stave lines
@@ -195,3 +198,127 @@ export function HoldToCommit({ onDone, children, ms = 1600 }: { onDone: () => vo
     </div>
   )
 }
+
+/** Femata's face as she fills: focused, excited, then (warm) excited and surprised. */
+const FILL_LOOKS: [FemataMood, FemataTone][] = [['focused', 'glow'], ['excited', 'glow'], ['excited', 'sunrise'], ['surprised', 'sunrise']]
+const FILL_HINTS = ['Tap, tap, tap to commit', 'Keep tapping!', 'Faster!', 'Faster, faster!', 'Almost…', 'Now!']
+
+/**
+ * Tap to commit: every tap swells Femata, quick taps more than slow ones,
+ * and she shrinks back if you stop. Full, she squashes, bursts, and
+ * `onBurst` gets the point she burst from (for the confetti), then
+ * `onDone` follows. Keyboard: tap Space or Enter.
+ *
+ * Smooth at any refresh rate: her size and shake are written straight to
+ * a transform each frame (no React render), timed by the clock; React
+ * renders only when her face or the hint changes. The loop sleeps when
+ * she's at rest.
+ */
+export function TapToCommit({ onBurst, onDone, size = 150 }: { onBurst: (at: { x: number; y: number }) => void; onDone: () => void; size?: number }) {
+  const reduced = usePrefersReducedMotion()
+  const [look, setLook] = useState(0)
+  const [hint, setHint] = useState(0)
+  const [flash, setFlash] = useState(false)
+  const el = useRef<HTMLDivElement>(null)
+  const sparks = useRef<HTMLDivElement>(null)
+  const st = useRef({ e: 0, last: -1e9, kick: 0, done: false, raf: 0, prev: 0 })
+  const cb = useRef({ onBurst, onDone })
+  cb.current = { onBurst, onDone }
+
+  const lookOf = (e: number) => (e < 0.4 ? 0 : e < 0.6 ? 1 : e < 0.8 ? 2 : 3)
+  const hintOf = (e: number) => (e <= 0 ? 0 : e < 0.2 ? 1 : e < 0.45 ? 2 : e < 0.7 ? 3 : e < 0.9 ? 4 : 5)
+
+  const frame = (t: number) => {
+    const s = st.current
+    const dt = Math.min(0.05, (t - s.prev) / 1000)
+    s.prev = t
+    if (s.done) { s.raf = 0; return }
+    if (t - s.last > 500) s.e = Math.max(0, s.e - dt * 0.3)
+    s.kick = Math.max(0, s.kick - dt * 8)
+    const shake = reduced ? 0 : Math.max(0, s.e - 0.4) * 10
+    if (el.current) el.current.style.transform = `translate3d(${(Math.random() - 0.5) * shake}px,${(Math.random() - 0.5) * shake}px,0) scale(${1 + s.e * 0.7 + s.kick * 0.08})`
+    setLook(lookOf(s.e))
+    setHint(hintOf(s.e))
+    s.raf = s.e > 0 || s.kick > 0 ? requestAnimationFrame(frame) : 0
+  }
+  useEffect(() => () => cancelAnimationFrame(st.current.raf), [])
+
+  function spark(n: number, reach: number) {
+    const box = sparks.current
+    if (!box || reduced) return
+    for (let k = 0; k < n; k++) {
+      const dot = document.createElement('i')
+      const a = Math.random() * Math.PI * 2, d = reach * (0.5 + Math.random() * 0.7), w = 5 + Math.random() * 4
+      dot.style.cssText = `position:absolute;left:${-w / 2}px;top:${-w / 2}px;width:${w}px;height:${w}px;border-radius:50%;background:${CONFETTI_COLS[k % CONFETTI_COLS.length]}`
+      box.appendChild(dot)
+      dot.animate([{ transform: 'translate3d(0,0,0) scale(1)', opacity: 1 }, { transform: `translate3d(${Math.cos(a) * d}px,${Math.sin(a) * d}px,0) scale(.4)`, opacity: 0 }],
+        { duration: 420 + Math.random() * 220, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => dot.remove()
+    }
+  }
+
+  function burst() {
+    const s = st.current
+    s.done = true
+    haptic('buzz')
+    const node = el.current
+    if (!node) return cb.current.onDone()
+    node.style.transition = 'transform .16s ease-in'
+    node.style.transform = 'scale(1.75,1.35)'
+    setTimeout(() => {
+      const r = node.getBoundingClientRect()
+      cb.current.onBurst({ x: r.left + r.width * 0.37, y: r.top + r.height * 0.72 })
+      node.style.transition = 'none'
+      node.style.transform = 'scale(0)'
+      haptic('burst')
+      if (!reduced) setFlash(true)
+      setTimeout(() => cb.current.onDone(), 380)
+    }, 170)
+  }
+
+  function hit() {
+    const s = st.current
+    if (s.done) return
+    const now = performance.now(), gap = now - s.last
+    s.last = now
+    s.e = Math.min(1, s.e + (reduced ? 0.1 : 0.02) + (gap < 200 ? 0.02 : gap < 320 ? 0.01 : 0))
+    s.kick = 1
+    haptic(s.e < 0.35 ? 'pump1' : s.e < 0.7 ? 'pump2' : 'pump3')
+    spark(2 + Math.round(s.e * 6), 55 + s.e * 70)
+    setLook(lookOf(s.e))
+    setHint(hintOf(s.e))
+    if (s.e >= 1) return burst()
+    if (!s.raf) { s.prev = now; s.raf = requestAnimationFrame(frame) }
+  }
+
+  const [mood, tone] = FILL_LOOKS[look]
+  return (
+    <div className="flex flex-col items-center">
+      <div className="relative" style={{ width: size, height: size }}>
+        <div
+          ref={el}
+          role="button"
+          tabIndex={0}
+          aria-label="Tap to commit"
+          className="relative h-full w-full cursor-pointer select-none outline-none [touch-action:manipulation] [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] focus-visible:rounded-2xl focus-visible:ring-2 focus-visible:ring-[#3DB5F5]"
+          style={{ willChange: 'transform' }}
+          onPointerDown={(e) => { e.preventDefault(); hit() }}
+          onContextMenu={(e) => e.preventDefault()}
+          onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); hit() } }}
+        >
+          <Femata mood={mood} tone={tone} onDark size={size} />
+        </div>
+        <div ref={sparks} aria-hidden className="pointer-events-none absolute" style={{ left: size * 0.37, top: size * 0.62 }} />
+      </div>
+      <p aria-live="polite" className="mt-6 text-[16px] font-extrabold" style={{ color: STAGE.sky }}>{FILL_HINTS[hint]}</p>
+      {/* On <body>: inside the sliding step, "fixed" would only cover the step. */}
+      {flash && createPortal(
+        <div aria-hidden className="pointer-events-none fixed inset-0 z-[96] bg-white"
+          style={{ animation: 'tapflash .4s ease-out forwards' }} />,
+        document.body,
+      )}
+      <style>{'@keyframes tapflash{from{opacity:.75}to{opacity:0}}'}</style>
+    </div>
+  )
+}
+
+const CONFETTI_COLS = ['#4BB6EC', '#FFC83D', '#FF7AA2', '#6FD38F', '#9B8CFF', '#FF9F45']

@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Medal, Music2, Search, Sprout, Trophy, X } from 'lucide-react'
 import Femata from '@/components/femata/Femata'
-import { Ask, BigButton, Choice, HoldToCommit, STAGE, Stage, TopBar } from '@/components/onboarding/stage'
+import { Ask, BigButton, Choice, STAGE, Stage, TapToCommit, TopBar } from '@/components/onboarding/stage'
+import Confetti from '@/components/celebration/Confetti'
 import { EXPERIENCE, MINUTES, MINUTE_LINES, findInstruments, instrumentFields } from '@/lib/onboarding/catalog'
 import { instrumentArt } from '@/lib/onboarding/instrumentArt'
 import { signUp, socialSignUp, type SocialProvider } from '@/lib/firebase/auth'
@@ -60,6 +61,7 @@ export default function SetupPage() {
   const ORDER = child ? CHILD_ORDER : ADULT_ORDER
   const initial = useMemo(() => load(ORDER), [ORDER])
   const [step, setStep] = useState<Step>(initial.step)
+  const [burstAt, setBurstAt] = useState<{ x: number; y: number } | null>(null)
   const [a, setA] = useState<Answers>(initial.a)
   const [dir, setDir] = useState(1)
   const set = (patch: Partial<Answers>) => setA((x) => ({ ...x, ...patch }))
@@ -246,12 +248,9 @@ export default function SetupPage() {
                   : <>practise <b style={{ color: STAGE.cream }}>{a.days ?? 5} day{(a.days ?? 5) > 1 ? 's' : ''} a week</b>,{' '}
                     <b style={{ color: STAGE.cream }}>{a.minutes} minutes a day</b>{mainLabel ? <>, on my {mainLabel.toLowerCase()}</> : null}</>}
               </p>
-              <div className="mb-5 mt-9">
-                <HoldToCommit onDone={() => setTimeout(() => go('welcome'), 150)}>
-                  <Femata mood="focused" tone="glow" onDark size={104} />
-                </HoldToCommit>
+              <div className="mt-12">
+                <TapToCommit onBurst={setBurstAt} onDone={() => go('welcome')} />
               </div>
-              <p className="text-[16px] font-extrabold" style={{ color: STAGE.sky }}>Tap and hold to commit</p>
             </div>
           )}
           {step === 'welcome' && <WelcomeBurst onDone={next} />}
@@ -280,6 +279,8 @@ export default function SetupPage() {
           {step === 'widget' && <WidgetStep onDone={finish} />}
         </motion.div>
       </AnimatePresence>
+      {/* Out here so the ribbons keep falling over the welcome screen. */}
+      {burstAt && <Confetti origin={burstAt} count={170} delay={0} />}
     </Stage>
   )
 }
