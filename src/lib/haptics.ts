@@ -88,6 +88,10 @@ const PATTERNS = {
   pump1: [[tap(0, 0.2, 0.55)]],
   pump2: [[tap(0, 0.5, 0.6)]],
   pump3: [[tap(0, 0.85, 0.7)]],
+  /** Near full, between taps too: a steady tremble, stronger as she fills. */
+  tremble1: [[rumble(0, 0.12, 0.3, 0.4)]],
+  tremble2: [[rumble(0, 0.12, 0.55, 0.5)]],
+  tremble3: [[rumble(0, 0.12, 0.85, 0.6)]],
   /** Just before she bursts: a quick, rising buzz. */
   buzz: [[...ramp(0, 0.15, 5, 0.6, 1, 0.9)]],
   /** She bursts: one big pop, a short rumble, then the ribbons sparkling. */

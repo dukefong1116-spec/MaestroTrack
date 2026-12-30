@@ -147,9 +147,10 @@ export default function SetupPage() {
         <motion.div
           key={step}
           custom={dir}
-          initial={{ opacity: 0, x: 40 * dir }}
+          // The commit and welcome moments fade where they are; the rest slide.
+          initial={{ opacity: 0, x: step === 'commit' || step === 'welcome' ? 0 : 40 * dir }}
           animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -40 * dir }}
+          exit={{ opacity: 0, x: step === 'commit' || step === 'welcome' ? 0 : -40 * dir }}
           transition={{ duration: 0.22, ease: 'easeOut' }}
           className="flex min-h-0 flex-1 flex-col"
         >
@@ -240,7 +241,9 @@ export default function SetupPage() {
             : <IdStep onDone={next} />)}
           {step === 'photo' && <PhotoStep ask="Add a photo for your profile 📸" initial={a.name.trim()} onDone={next} />}
           {step === 'commit' && (
-            <div className="flex flex-1 flex-col items-center justify-center text-center">
+            <div className="flex flex-1 flex-col items-center text-center">
+              {/* Femata dead centre; the words sit above her, the hint below. */}
+              <div className="flex flex-1 flex-col items-center justify-end pb-20">
               <h2 className="text-[26px] font-black">I'll use Femata to…</h2>
               <p className="mt-2 max-w-[300px] text-[16px] font-bold leading-snug" style={{ color: STAGE.muted }}>
                 {a.days === 0
@@ -248,9 +251,10 @@ export default function SetupPage() {
                   : <>practise <b style={{ color: STAGE.cream }}>{a.days ?? 5} day{(a.days ?? 5) > 1 ? 's' : ''} a week</b>,{' '}
                     <b style={{ color: STAGE.cream }}>{a.minutes} minutes a day</b>{mainLabel ? <>, on my {mainLabel.toLowerCase()}</> : null}</>}
               </p>
-              <div className="mt-12">
-                <TapToCommit onBurst={setBurstAt} onDone={() => go('welcome')} />
               </div>
+              <TapToCommit onBurst={setBurstAt} onDone={() => go('welcome')} />
+              {/* Same padding as above, so the two halves match and she's exactly centred. */}
+              <div className="flex-1 pt-20" />
             </div>
           )}
           {step === 'welcome' && <WelcomeBurst onDone={next} />}
@@ -280,7 +284,7 @@ export default function SetupPage() {
         </motion.div>
       </AnimatePresence>
       {/* Out here so the ribbons keep falling over the welcome screen. */}
-      {burstAt && <Confetti origin={burstAt} count={170} delay={0} />}
+      {burstAt && <Confetti origin={burstAt} count={220} delay={0} />}
     </Stage>
   )
 }
@@ -477,12 +481,14 @@ export function WelcomeBurst({ onDone, title }: { onDone: () => void; title?: Re
       type="button"
       onClick={() => done.current()}
       aria-label="Continue"
-      className="fixed inset-0 z-10 flex flex-col items-center justify-center gap-8"
+      className="fixed inset-0 z-10 flex flex-col items-center"
       style={{ background: STAGE.sky, color: '#fff' }}
-      initial={{ clipPath: 'circle(0% at 50% 55%)' }}
-      animate={{ clipPath: 'circle(150% at 50% 55%)' }}
+      initial={{ clipPath: 'circle(0% at 50% 50%)' }}
+      animate={{ clipPath: 'circle(150% at 50% 50%)' }}
       transition={{ duration: 0.75, ease: [0.6, 0, 0.2, 1] }}
     >
+      {/* Femata dead centre, the words above her. */}
+      <div className="flex flex-1 flex-col justify-end pb-12">
       <motion.h2
         className="text-center text-[40px] font-black leading-[1.02]"
         style={{ textShadow: '0 3px 0 rgba(10,70,120,.35)' }}
@@ -492,6 +498,7 @@ export function WelcomeBurst({ onDone, title }: { onDone: () => void; title?: Re
       >
         {title ?? <>WELCOME TO<br />FEMATA!</>}
       </motion.h2>
+      </div>
       <motion.div
         className="grid h-[190px] w-[190px] place-items-center rounded-full"
         style={{ background: STAGE.ink }}
@@ -500,9 +507,10 @@ export function WelcomeBurst({ onDone, title }: { onDone: () => void; title?: Re
         transition={{ delay: 0.35, type: 'spring', stiffness: 260, damping: 14 }}
       >
         <motion.div animate={{ y: [0, -14, 0] }} transition={{ delay: 1, duration: 0.5, repeat: 2, ease: 'easeOut' }}>
-          <Femata mood="celebrate" tone="sunrise" size={140} />
+          <div style={{ transform: 'translate(4%, -2%)' }}><Femata mood="celebrate" tone="sunrise" size={140} /></div>
         </motion.div>
       </motion.div>
+      <div className="flex-1 pt-12" />
     </motion.button>
   )
 }

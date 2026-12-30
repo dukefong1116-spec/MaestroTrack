@@ -113,10 +113,19 @@ export default function Confetti({ colors = [], count = 150, delay = 0.12, origi
 
     const t0 = performance.now() + delay * 1000
     if (origin) {
-      // One burst from a point, in every direction, over a sixth of a second.
+      // One burst from a point that fills the whole screen: each piece is
+      // aimed at a random spot anywhere on it and launched just hard enough
+      // to get there (rising under gravity, slowed by air), so no corner or
+      // edge is left empty.
       for (let i = 0; i < count; i++) {
-        const a = Math.random() * Math.PI * 2, sp = 6 + Math.random() * 14
-        pieces.push(make(origin.x, origin.y, Math.cos(a) * sp, Math.sin(a) * sp - 3, t0 + Math.random() * 160))
+        // Aim only above the burst: what's below fills as they fall, and
+        // nothing shoots out sideways at her height in a flat line.
+        const top = h * 0.02, low = Math.max(top + 40, origin.y - 80)
+        const tx = Math.random() * w, ty = top + Math.random() * (low - top)
+        const vy = -Math.sqrt(2 * 0.3 * Math.max(60, origin.y - ty + 20)) * 1.12
+        const frames = -vy / 0.3
+        const vx = ((tx - origin.x) * 0.015) / (1 - Math.pow(0.985, frames))
+        pieces.push(make(origin.x, origin.y, vx, vy, t0 + Math.random() * 120))
       }
     } else {
     // Cannons: up and inward from both bottom corners, hard enough to reach

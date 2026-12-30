@@ -29,17 +29,18 @@ export function Stage({ children, staff = false }: { children: ReactNode; staff?
     >
       <div aria-hidden className="pointer-events-none absolute -left-[120px] -top-[90px] h-[300px] w-[300px] rounded-full" style={{ background: '#1B2F52' }} />
       <div aria-hidden className="pointer-events-none absolute -right-[120px] bottom-[18%] h-[280px] w-[280px] rounded-full" style={{ background: '#1B2F52' }} />
-      {staff && (
+      {/* Always there, faded in and out, so the lines dissolve rather than vanish. */}
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0"
           style={{
+            opacity: staff ? 1 : 0,
+            transition: 'opacity .35s ease-out',
             background: 'repeating-linear-gradient(180deg, transparent 0 26px, rgba(61,181,245,.2) 26px 27.5px)',
             WebkitMaskImage: 'linear-gradient(180deg, transparent 12%, #000 30%, #000 52%, transparent 70%)',
             maskImage: 'linear-gradient(180deg, transparent 12%, #000 30%, #000 52%, transparent 70%)',
           }}
         />
-      )}
       <div className="relative mx-auto flex w-full max-w-[460px] flex-1 flex-col px-5 pb-4 pt-3 min-h-0">{children}</div>
     </div>
   )
@@ -149,7 +150,7 @@ export function TapToCommit({ onBurst, onDone, size = 150 }: { onBurst: (at: { x
   const [flash, setFlash] = useState(false)
   const el = useRef<HTMLDivElement>(null)
   const sparks = useRef<HTMLDivElement>(null)
-  const st = useRef({ e: 0, last: -1e9, kick: 0, done: false, raf: 0, prev: 0 })
+  const st = useRef({ e: 0, last: -1e9, kick: 0, done: false, raf: 0, prev: 0, buzzAt: 0 })
   const cb = useRef({ onBurst, onDone })
   cb.current = { onBurst, onDone }
 
@@ -163,6 +164,8 @@ export function TapToCommit({ onBurst, onDone, size = 150 }: { onBurst: (at: { x
     if (s.done) { s.raf = 0; return }
     if (t - s.last > 500) s.e = Math.max(0, s.e - dt * 0.3)
     s.kick = Math.max(0, s.kick - dt * 8)
+    // Near full she trembles all the time, tapping or not: a buzz every ~0.1 s.
+    if (s.e >= 0.6 && t - s.buzzAt > 110) { s.buzzAt = t; haptic(s.e < 0.8 ? 'tremble1' : s.e < 0.92 ? 'tremble2' : 'tremble3') }
     const shake = reduced ? 0 : Math.max(0, s.e - 0.4) * 10
     if (el.current) el.current.style.transform = `translate3d(${(Math.random() - 0.5) * shake}px,${(Math.random() - 0.5) * shake}px,0) scale(${1 + s.e * 0.7 + s.kick * 0.08})`
     setLook(lookOf(s.e))
@@ -171,13 +174,13 @@ export function TapToCommit({ onBurst, onDone, size = 150 }: { onBurst: (at: { x
   }
   useEffect(() => () => cancelAnimationFrame(st.current.raf), [])
 
-  function spark(n: number, reach: number) {
+  function spark(n: number, reach: number, x: number, y: number) {
     const box = sparks.current
     if (!box || reduced) return
     for (let k = 0; k < n; k++) {
       const dot = document.createElement('i')
       const a = Math.random() * Math.PI * 2, d = reach * (0.5 + Math.random() * 0.7), w = 5 + Math.random() * 4
-      dot.style.cssText = `position:absolute;left:${-w / 2}px;top:${-w / 2}px;width:${w}px;height:${w}px;border-radius:50%;background:${CONFETTI_COLS[k % CONFETTI_COLS.length]}`
+      dot.style.cssText = `position:absolute;left:${x - w / 2}px;top:${y - w / 2}px;width:${w}px;height:${w}px;border-radius:50%;background:${CONFETTI_COLS[k % CONFETTI_COLS.length]}`
       box.appendChild(dot)
       dot.animate([{ transform: 'translate3d(0,0,0) scale(1)', opacity: 1 }, { transform: `translate3d(${Math.cos(a) * d}px,${Math.sin(a) * d}px,0) scale(.4)`, opacity: 0 }],
         { duration: 420 + Math.random() * 220, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => dot.remove()
@@ -194,7 +197,7 @@ export function TapToCommit({ onBurst, onDone, size = 150 }: { onBurst: (at: { x
     node.style.transform = 'scale(1.75,1.35)'
     setTimeout(() => {
       const r = node.getBoundingClientRect()
-      cb.current.onBurst({ x: r.left + r.width * 0.37, y: r.top + r.height * 0.72 })
+      cb.current.onBurst({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
       node.style.transition = 'none'
       node.style.transform = 'scale(0)'
       haptic('burst')
@@ -203,7 +206,8 @@ export function TapToCommit({ onBurst, onDone, size = 150 }: { onBurst: (at: { x
     }, 170)
   }
 
-  function hit() {
+  /** `at`: where the finger landed, in this box's own pixels (Femata's centre for a key press). */
+  function hit(at = { x: size / 2, y: size / 2 }) {
     const s = st.current
     if (s.done) return
     const now = performance.now(), gap = now - s.last
@@ -211,7 +215,7 @@ export function TapToCommit({ onBurst, onDone, size = 150 }: { onBurst: (at: { x
     s.e = Math.min(1, s.e + (reduced ? 0.1 : 0.02) + (gap < 200 ? 0.02 : gap < 320 ? 0.01 : 0))
     s.kick = 1
     haptic(s.e < 0.35 ? 'pump1' : s.e < 0.7 ? 'pump2' : 'pump3')
-    spark(2 + Math.round(s.e * 6), 55 + s.e * 70)
+    spark(2 + Math.round(s.e * 6), 55 + s.e * 70, at.x, at.y)
     setLook(lookOf(s.e))
     setHint(hintOf(s.e))
     if (s.e >= 1) return burst()
@@ -220,8 +224,7 @@ export function TapToCommit({ onBurst, onDone, size = 150 }: { onBurst: (at: { x
 
   const [mood, tone] = FILL_LOOKS[look]
   return (
-    <div className="flex flex-col items-center">
-      <div className="relative" style={{ width: size, height: size }}>
+    <div className="relative" style={{ width: size, height: size }}>
         <div
           ref={el}
           role="button"
@@ -229,15 +232,20 @@ export function TapToCommit({ onBurst, onDone, size = 150 }: { onBurst: (at: { x
           aria-label="Tap to commit"
           className="relative h-full w-full cursor-pointer select-none outline-none [touch-action:manipulation] [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] focus-visible:rounded-2xl focus-visible:ring-2 focus-visible:ring-[#3DB5F5]"
           style={{ willChange: 'transform' }}
-          onPointerDown={(e) => { e.preventDefault(); hit() }}
+          onPointerDown={(e) => {
+            e.preventDefault()
+            const box = e.currentTarget.parentElement!.getBoundingClientRect()
+            hit({ x: e.clientX - box.left, y: e.clientY - box.top })
+          }}
           onContextMenu={(e) => e.preventDefault()}
           onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); hit() } }}
         >
-          <Femata mood={mood} tone={tone} onDark size={size} />
+          {/* Her round head is low and left, so nudge her for her body to look centred. */}
+          <div style={{ transform: 'translate(4%, -2%)' }}><Femata mood={mood} tone={tone} onDark size={size} /></div>
         </div>
-        <div ref={sparks} aria-hidden className="pointer-events-none absolute" style={{ left: size * 0.37, top: size * 0.62 }} />
-      </div>
-      <p aria-live="polite" className="mt-6 text-[16px] font-extrabold" style={{ color: STAGE.sky }}>{FILL_HINTS[hint]}</p>
+        <div ref={sparks} aria-hidden className="pointer-events-none absolute left-0 top-0" />
+        {/* Out of the flow, so the box is just Femata and the page can centre her exactly. */}
+        <p aria-live="polite" className="absolute left-1/2 top-full mt-16 -translate-x-1/2 whitespace-nowrap text-[16px] font-extrabold" style={{ color: STAGE.sky }}>{FILL_HINTS[hint]}</p>
       {/* On <body>: inside the sliding step, "fixed" would only cover the step. */}
       {flash && createPortal(
         <div aria-hidden className="pointer-events-none fixed inset-0 z-[96] bg-white"

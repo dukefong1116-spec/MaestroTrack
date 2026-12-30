@@ -153,9 +153,10 @@ export default function TeacherSetupPage() {
         <motion.div
           key={step}
           custom={dir}
-          initial={{ opacity: 0, x: 40 * dir }}
+          // The commit and welcome moments fade where they are; the rest slide.
+          initial={{ opacity: 0, x: step === 'commit' || step === 'welcome' ? 0 : 40 * dir }}
           animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -40 * dir }}
+          exit={{ opacity: 0, x: step === 'commit' || step === 'welcome' ? 0 : -40 * dir }}
           transition={{ duration: 0.22, ease: 'easeOut' }}
           className="flex min-h-0 flex-1 flex-col"
         >
@@ -240,14 +241,17 @@ export default function TeacherSetupPage() {
           {step === 'photo' && <PhotoStep ask="Add a photo so your students recognise you 📸" initial={studioWord(a.name)} onDone={next} />}
 
           {step === 'commit' && (
-            <div className="flex flex-1 flex-col items-center justify-center text-center">
+            <div className="flex flex-1 flex-col items-center text-center">
+              {/* Femata dead centre; the words sit above her, the hint below. */}
+              <div className="flex flex-1 flex-col items-center justify-end pb-20">
               <h2 className="text-[26px] font-black">{studio}</h2>
               <p className="mt-2 max-w-[300px] text-[16px] font-bold leading-snug" style={{ color: STAGE.muted }}>
                 is ready for its first students.
               </p>
-              <div className="mt-12">
-                <TapToCommit onBurst={setBurstAt} onDone={() => go('welcome')} />
               </div>
+              <TapToCommit onBurst={setBurstAt} onDone={() => go('welcome')} />
+              {/* Same padding as above, so the two halves match and she's exactly centred. */}
+              <div className="flex-1 pt-20" />
             </div>
           )}
 
@@ -290,7 +294,7 @@ export default function TeacherSetupPage() {
         </motion.div>
       </AnimatePresence>
       {/* Out here so the ribbons keep falling over the welcome screen. */}
-      {burstAt && <Confetti origin={burstAt} count={170} delay={0} />}
+      {burstAt && <Confetti origin={burstAt} count={220} delay={0} />}
     </Stage>
   )
 }
