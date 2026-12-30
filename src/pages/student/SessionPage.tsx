@@ -1332,10 +1332,13 @@ export default function SessionPage() {
                       <div className="relative h-[26px]">
                         <div className="absolute left-0 right-0 top-3 h-[3px] rounded" style={{ background: 'var(--clay-line)' }} />
                         <div className="absolute left-1/2 top-0.5 h-[22px] w-0.5" style={{ background: 'var(--clay-faint)' }} />
-                        <motion.div className="absolute top-1 h-[18px] w-[18px] rounded-full"
-                          style={{ marginLeft: -9, background: reading && Math.abs(reading.cents) <= 5 ? 'var(--clay-success-fg)' : 'var(--clay-accent)', opacity: reading ? 1 : 0.3 }}
-                          animate={{ left: `${50 + (reading ? Math.max(-50, Math.min(50, reading.cents)) : 0)}%` }}
-                          transition={{ type: 'spring', stiffness: 220, damping: 22 }} />
+                        {/* A full-width track slid with transform: x in % is of the track. */}
+                        <motion.div className="pointer-events-none absolute inset-x-0 top-1 h-[18px]"
+                          animate={{ x: `${reading ? Math.max(-50, Math.min(50, reading.cents)) : 0}%` }}
+                          transition={{ type: 'spring', stiffness: 220, damping: 22 }}>
+                          <div className="absolute left-1/2 h-[18px] w-[18px] rounded-full"
+                            style={{ marginLeft: -9, background: reading && Math.abs(reading.cents) <= 5 ? 'var(--clay-success-fg)' : 'var(--clay-accent)', opacity: reading ? 1 : 0.3 }} />
+                        </motion.div>
                       </div>
                       <p className="text-center text-[11px] font-medium" style={{ color: 'var(--clay-dim)' }}>
                         {recording ? 'Paused while recording'

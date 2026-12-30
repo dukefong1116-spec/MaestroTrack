@@ -58,19 +58,21 @@ export default function GoalMoment({ open, before, after, goal, onDone }: {
             transition={{ duration: 0.45 }}
           >
             <motion.div
-              className="absolute inset-x-0 bottom-0"
+              // Slid up with transform (the frame clips it), not grown in
+              // height, so the fill never relays out mid-animation.
+              className="absolute inset-0"
               style={{ background: `linear-gradient(180deg, ${lime}, ${green})` }}
-              initial={{ height: `${start * 100}%` }}
-              animate={{ height: '100%' }}
+              initial={{ y: `${(1 - start) * 100}%` }}
+              animate={{ y: '0%' }}
               transition={{ duration: fillMs / 1000, ease: [0.5, 0, 0.2, 1], delay: reduced ? 0 : 0.25 }}
             >
               {/* A moving sheen on the charge. */}
               {!reduced && (
                 <motion.div
-                  className="absolute inset-x-0 h-10"
+                  className="absolute inset-x-0 top-0 h-10"
                   style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,.45), rgba(255,255,255,0))' }}
-                  initial={{ top: '100%' }}
-                  animate={{ top: '-30%' }}
+                  initial={{ y: BAR_H }}
+                  animate={{ y: -0.3 * BAR_H }}
                   transition={{ duration: 1.1, repeat: Infinity, ease: 'linear' }}
                 />
               )}

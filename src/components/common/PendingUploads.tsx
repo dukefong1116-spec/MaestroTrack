@@ -123,7 +123,8 @@ export default function PendingUploads() {
             <motion.div
               className="h-full rounded-full"
               style={{ background: 'var(--clay-accent)' }}
-              animate={{ width: `${state === 'uploading' ? (progress ?? 0) : 0}%` }}
+              initial={false}
+              animate={{ x: `-${100 - (state === 'uploading' ? (progress ?? 0) : 0)}%` }}
               transition={{ duration: 0.25 }}
             />
           )}

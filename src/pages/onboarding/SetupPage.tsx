@@ -410,15 +410,22 @@ function MinutePicker({ value, onChange }: { value: number; onChange: (m: number
     <>
       <div className="relative flex min-h-[260px] flex-1 items-stretch gap-4">
         <div className="relative w-[54px] shrink-0 rounded-[27px]" style={{ background: STAGE.ink2, border: `2px solid ${STAGE.ink3}` }}>
+          {/* Moved with transform only (no height or bottom), so it stays
+              smooth at any refresh rate: a full-height fill slides up inside
+              its clipped track, and Femata rides a full-height layer. */}
+          <div className="absolute inset-[5px] overflow-hidden rounded-[22px]">
+            <div
+              className="absolute inset-0 rounded-[22px] transition-transform duration-300 [transition-timing-function:cubic-bezier(.3,1.4,.5,1)]"
+              style={{ transform: `translateY(${100 - fill}%)`, background: `linear-gradient(180deg, #7ACDF8, ${STAGE.skyDeep})` }}
+            />
+          </div>
           <div
-            className="absolute inset-x-[5px] bottom-[5px] rounded-[22px] transition-[height] duration-300 [transition-timing-function:cubic-bezier(.3,1.4,.5,1)]"
-            style={{ height: `${fill}%`, background: `linear-gradient(180deg, #7ACDF8, ${STAGE.skyDeep})` }}
-          />
-          <div
-            className="absolute left-1/2 -ml-[26px] transition-[bottom] duration-300 [transition-timing-function:cubic-bezier(.3,1.4,.5,1)]"
-            style={{ bottom: `calc(${fill}% - 4px)` }}
+            className="pointer-events-none absolute inset-0 transition-transform duration-300 [transition-timing-function:cubic-bezier(.3,1.4,.5,1)]"
+            style={{ transform: `translateY(${100 - fill}%)` }}
           >
-            <Femata mood={i >= 8 ? 'excited' : 'happy'} tone="glow" onDark size={52} />
+            <div className="absolute left-1/2 top-0 -ml-[26px]" style={{ transform: 'translateY(calc(-100% + 4px))' }}>
+              <Femata mood={i >= 8 ? 'excited' : 'happy'} tone="glow" onDark size={52} />
+            </div>
           </div>
         </div>
         <div className="relative min-w-0 flex-1">
@@ -442,10 +449,11 @@ function MinutePicker({ value, onChange }: { value: number; onChange: (m: number
                 role="option"
                 aria-selected={k === i}
                 onClick={() => ref.current?.scrollTo({ top: (LAST - k) * ROW, behavior: 'smooth' })}
-                className="flex w-full snap-center items-center justify-center gap-1.5 font-black transition-[font-size,color] duration-150"
-                style={{ height: ROW, fontSize: k === i ? 36 : 22, color: k === i ? STAGE.cream : STAGE.muted }}
+                className="flex w-full snap-center items-center justify-center gap-1.5 font-black transition-[transform,color] duration-150"
+                // Scaled, not resized: a font-size change relays out the row every frame.
+                style={{ height: ROW, fontSize: 36, transform: k === i ? 'none' : 'scale(.611)', color: k === i ? STAGE.cream : STAGE.muted }}
               >
-                {m}<span className="text-[13px] font-extrabold">min</span>
+                {m}<span className="font-extrabold" style={{ fontSize: k === i ? 13 : 21 }}>min</span>
               </button>
             ))}
             <div style={{ height: `calc(50% - ${ROW / 2}px)` }} />

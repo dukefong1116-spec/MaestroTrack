@@ -93,7 +93,8 @@ export default function DailyToday({
                   <motion.div
                     className="h-full rounded-full"
                     style={{ background: met ? 'var(--clay-success-fg)' : 'var(--clay-accent)' }}
-                    animate={{ width: `${target > 0 ? Math.min(100, (done / target) * 100) : 0}%` }}
+                    initial={false}
+                    animate={{ x: `-${100 - (target > 0 ? Math.min(100, (done / target) * 100) : 0)}%` }}
                     transition={{ duration: 0.3 }}
                   />
                 </div>

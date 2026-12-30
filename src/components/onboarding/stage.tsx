@@ -57,8 +57,8 @@ export function TopBar({ progress, onBack }: { progress: number; onBack?: () => 
       </button>
       <div className="h-[10px] flex-1 overflow-hidden rounded-full" style={{ background: STAGE.ink3 }}>
         <div
-          className="h-full rounded-full transition-[width] duration-500 ease-out"
-          style={{ width: `${Math.max(4, progress * 100)}%`, background: STAGE.sky }}
+          className="h-full rounded-full transition-transform duration-500 ease-out"
+          style={{ transform: `translateX(-${100 - Math.max(4, progress * 100)}%)`, background: STAGE.sky }}
         />
       </div>
       <span className="w-9" />

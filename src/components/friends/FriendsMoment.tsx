@@ -147,7 +147,7 @@ function Row({ v, me, i, reduced, ignite, uid, monday, nudged }: {
           </div>
           <div className="mt-1.5 h-2.5 overflow-hidden rounded-full" style={{ background: '#FFE3C2' }}>
             <motion.div className="h-full rounded-full" style={{ background: 'linear-gradient(90deg,#FFE08A,#FF8A3D)', boxShadow: '0 0 8px rgba(255,170,60,.45)' }}
-              initial={{ width: 0 }} animate={{ width: `${Math.min(100, share * 100)}%` }} transition={{ duration: reduced ? 0 : 1.1, delay: reduced ? 0 : 0.4 + i * 0.12, ease: 'easeOut' }} />
+              initial={{ x: '-100%' }} animate={{ x: `-${100 - Math.min(100, share * 100)}%` }} transition={{ duration: reduced ? 0 : 1.1, delay: reduced ? 0 : 0.4 + i * 0.12, ease: 'easeOut' }} />
           </div>
         </div>
       )}

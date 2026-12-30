@@ -73,7 +73,7 @@ function Running({ q, f, friend, uid, today, onSwap }: { q: Quest; f: Friendship
     const value = !r ? '' : def.trust ? (r.n ? '✓' : '') : def.kind === 'sum' ? `${r.n} ${unit}` : `${Math.min(r.n, r.goal)}/${r.goal}`
     return (
       <div className="relative flex items-center gap-2.5 overflow-hidden rounded-[18px] px-3 py-2.5" style={{ background: 'color-mix(in srgb, var(--clay-surface) 80%, transparent)' }}>
-        <span aria-hidden className="absolute inset-y-0 left-0 transition-[width] duration-700" style={{ width: `${(r?.fill ?? 0) * 100}%`, background: `color-mix(in srgb, ${color} 32%, var(--clay-surface))` }} />
+        <span aria-hidden className="absolute inset-0 transition-transform duration-700" style={{ transform: `translateX(-${100 - (r?.fill ?? 0) * 100}%)`, background: `color-mix(in srgb, ${color} 32%, var(--clay-surface))` }} />
         <span className="relative inline-flex"><Face p={p} size={32} /></span>
         <span className="relative flex-1 truncate text-[15px] font-semibold" style={{ color: ink }}>{label}</span>
         <span className="relative text-[16px] font-semibold tabular-nums" style={{ color: ink }}>{value}</span>
