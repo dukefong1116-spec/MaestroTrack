@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import Femata from '@/components/femata/Femata'
 import QRCode from '@/components/ui/QRCode'
-import { Ask, BigButton, Choice, HoldToCommit, STAGE, Stage, TopBar } from '@/components/onboarding/stage'
+import { Ask, BigButton, Choice, STAGE, Stage, TapToCommit, TopBar } from '@/components/onboarding/stage'
+import Confetti from '@/components/celebration/Confetti'
 import { InstrumentStep, WelcomeBurst, WidgetStep } from '@/pages/onboarding/SetupPage'
 import { instrumentFields } from '@/lib/onboarding/catalog'
 import { signUp, socialSignUp, type SocialProvider } from '@/lib/firebase/auth'
@@ -75,6 +76,7 @@ export default function TeacherSetupPage() {
   const { user, profile } = useAuth()
   const initial = useMemo(load, [])
   const [step, setStep] = useState<Step>(initial.step)
+  const [burstAt, setBurstAt] = useState<{ x: number; y: number } | null>(null)
   const [a, setA] = useState<Answers>(initial.a)
   const [dir, setDir] = useState(1)
   const set = (patch: Partial<Answers>) => setA((x) => ({ ...x, ...patch }))
@@ -244,12 +246,9 @@ export default function TeacherSetupPage() {
               <p className="mt-2 max-w-[300px] text-[16px] font-bold leading-snug" style={{ color: STAGE.muted }}>
                 is ready for its first students.
               </p>
-              <div className="mb-5 mt-9">
-                <HoldToCommit onDone={() => setTimeout(() => go('welcome'), 150)}>
-                  <Femata mood="focused" tone="glow" onDark size={104} />
-                </HoldToCommit>
+              <div className="mt-12">
+                <TapToCommit onBurst={setBurstAt} onDone={() => go('welcome')} />
               </div>
-              <p className="text-[16px] font-extrabold" style={{ color: STAGE.sky }}>Hold to open your studio doors</p>
             </div>
           )}
 
@@ -291,6 +290,8 @@ export default function TeacherSetupPage() {
           )}
         </motion.div>
       </AnimatePresence>
+      {/* Out here so the ribbons keep falling over the welcome screen. */}
+      {burstAt && <Confetti origin={burstAt} count={170} delay={0} />}
     </Stage>
   )
 }
