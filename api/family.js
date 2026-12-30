@@ -14,6 +14,8 @@
  *   The child, signed in:
  *     birthday {}                    13 today? then the account opens up
  *     addEmail { email, ticket }     their own email, once 13
+ *   Anyone signed in:
+ *     deleteMe {}                    deletes their own account (Edit profile)
  *
  * GET is the daily run (vercel.json crons).
  * Everything is in one function: the plan allows only a few.
@@ -26,7 +28,7 @@ const OPEN = {
   peek: F.peek, approve: F.approve, decline: F.decline,
   link: F.link, kids: F.kids, everything: F.everything, take: F.take, stop: F.stop, resume: F.resume, password: F.password, remove: F.remove,
 }
-const SIGNED_IN = { birthday: (uid) => F.birthday(uid), addEmail: (uid, b) => F.addEmail(uid, b) }
+const SIGNED_IN = { birthday: (uid) => F.birthday(uid), addEmail: (uid, b) => F.addEmail(uid, b), deleteMe: (uid) => F.deleteSelf(uid) }
 const TEXT = ['birthday', 'email', 'token', 'id', 'password', 'name', 'approve', 'link', 'uid', 'ticket']
 
 /** Where emailed links go: never taken from the request, except to tell the test site from the real one. */

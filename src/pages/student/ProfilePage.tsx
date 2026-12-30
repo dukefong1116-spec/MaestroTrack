@@ -18,6 +18,7 @@ import Input from '@/components/ui/Input'
 import Select from '@/components/ui/Select'
 import InviteSheet from '@/components/friends/InviteSheet'
 import { FRIENDS_ON } from '@/lib/friends/flag'
+import DeleteAccount from '@/components/settings/DeleteAccount'
 import type { InstrumentType, UserProfile } from '@/types'
 
 const schema = z.object({
@@ -411,6 +412,7 @@ export default function ProfilePage() {
         </div>
       </Modal>
       {FRIENDS_ON && <InviteSheet open={idOpen} onClose={() => setIdOpen(false)} />}
+      <DeleteAccount child={!!profile?.child} />
     </SettingsScreen>
   )
 }

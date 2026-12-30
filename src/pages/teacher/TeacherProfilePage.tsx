@@ -14,6 +14,7 @@ import Select from '@/components/ui/Select'
 import { INSTRUMENT_LIST, INSTRUMENT_THEMES } from '@/lib/utils/instruments'
 import { Panel, Block, Legend, FactRow, SettingsScreen } from '@/components/ui/Panel'
 import type { InstrumentType } from '@/types'
+import DeleteAccount from '@/components/settings/DeleteAccount'
 
 const schema = z.object({
   displayName: z.string().min(2, 'Your name is required'),
@@ -137,6 +138,7 @@ export default function TeacherProfilePage() {
           value={profile?.createdAt ? new Date(profile.createdAt).toLocaleDateString() : '—'}
         />
       </Panel>
+      <DeleteAccount teacher />
     </SettingsScreen>
   )
 }

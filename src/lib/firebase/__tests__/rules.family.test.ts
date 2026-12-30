@@ -253,6 +253,77 @@ describe('the parent page', () => {
   }, 60_000)
 })
 
+describe('deleting your own account (Edit profile)', () => {
+  const leftOf = async (uid) => {
+    const left = []
+    for (const col of await store.listCollections()) for (const d of await col.listDocuments()) {
+      const v = (await d.get()).data()
+      if (d.id === uid || d.id.includes(uid) || JSON.stringify(v ?? {}).includes(uid)) left.push(d.path)
+    }
+    return left
+  }
+  async function account(uid, extra) {
+    await auth.createUser({ uid, email: `${uid}@example.com`, password: PW })
+    await user(uid, extra)
+  }
+
+  it('a student: friends, chats, teacher records and files go; the friend and the teacher stay', async () => {
+    await account('ana'); await account('ben'); await account('tia', { role: 'teacher' })
+    await store.doc('users/ana').update({ teacherId: 'tia', studioName: 'Tia Studio' })
+    await store.doc('friendships/ana_ben').set({ members: ['ana', 'ben'] })
+    await store.doc('chats/ana_ben/messages/1').set({ from: 'ana', text: 'hi' })
+    await store.doc('chats/ana_ben/messages/2').set({ from: 'ben', text: 'hey' })
+    await store.collection('recordings').add({ userId: 'ben', sharedWith: ['ana'], storagePath: 'recordings/ben/1/a.webm' })
+    await store.doc('friendRequests/ben_ana').set({ from: 'ben', to: 'ana' })
+    await store.collection('practiceSessions').add({ userId: 'ana', durationMinutes: 20 })
+    await store.collection('assignments').add({ teacherId: 'tia', studentId: 'ana', title: 'Scales' })
+    await store.collection('messages').add({ teacherId: 'tia', studentId: 'ana', text: 'Great job' })
+    await store.collection('lessonNotes').add({ teacherId: 'tia', studentUid: 'ana', text: 'Bow hold' })
+    await store.doc('studioStudents/r1').set({ teacherId: 'tia', uid: 'ana', name: 'Ana' })
+    await store.collection('assignments').add({ teacherId: 'tia', studentId: 'zoe', title: 'Other student' })
+    await F.bucket().file('recordings/ana/1/a.webm').save('x')
+    await F.bucket().file('chats/ana_ben/1.jpg').save('x')
+
+    expect(await F.deleteSelf('ana')).toEqual({ deleted: true })
+    await expect(auth.getUser('ana')).rejects.toThrow()
+    expect(await leftOf('ana')).toEqual([])
+    const files = (await F.bucket().getFiles())[0].map((f) => f.name)
+    expect(files.filter((f) => f.includes('ana'))).toEqual([])
+    // Others keep what is theirs: the friend, their recording (unshared), the teacher, the roster line, the other student's work.
+    expect(await has('users/ben')).toBe(true)
+    expect(await has('users/tia')).toBe(true)
+    expect((await store.collection('recordings').where('userId', '==', 'ben').get()).docs[0].data().sharedWith).toEqual([])
+    expect((await store.doc('studioStudents/r1').get()).data()).toEqual({ teacherId: 'tia', name: 'Ana' })
+    expect((await store.collection('assignments').where('studentId', '==', 'zoe').get()).size).toBe(1)
+    // Twice is fine (a retry after a dropped connection).
+    expect(await F.deleteSelf('ana')).toEqual({ deleted: true })
+  }, 60_000)
+
+  it('a teacher: the studio goes, students are let go and keep their accounts', async () => {
+    await account('tia', { role: 'teacher' }); await account('ana', { teacherId: 'tia', studioName: 'Tia Studio', teacherName: 'Tia' })
+    await store.collection('practiceSessions').add({ userId: 'ana', teacherId: 'tia', durationMinutes: 30 })
+    for (const c of ['invoices', 'studioLessons', 'announcements', 'teacherNotes', 'studioStudents', 'inviteCodes']) await store.collection(c).add({ teacherId: 'tia', studentId: 'ana' })
+    await store.doc('studioSettings/tia').set({ teacherId: 'tia' })
+    await store.collection('invoices').add({ teacherId: 'tom', studentId: 'x' })
+
+    await F.deleteSelf('tia')
+    await expect(auth.getUser('tia')).rejects.toThrow()
+    const ana = (await store.doc('users/ana').get()).data()
+    expect(ana).toMatchObject({ teacherId: null, studioName: '', teacherName: '' })
+    expect(await has('users/ana')).toBe(true)
+    await auth.getUser('ana')
+    // Only the student's own session still names the old teacher, and no rule lets anyone read it by that.
+    expect(await leftOf('tia')).toEqual([(await store.collection('practiceSessions').where('userId', '==', 'ana').get()).docs[0].ref.path])
+    expect((await store.collection('invoices').where('teacherId', '==', 'tom').get()).size).toBe(1)
+  }, 60_000)
+
+  it('an under-13 account is the parent’s to delete', async () => {
+    const uid = await child()
+    await expect(F.deleteSelf(uid)).rejects.toThrow(/parent/)
+    await auth.getUser(uid)
+  }, 30_000)
+})
+
 describe('turning 13', () => {
   it('not a day early, and then everything opens and the parent’s email goes', async () => {
     const uid = await child({ birthday: '2013-12-28' })

@@ -419,6 +419,60 @@ async function erase(uid) {
   }
 }
 
+/* ── deleting your own account (Edit profile) ──────────────────────── */
+
+/** Teacher-side records, by the field that names the teacher or the student. */
+const STUDIO = ['studioInvites', 'inviteCodes', 'studioRequests', 'assignments', 'messages', 'announcements', 'teacherNotes', 'lessonSlots', 'studioStudents', 'families', 'invoices', 'studioLessons', 'lessonOccurrences', 'lessonNotes', 'practiceCorrections', 'teacherPractice']
+const ABOUT_STUDENT = [['studioRequests', 'studentId'], ['assignments', 'studentId'], ['messages', 'studentId'], ['teacherNotes', 'studentId'], ['practiceCorrections', 'studentId'], ['lessonNotes', 'studentUid'], ['teacherPractice', 'studentUid']]
+
+async function dropAll(query) {
+  for (;;) {
+    const snap = await query.limit(400).get()
+    if (snap.empty) return
+    const batch = db().batch()
+    snap.docs.forEach((d) => batch.delete(d.ref))
+    await batch.commit()
+    if (snap.size < 400) return
+  }
+}
+
+/**
+ * The signed-in person deletes their own account. An under-13 account is
+ * the parent's to delete, from the parent page. Friends are ended first,
+ * so chats and shared recordings go with them; a teacher's students are
+ * let go (they keep their own accounts); then everything under the uid.
+ * Safe to run twice.
+ */
+export async function deleteSelf(uid) {
+  const user = (await db().doc(`users/${uid}`).get()).data() ?? {}
+  if (user.child) throw new HttpError(403, 'Your parent can delete this account from their parent page.')
+  const { removeFriend } = await import('./friends.js')
+  const pairs = await db().collection('friendships').where('members', 'array-contains', uid).get()
+  for (const d of pairs.docs) {
+    const friend = (d.data().members ?? []).find((m) => m !== uid)
+    if (friend) await removeFriend(uid, friend)
+  }
+  await dropAll(db().collection('friendRequests').where('from', '==', uid))
+  await dropAll(db().collection('friendRequests').where('to', '==', uid))
+  if (user.role === 'teacher') {
+    const students = await db().collection('users').where('teacherId', '==', uid).get()
+    for (let i = 0; i < students.docs.length; i += 400) {
+      const batch = db().batch()
+      students.docs.slice(i, i + 400).forEach((d) => batch.update(d.ref, { teacherId: null, studioName: '', teacherName: '', updatedAt: new Date().toISOString() }))
+      await batch.commit()
+    }
+    for (const c of STUDIO) await dropAll(db().collection(c).where('teacherId', '==', uid))
+    await db().doc(`studioSettings/${uid}`).delete()
+  } else {
+    for (const [c, field] of ABOUT_STUDENT) await dropAll(db().collection(c).where(field, '==', uid))
+    // The teacher's roster line stays (their billing), only unlinked.
+    const roster = await db().collection('studioStudents').where('uid', '==', uid).get()
+    for (const d of roster.docs) await d.ref.update({ uid: FieldValue.delete() })
+  }
+  await erase(uid)
+  return { deleted: true }
+}
+
 /* ── turning 13 ────────────────────────────────────────────────────── */
 
 /** The app opened on (or after) the day: the account becomes a 13+ one. */
