@@ -156,7 +156,8 @@ export default function TeacherSetupPage() {
           // The commit and welcome moments fade where they are; the rest slide.
           initial={{ opacity: 0, x: step === 'commit' || step === 'welcome' ? 0 : 40 * dir }}
           animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: step === 'commit' || step === 'welcome' ? 0 : -40 * dir }}
+          // Welcome closes itself (WelcomeBurst's own exit), so it isn't faded here.
+          exit={{ opacity: step === 'welcome' ? 1 : 0, x: step === 'commit' || step === 'welcome' ? 0 : -40 * dir }}
           transition={{ duration: 0.22, ease: 'easeOut' }}
           className="flex min-h-0 flex-1 flex-col"
         >

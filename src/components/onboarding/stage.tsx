@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { ChevronLeft } from 'lucide-react'
 import Femata, { type FemataMood, type FemataTone } from '@/components/femata/Femata'
 import { haptic } from '@/lib/haptics'
+import { commitSound } from '@/lib/utils/sound'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 
 /**
@@ -150,7 +151,7 @@ export function TapToCommit({ onBurst, onDone, size = 150 }: { onBurst: (at: { x
   const [flash, setFlash] = useState(false)
   const el = useRef<HTMLDivElement>(null)
   const sparks = useRef<HTMLDivElement>(null)
-  const st = useRef({ e: 0, last: -1e9, kick: 0, done: false, raf: 0, prev: 0, buzzAt: 0 })
+  const st = useRef({ e: 0, last: -1e9, kick: 0, done: false, raf: 0, prev: 0, buzzAt: 0, look: 0, hint: 0 })
   const cb = useRef({ onBurst, onDone })
   cb.current = { onBurst, onDone }
 
@@ -167,12 +168,14 @@ export function TapToCommit({ onBurst, onDone, size = 150 }: { onBurst: (at: { x
     // Near full she trembles all the time, tapping or not: a buzz every ~0.1 s.
     if (s.e >= 0.6 && t - s.buzzAt > 110) { s.buzzAt = t; haptic(s.e < 0.8 ? 'tremble1' : s.e < 0.92 ? 'tremble2' : 'tremble3') }
     const shake = reduced ? 0 : Math.max(0, s.e - 0.4) * 10
-    if (el.current) el.current.style.transform = `translate3d(${(Math.random() - 0.5) * shake}px,${(Math.random() - 0.5) * shake}px,0) scale(${1 + s.e * 0.7 + s.kick * 0.08})`
-    setLook(lookOf(s.e))
-    setHint(hintOf(s.e))
+    if (el.current) el.current.style.transform = `translate3d(${(Math.random() - 0.5) * shake}px,${(Math.random() - 0.5) * shake}px,0) scale(${(1 + s.e * 0.7 + s.kick * 0.08) / BIG})`
+    commitSound.update(s.e)
+    if (lookOf(s.e) !== s.look) setLook((s.look = lookOf(s.e)))
+    if (hintOf(s.e) !== s.hint) setHint((s.hint = hintOf(s.e)))
     s.raf = s.e > 0 || s.kick > 0 ? requestAnimationFrame(frame) : 0
   }
-  useEffect(() => () => cancelAnimationFrame(st.current.raf), [])
+  // Leaving mid-build stops the sound; after the burst the finale rings on.
+  useEffect(() => () => { cancelAnimationFrame(st.current.raf); if (!st.current.done) commitSound.stop() }, [])
 
   function spark(n: number, reach: number, x: number, y: number) {
     const box = sparks.current
@@ -191,10 +194,11 @@ export function TapToCommit({ onBurst, onDone, size = 150 }: { onBurst: (at: { x
     const s = st.current
     s.done = true
     haptic('buzz')
+    commitSound.finale(0.17)
     const node = el.current
     if (!node) return cb.current.onDone()
     node.style.transition = 'transform .16s ease-in'
-    node.style.transform = 'scale(1.75,1.35)'
+    node.style.transform = `scale(${1.75 / BIG},${1.35 / BIG})`
     setTimeout(() => {
       const r = node.getBoundingClientRect()
       cb.current.onBurst({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
@@ -215,9 +219,10 @@ export function TapToCommit({ onBurst, onDone, size = 150 }: { onBurst: (at: { x
     s.e = Math.min(1, s.e + (reduced ? 0.1 : 0.02) + (gap < 200 ? 0.02 : gap < 320 ? 0.01 : 0))
     s.kick = 1
     haptic(s.e < 0.35 ? 'pump1' : s.e < 0.7 ? 'pump2' : 'pump3')
+    commitSound.tap(s.e)
     spark(2 + Math.round(s.e * 6), 55 + s.e * 70, at.x, at.y)
-    setLook(lookOf(s.e))
-    setHint(hintOf(s.e))
+    if (lookOf(s.e) !== s.look) setLook((s.look = lookOf(s.e)))
+    if (hintOf(s.e) !== s.hint) setHint((s.hint = hintOf(s.e)))
     if (s.e >= 1) return burst()
     if (!s.raf) { s.prev = now; s.raf = requestAnimationFrame(frame) }
   }
@@ -230,8 +235,10 @@ export function TapToCommit({ onBurst, onDone, size = 150 }: { onBurst: (at: { x
           role="button"
           tabIndex={0}
           aria-label="Tap to commit"
-          className="relative h-full w-full cursor-pointer select-none outline-none [touch-action:manipulation] [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] focus-visible:rounded-2xl focus-visible:ring-2 focus-visible:ring-[#3DB5F5]"
-          style={{ willChange: 'transform' }}
+          className="absolute cursor-pointer select-none outline-none [touch-action:manipulation] [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] focus-visible:rounded-2xl focus-visible:ring-2 focus-visible:ring-[#3DB5F5]"
+          // Drawn at her biggest size and scaled down at rest, so she stays
+          // sharp as she swells instead of a blurry upscaled picture.
+          style={{ width: size * BIG, height: size * BIG, left: (size - size * BIG) / 2, top: (size - size * BIG) / 2, transform: `scale(${1 / BIG})`, willChange: 'transform' }}
           onPointerDown={(e) => {
             e.preventDefault()
             const box = e.currentTarget.parentElement!.getBoundingClientRect()
@@ -241,7 +248,7 @@ export function TapToCommit({ onBurst, onDone, size = 150 }: { onBurst: (at: { x
           onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); hit() } }}
         >
           {/* Her round head is low and left, so nudge her for her body to look centred. */}
-          <div style={{ transform: 'translate(4%, -2%)' }}><Femata mood={mood} tone={tone} onDark size={size} /></div>
+          <div style={{ transform: 'translate(4%, -2%)' }}><Femata mood={mood} tone={tone} onDark size={size * BIG} /></div>
         </div>
         <div ref={sparks} aria-hidden className="pointer-events-none absolute left-0 top-0" />
         {/* Out of the flow, so the box is just Femata and the page can centre her exactly. */}
@@ -256,5 +263,8 @@ export function TapToCommit({ onBurst, onDone, size = 150 }: { onBurst: (at: { x
     </div>
   )
 }
+
+/** How much bigger than `size` she's drawn: her full swell (1 + 0.7) plus the tap kick. */
+const BIG = 1.8
 
 const CONFETTI_COLS = ['#4BB6EC', '#FFC83D', '#FF7AA2', '#6FD38F', '#9B8CFF', '#FF9F45']

@@ -151,7 +151,8 @@ export default function SetupPage() {
           // The commit and welcome moments fade where they are; the rest slide.
           initial={{ opacity: 0, x: step === 'commit' || step === 'welcome' ? 0 : 40 * dir }}
           animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: step === 'commit' || step === 'welcome' ? 0 : -40 * dir }}
+          // Welcome closes itself (WelcomeBurst's own exit), so it isn't faded here.
+          exit={{ opacity: step === 'welcome' ? 1 : 0, x: step === 'commit' || step === 'welcome' ? 0 : -40 * dir }}
           transition={{ duration: 0.22, ease: 'easeOut' }}
           className="flex min-h-0 flex-1 flex-col"
         >
@@ -477,34 +478,46 @@ export function WelcomeBurst({ onDone, title }: { onDone: () => void; title?: Re
   const done = useRef(onDone)
   done.current = onDone
   useEffect(() => { const t = setTimeout(() => done.current(), 2600); return () => clearTimeout(t) }, [])
+  // The blue is one big circle, grown and shrunk with transform (smooth at
+  // 120 Hz) rather than a clip-path, which is repainted every frame.
+  const [d] = useState(() => Math.ceil(Math.hypot(window.innerWidth, window.innerHeight)) + 8)
   return (
     <motion.button
       type="button"
       onClick={() => done.current()}
       aria-label="Continue"
-      className="fixed inset-0 z-10 flex flex-col items-center"
-      style={{ background: STAGE.sky, color: '#fff' }}
-      initial={{ clipPath: 'circle(0% at 50% 50%)' }}
-      animate={{ clipPath: 'circle(150% at 50% 50%)' }}
-      transition={{ duration: 0.75, ease: [0.6, 0, 0.2, 1] }}
+      className="fixed inset-0 z-10 flex flex-col items-center overflow-hidden"
+      style={{ color: '#fff' }}
     >
+      <motion.div
+        aria-hidden
+        className="pointer-events-none absolute left-1/2 top-1/2 rounded-full"
+        style={{ width: d, height: d, marginLeft: -d / 2, marginTop: -d / 2, background: STAGE.sky, willChange: 'transform' }}
+        initial={{ scale: 0 }}
+        animate={{ scale: 1 }}
+        transition={{ duration: 0.75, ease: [0.6, 0, 0.2, 1] }}
+        // Leaving: the blue closes back onto Femata's circle, then both go.
+        exit={{ scale: [1, 190 / d, 0], transition: { duration: 0.8, times: [0, 0.72, 1], ease: [0.8, 0, 0.4, 1] } }}
+      />
       {/* Femata dead centre, the words above her. */}
-      <div className="flex flex-1 flex-col justify-end pb-12">
+      <div className="relative flex flex-1 flex-col justify-end pb-12">
       <motion.h2
         className="text-center text-[40px] font-black leading-[1.02]"
         style={{ textShadow: '0 3px 0 rgba(10,70,120,.35)' }}
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
+        exit={{ opacity: 0, transition: { duration: 0.2 } }}
         transition={{ delay: 0.45, type: 'spring', stiffness: 300, damping: 20 }}
       >
         {title ?? <>WELCOME TO<br />FEMATA!</>}
       </motion.h2>
       </div>
       <motion.div
-        className="grid h-[190px] w-[190px] place-items-center rounded-full"
+        className="relative grid h-[190px] w-[190px] place-items-center rounded-full"
         style={{ background: STAGE.ink }}
         initial={{ scale: 0.4, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0, opacity: 0, transition: { delay: 0.56, duration: 0.24, ease: 'easeIn' } }}
         transition={{ delay: 0.35, type: 'spring', stiffness: 260, damping: 14 }}
       >
         <motion.div animate={{ y: [0, -14, 0] }} transition={{ delay: 1, duration: 0.5, repeat: 2, ease: 'easeOut' }}>

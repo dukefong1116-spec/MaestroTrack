@@ -587,3 +587,235 @@ export function playBadgeCharge(feel: HapticName = 'charge'): void {
   for (const [ratio, peak, dur] of partials) tone(audio, bus, root * 2 * ratio, end, dur, peak, 'sine')
   grain(audio, bus, end, 0.03, 'highpass', 5000, 0.7, 0.2)
 }
+
+/* ── Tap to commit ─────────────────────────────────────────────
+ * One continuous build while Femata fills, not separate notes: a tone
+ * stacked in octaves that climbs and brightens (the "riser"), under a
+ * warm chord that gains a note at each step of the fill and shimmers
+ * faster. Each tap makes the chord flare and adds a soft pluck. The
+ * finale is a rush, a deep boom and the chord blooming open with
+ * sparkles, long enough (≈4 s, with an echo) to carry over the welcome
+ * screen. All synthesised, no files.
+ */
+
+const PENTA = [0, 2, 4, 7, 9]
+const pent = (k: number) => PENTA[k % 5] + 12 * Math.floor(k / 5)
+const C4 = 261.63
+const note = (s: number) => semitone(C4, s)
+const MAJOR = [-12, 0, 4, 7, 12, 16, 19]
+
+/** The echo and the limiter, made once per audio context. */
+let fxFor: AudioContext | null = null
+let fxIn: GainNode | null = null
+let noiseBuf: AudioBuffer | null = null
+function fx(audio: AudioContext): GainNode {
+  if (fxFor === audio && fxIn) return fxIn
+  const comp = audio.createDynamicsCompressor()
+  comp.threshold.value = -14
+  comp.ratio.value = 4
+  comp.connect(audio.destination)
+  const bus = audio.createGain()
+  bus.gain.value = 0.9
+  bus.connect(comp)
+  // A three-second room: decaying noise as the impulse response.
+  const len = audio.sampleRate * 3
+  const ir = audio.createBuffer(2, len, audio.sampleRate)
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c)
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3)
+  }
+  const room = audio.createConvolver()
+  room.buffer = ir
+  const send = audio.createGain()
+  send.gain.value = 0.32
+  bus.connect(send)
+  send.connect(room)
+  room.connect(comp)
+  noiseBuf = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate)
+  const n = noiseBuf.getChannelData(0)
+  for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1
+  fxFor = audio
+  return (fxIn = bus)
+}
+
+function osc(audio: AudioContext, type: OscillatorType, freq: number, at: number, end: number, dest: AudioNode, detune = 0) {
+  const o = audio.createOscillator()
+  o.type = type
+  o.frequency.value = freq
+  o.detune.value = detune
+  o.connect(dest)
+  o.start(at)
+  o.stop(end)
+  return o
+}
+
+/** A held layer whose loudness, brightness and shimmer follow the fill. */
+function layer(audio: AudioContext, bus: AudioNode, semis: number[], type: OscillatorType, cutoff: number) {
+  const out = audio.createGain()
+  out.gain.value = 0
+  const lp = audio.createBiquadFilter()
+  lp.type = 'lowpass'
+  lp.frequency.value = cutoff
+  const trem = audio.createGain()
+  const lfo = audio.createOscillator()
+  const depth = audio.createGain()
+  depth.gain.value = 0
+  lfo.connect(depth)
+  depth.connect(trem.gain)
+  lp.connect(trem)
+  trem.connect(out)
+  out.connect(bus)
+  const t = audio.currentTime
+  lfo.start(t)
+  const voices = semis.map((s) => {
+    const g = audio.createGain()
+    g.gain.value = 0
+    g.connect(lp)
+    return { s, g, os: [-7, 7].map((d) => osc(audio, type, note(s), t, t + 600, g, d)) }
+  })
+  return {
+    out, lp, lfo, depth, voices,
+    stop() {
+      const now = audio.currentTime
+      out.gain.cancelScheduledValues(now)
+      out.gain.setTargetAtTime(0, now, 0.04)
+      for (const v of voices) for (const o of v.os) o.stop(now + 0.5)
+      lfo.stop(now + 0.5)
+    },
+  }
+}
+
+type Build = { update(fill: number): void; tap(fill: number): void; stop(): void }
+let build: Build | null = null
+
+function makeBuild(audio: AudioContext): Build {
+  const bus = fx(audio)
+  const riser = layer(audio, bus, [-24, -12, 0, 12], 'sine', 500)
+  riser.voices.forEach((v, k) => { v.g.gain.value = [0.5, 0.35, 0.22, 0.12][k] })
+  const chord = layer(audio, bus, [-12, -5, 0, 4, 7, 12, 16], 'sawtooth', 300)
+  chord.lp.Q.value = 2
+  let flare = 0
+  return {
+    update(e) {
+      const n = audio.currentTime
+      const climb = Math.pow(2, e * 1.6) * 0.42
+      for (const v of riser.voices) for (const o of v.os) o.frequency.setTargetAtTime(note(v.s) * climb, n, 0.05)
+      riser.lp.frequency.setTargetAtTime(500 + e * 5000, n, 0.08)
+      riser.out.gain.setTargetAtTime(e > 0 ? 0.03 + e * 0.11 : 0, n, 0.08)
+      riser.lfo.frequency.setTargetAtTime(3 + e * 14, n, 0.1)
+      riser.depth.gain.setTargetAtTime(Math.max(0, e - 0.5) * 0.7, n, 0.1)
+      chord.voices.forEach((v, j) => v.g.gain.setTargetAtTime(e > j / 7 ? 0.055 : 0, n, 0.15))
+      flare = Math.max(0, flare - 0.03)
+      chord.lp.frequency.setTargetAtTime(300 + e * 3200 + flare * 1500, n, 0.06)
+      chord.out.gain.setTargetAtTime(e > 0 ? 0.09 + e * 0.08 : 0, n, 0.12)
+      chord.lfo.frequency.setTargetAtTime(3 + e * 10, n, 0.1)
+      chord.depth.gain.setTargetAtTime(e * 0.35, n, 0.1)
+    },
+    tap(e) {
+      flare = 1
+      const n = audio.currentTime
+      const g = audio.createGain()
+      g.connect(bus)
+      osc(audio, 'sine', note(pent(Math.round(e * 12)) + 12), n, n + 0.3, g)
+      envelope(g, n, 0.04, 0.008, 0.25)
+    },
+    stop() { riser.stop(); chord.stop() },
+  }
+}
+
+/**
+ * Tap to commit, while she fills: call on every tap (from the tap itself,
+ * so iPhone lets it sound) and every frame with the fill, 0–1. A fill of
+ * 0 lets it fade away.
+ */
+export const commitSound = {
+  tap(fill: number): void {
+    if (isSoundMuted()) return
+    primeAudioContext()
+    const audio = getContext()
+    if (!audio) return
+    build ??= makeBuild(audio)
+    build.tap(fill)
+    build.update(fill)
+  },
+  update(fill: number): void {
+    if (!build) return
+    if (fill <= 0) return commitSound.stop()
+    build.update(fill)
+  },
+  stop(): void {
+    build?.stop()
+    build = null
+  },
+  /**
+   * She bursts. The rush lasts `rush` seconds, so the boom lands on the
+   * pop; the chord then blooms and rings out for about four seconds.
+   */
+  finale(rush = 0.17): void {
+    commitSound.stop()
+    if (isSoundMuted()) return
+    const audio = getContext()
+    if (!audio) return
+    const bus = fx(audio)
+    const t = audio.currentTime + 0.02
+    const tone = (f: number, at: number, peak: number, dur: number, type: OscillatorType = 'triangle', attack = 0.008) => {
+      const g = audio.createGain()
+      g.connect(bus)
+      osc(audio, type, f, at, at + dur + 0.05, g)
+      envelope(g, at, peak, attack, dur)
+    }
+    const bell = (f: number, at: number, peak: number, dur: number) => {
+      tone(f, at, peak, dur, 'sine', 0.003)
+      tone(f * 2.76, at, peak * 0.3, dur * 0.4, 'sine', 0.003)
+    }
+    const noise = (at: number, peak: number, dur: number, freq: number, type: BiquadFilterType, attack: number, freqTo?: number) => {
+      const src = audio.createBufferSource()
+      src.buffer = noiseBuf
+      src.loop = true
+      const f = audio.createBiquadFilter()
+      f.type = type
+      f.Q.value = 0.6
+      f.frequency.setValueAtTime(freq, at)
+      if (freqTo) f.frequency.exponentialRampToValueAtTime(freqTo, at + attack)
+      const g = audio.createGain()
+      src.connect(f)
+      f.connect(g)
+      g.connect(bus)
+      envelope(g, at, peak, attack, dur)
+      src.start(at)
+      src.stop(at + dur + 0.05)
+    }
+    const boom = (at: number, peak: number, from: number, to: number, dur: number) => {
+      const g = audio.createGain()
+      g.connect(bus)
+      const o = osc(audio, 'sine', from, at, at + dur + 0.1, g)
+      o.frequency.exponentialRampToValueAtTime(to, at + dur * 0.7)
+      envelope(g, at, peak, 0.005, dur)
+    }
+    const saws = (semis: number[], at: number, peak: number, attack: number, dur: number, from: number, to: number, back: number) => {
+      const lp = audio.createBiquadFilter()
+      lp.type = 'lowpass'
+      lp.Q.value = 1.2
+      lp.frequency.setValueAtTime(from, at)
+      lp.frequency.exponentialRampToValueAtTime(to, at + attack * 1.4)
+      lp.frequency.exponentialRampToValueAtTime(back, at + dur)
+      const g = audio.createGain()
+      lp.connect(g)
+      g.connect(bus)
+      envelope(g, at, peak, attack, dur)
+      for (const s of semis) for (const d of [-8, 8]) osc(audio, 'sawtooth', note(s), at, at + dur + 0.1, lp, d)
+    }
+    const hit = t + rush
+    // The rush, then the boom and its rumble.
+    noise(t, 0.35, rush + 0.05, 300, 'bandpass', rush, 6000)
+    boom(hit, 0.75, 90, 28, 2.2)
+    noise(hit, 0.3, 2.2, 1200, 'lowpass', 0.005)
+    // The big chord, and sparkles climbing over it.
+    saws(MAJOR, hit, 0.11, 0.15, 4, 600, 5000, 900)
+    for (let k = 0; k < 12; k++) bell(note(pent(10 + k)), hit + 0.1 + k * 0.07, 0.04, 1.4)
+    // The chord they built blooming open, with a high shimmer floating on top.
+    saws([-24, ...MAJOR, 24], hit, 0.09, 0.7, 4.2, 400, 6500, 1500)
+    tone(note(31), hit + 0.3, 0.05, 3.8, 'sine', 0.6)
+    ;[0, 7, 12].forEach((s, i) => tone(note(s + 24), hit + 0.6 + i * 0.25, 0.04, 3, 'sine', 0.3))
+  },
+}

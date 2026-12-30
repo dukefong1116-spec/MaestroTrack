@@ -94,8 +94,8 @@ const PATTERNS = {
   tremble3: [[rumble(0, 0.12, 0.85, 0.6)]],
   /** Just before she bursts: a quick, rising buzz. */
   buzz: [[...ramp(0, 0.15, 5, 0.6, 1, 0.9)]],
-  /** She bursts: one big pop, a short rumble, then the ribbons sparkling. */
-  burst: [() => [tap(0, 1, 0.5), rumble(0.03, 0.28, 0.55, 0.2), ...sparkle(8, 0.7).map((e) => ({ ...e, t: e.t + 0.18 }))]],
+  /** She bursts: one big pop, the boom's long rumble, then the sparkles climbing. */
+  burst: [() => [tap(0, 1, 0.5), rumble(0.02, 0.7, 0.6, 0.12), ...sparkle(10, 0.7).map((e) => ({ ...e, t: e.t + 0.3 }))]],
 } satisfies Record<string, Take[]>
 
 export type HapticName = keyof typeof PATTERNS
