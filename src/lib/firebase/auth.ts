@@ -129,7 +129,10 @@ const env = import.meta.env
  */
 export const socialProviders: Record<SocialProvider, boolean> = {
   google: env.VITE_USE_EMULATOR === '1' || (env.VITE_GOOGLE_SIGN_IN === '1' && (!isNativeApp || !!env.VITE_GOOGLE_IOS_CLIENT_ID)),
-  apple: env.VITE_USE_EMULATOR === '1' || env.VITE_APPLE_SIGN_IN === '1',
+  // Always in the iPhone app (its own Sign in with Apple entitlement; App
+  // Store guideline 4.8 wants it beside Google). The website needs an Apple
+  // Services ID first, so there it waits for the variable.
+  apple: env.VITE_USE_EMULATOR === '1' || env.VITE_APPLE_SIGN_IN === '1' || isNativeApp,
 }
 
 /** Google and Apple's own sign-in sheets in the iPhone app (FemataSignInPlugin). */

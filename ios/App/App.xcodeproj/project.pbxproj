@@ -22,6 +22,8 @@
 		F3A700000000000000000006 /* FemataShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A700000000000000000001 /* FemataShared.swift */; };
 		F3A700000000000000000008 /* FemataWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A700000000000000000007 /* FemataWidgets.swift */; };
 		F3A70000000000000000000B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F3A70000000000000000000A /* Assets.xcassets */; };
+		F3A70000000000000000001B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F3A70000000000000000001A /* PrivacyInfo.xcprivacy */; };
+		F3A70000000000000000001D /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F3A70000000000000000001C /* PrivacyInfo.xcprivacy */; };
 		F3A70000000000000000000E /* FemataWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F3A70000000000000000000D /* FemataWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -68,6 +70,8 @@
 		F3A700000000000000000007 /* FemataWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FemataWidgets.swift; sourceTree = "<group>"; };
 		F3A700000000000000000009 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F3A70000000000000000000A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F3A70000000000000000001A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		F3A70000000000000000001C /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F3A70000000000000000000C /* FemataWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FemataWidgets.entitlements; sourceTree = "<group>"; };
 		F3A70000000000000000000D /* FemataWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FemataWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -122,6 +126,7 @@
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
+				F3A70000000000000000001A /* PrivacyInfo.xcprivacy */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
@@ -135,6 +140,7 @@
 			children = (
 				F3A700000000000000000007 /* FemataWidgets.swift */,
 				F3A70000000000000000000A /* Assets.xcassets */,
+				F3A70000000000000000001C /* PrivacyInfo.xcprivacy */,
 				F3A700000000000000000009 /* Info.plist */,
 				F3A70000000000000000000C /* FemataWidgets.entitlements */,
 			);
@@ -233,6 +239,7 @@
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
+				F3A70000000000000000001B /* PrivacyInfo.xcprivacy in Resources */,
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
@@ -244,6 +251,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F3A70000000000000000000B /* Assets.xcassets in Resources */,
+				F3A70000000000000000001D /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
