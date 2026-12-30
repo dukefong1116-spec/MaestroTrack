@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
-import { ChevronLeft, Trash2, X } from 'lucide-react'
+import { ChevronLeft, Copy, MessageCircleWarning, Trash2, X } from 'lucide-react'
 import Femata from '@/components/femata/Femata'
 import StreakFlame from '@/components/icons/StreakFlame'
 import TakePlayer from '@/components/recordings/TakePlayer'
@@ -117,7 +117,7 @@ export default function FriendChatPage() {
 
       {said && <p role="status" className="px-4 pb-2 text-center text-[12.5px] font-semibold" style={{ color: ink }}>{said}</p>}
       <ChatBox key={pair} pair={pair} uid={uid} friend={friend} name={name} kid={!!f.kid} />
-      {held && holding && <MessageMenu held={{ ...held, m: holding }} uid={uid} pair={pair} onClose={() => setHeld(null)} onDelete={() => void unsend(pair, holding, messages)} onReport={() => {
+      {held && holding && <MessageMenu held={{ ...held, m: holding }} uid={uid} pair={pair} name={name} onClose={() => setHeld(null)} onDelete={() => void unsend(pair, holding, messages)} onReport={() => {
         if (!confirm(`Report this message from ${name}? We’ll look at it. You can also block ${name} from their page.`)) return
         void reportFriend(friend, `Reported a message: ${holding.text ?? holding.kind}`.slice(0, 480)).then(() => setSaid('Thanks. We’ll look into it.'), (e) => setSaid(e instanceof Error && e.message ? e.message : 'That didn’t send. Try again.'))
       }} />}
@@ -153,25 +153,7 @@ function Bubble({ pair, m, mine, name, onView, onHold }: { pair: string; m: Frie
           onClickCapture={(e) => { if (hold.current.held) { hold.current.held = false; e.preventDefault(); e.stopPropagation() } }}
           onClick={() => { if (m.kind === 'photo') onView(); else if (written && !getSelection()?.toString()) open() }}
         >
-          {m.kind === 'sticker' ? <Femata mood={FRIEND_STICKERS.find((s) => s === m.sticker) ?? 'happy'} size={84} />
-            : m.media ? <MediaView pair={pair} m={m} />
-              : (
-                <div className="max-w-full space-y-2 px-3.5 py-2.5" style={{ background: mine ? 'var(--clay-accent-soft)' : 'var(--clay-bg-deep)', color: ink, borderRadius: 16, borderBottomRightRadius: mine ? 4 : 16, borderBottomLeftRadius: mine ? 16 : 4 }}>
-                  {m.kind === 'take' && m.takeId ? (
-                    <div className="w-[250px] max-w-full">
-                      <TakePlayer label={mine ? 'A take you sent' : `A take from ${name}`} wave load={async () => {
-                        const t = await getFriendTake(m.takeId!)
-                        if (!t) throw new Error('Unsent')
-                        return recordingAudio(t)
-                      }} />
-                    </div>
-                  ) : m.kind === 'card' ? (
-                    <p className="text-[14px] font-semibold">Shared a practice session 🎵</p>
-                  ) : (
-                    <p className="whitespace-pre-wrap break-words text-[14px] leading-snug">{mask(m.text)}</p>
-                  )}
-                </div>
-              )}
+          <BubbleBody pair={pair} m={m} mine={mine} name={name} />
         </div>
         {reactions.length > 0 && (
           <button type="button" onClick={open} aria-label={`Reactions: ${reactions.join(' ')}`} className={`relative z-[1] -mt-2.5 flex h-[26px] items-center gap-0.5 rounded-full px-2 text-[14px] leading-none ${mine ? 'mr-2' : 'ml-2'}`} style={{ background: 'var(--clay-bg)', border: '2px solid var(--clay-page)' }}>
@@ -184,31 +166,74 @@ function Bubble({ pair, m, mine, name, onView, onHold }: { pair: string; m: Frie
   )
 }
 
-const MENU_W = 292
+/** What a message shows: a sticker, a photo or video, or a bubble of words, a take or a card. */
+function BubbleBody({ pair, m, mine, name }: { pair: string; m: FriendMessage; mine: boolean; name: string }) {
+  return m.kind === 'sticker' ? <Femata mood={FRIEND_STICKERS.find((s) => s === m.sticker) ?? 'happy'} size={84} />
+    : m.media ? <MediaView pair={pair} m={m} />
+      : (
+        <div className="max-w-full space-y-2 px-3.5 py-2.5" style={{ background: mine ? 'var(--clay-accent-soft)' : 'var(--clay-bg-deep)', color: ink, borderRadius: 16, borderBottomRightRadius: mine ? 4 : 16, borderBottomLeftRadius: mine ? 16 : 4 }}>
+          {m.kind === 'take' && m.takeId ? (
+            <div className="w-[250px] max-w-full">
+              <TakePlayer label={mine ? 'A take you sent' : `A take from ${name}`} wave load={async () => {
+                const t = await getFriendTake(m.takeId!)
+                if (!t) throw new Error('Unsent')
+                return recordingAudio(t)
+              }} />
+            </div>
+          ) : m.kind === 'card' ? (
+            <p className="text-[14px] font-semibold">Shared a practice session 🎵</p>
+          ) : (
+            <p className="whitespace-pre-wrap break-words text-[14px] leading-snug">{mask(m.text)}</p>
+          )}
+        </div>
+      )
+}
 
-/** Reactions, and Copy, Delete (yours) or Report (theirs), beside the message being held. */
-function MessageMenu({ held, uid, pair, onClose, onDelete, onReport }: { held: { m: FriendMessage; top: number; bottom: number; room: number }; uid: string; pair: string; onClose: () => void; onDelete: () => void; onReport: () => void }) {
+const BAR_H = 56
+const ROW_H = 50
+const GAP = 10
+
+/**
+ * Holding a message: it stays sharp over the blurred chat, its reactions
+ * in a pill above it and what you can do in a card below (as in iMessage
+ * or Instagram). Near the top or bottom, the message moves to make room.
+ */
+function MessageMenu({ held, uid, pair, name, onClose, onDelete, onReport }: { held: { m: FriendMessage; top: number; bottom: number; room: number }; uid: string; pair: string; name: string; onClose: () => void; onDelete: () => void; onReport: () => void }) {
   const { m, top, bottom, room } = held
   const mine = m.from === uid
   const words = m.kind === 'text' || m.kind === 'quick'
   const chosen = m.reactions?.[uid]
-  const height = 98
-  // Above it, or under it when there's no room, and never off the screen.
-  const y = top - height - 8 > 70 ? top - height - 8 : Math.max(70, Math.min(bottom + 8, room - height - 12))
-  const act = 'flex-1 py-2.5 text-[14px] font-semibold'
+  const actions: { label: string; icon: ReactNode; danger?: boolean; run: () => void }[] = [
+    ...(words ? [{ label: 'Copy', icon: <Copy size={20} />, run: () => void navigator.clipboard?.writeText(mask(m.text) ?? '').catch(() => {}) }] : []),
+    ...(mine ? [{ label: 'Delete', icon: <Trash2 size={20} />, danger: true, run: onDelete }] : [{ label: 'Report', icon: <MessageCircleWarning size={20} />, danger: true, run: onReport }]),
+  ]
+  const cardH = 38 + actions.length * ROW_H
+  const edge = 16
+  // The message, no taller than what is left once the pill and card fit.
+  const msgH = Math.min(bottom - top, room - BAR_H - cardH - GAP * 2 - edge * 2)
+  let y = top
+  if (y + msgH + GAP + cardH > room - edge) y = room - edge - cardH - GAP - msgH
+  if (y - GAP - BAR_H < edge) y = edge + BAR_H + GAP
+  const d = new Date(m.createdAt)
+  const when = `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })} at ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+  const side = mine ? 'right-4' : 'left-4'
   return (
-    <div className="absolute inset-0 z-50" style={{ background: 'rgba(14,22,38,.18)' }} onMouseDown={(e) => e.preventDefault()} onClick={onClose}>
-      <div role="menu" aria-label="Message" onClick={(e) => e.stopPropagation()} className={`absolute overflow-hidden rounded-[22px] ${mine ? 'right-4' : 'left-4'}`} style={{ top: y, width: MENU_W, maxWidth: 'calc(100% - 32px)', background: 'var(--clay-surface)', border: '1px solid var(--clay-line)' }}>
-        <div className="flex justify-between px-2 py-1.5">
-          {Object.entries(CHAT_REACTIONS).map(([k, e]) => (
-            <button key={k} type="button" aria-label={k} aria-pressed={chosen === k} onClick={() => { onClose(); void reactToMessage(pair, m.id, uid, chosen === k ? null : k).catch(() => {}) }} className="flex h-10 w-10 items-center justify-center rounded-full text-[23px] leading-none transition-transform active:scale-90" style={{ background: chosen === k ? 'var(--clay-accent-soft)' : undefined }}>{e}</button>
-          ))}
-        </div>
-        <div className="flex" style={{ borderTop: '1px solid var(--clay-line)' }}>
-          {words && <button type="button" className={act} style={{ color: ink }} onClick={() => { onClose(); void navigator.clipboard?.writeText(mask(m.text) ?? '').catch(() => {}) }}>Copy</button>}
-          {mine && <button type="button" className={act} style={{ color: 'var(--clay-danger-fg)' }} onClick={() => { onClose(); onDelete() }}>Delete</button>}
-          {!mine && <button type="button" className={act} style={{ color: 'var(--clay-danger-fg)' }} onClick={() => { onClose(); onReport() }}>Report</button>}
-        </div>
+    <div className="absolute inset-0 z-50" style={{ background: 'rgba(14,22,38,.28)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }} onMouseDown={(e) => e.preventDefault()} onClick={onClose}>
+      <div role="group" aria-label="React" onClick={(e) => e.stopPropagation()} className={`absolute flex items-center gap-1 rounded-full px-2 ${side}`} style={{ top: y - GAP - BAR_H, height: BAR_H, maxWidth: 'calc(100% - 32px)', background: 'var(--clay-surface)', boxShadow: '0 8px 28px rgba(14,22,38,.18)' }}>
+        {Object.entries(CHAT_REACTIONS).map(([k, e]) => (
+          <button key={k} type="button" aria-label={k} aria-pressed={chosen === k} onClick={() => { onClose(); void reactToMessage(pair, m.id, uid, chosen === k ? null : k).catch(() => {}) }} className="flex h-11 w-11 items-center justify-center rounded-full text-[26px] leading-none transition-transform active:scale-90" style={{ background: chosen === k ? 'var(--clay-accent-soft)' : undefined }}>{e}</button>
+        ))}
+      </div>
+      <div className={`pointer-events-none absolute inset-x-4 flex ${mine ? 'justify-end' : 'justify-start'}`} style={{ top: y }}>
+        <div className="max-w-[85%] overflow-hidden" style={{ maxHeight: msgH }}><BubbleBody pair={pair} m={m} mine={mine} name={name} /></div>
+      </div>
+      <div role="menu" aria-label="Message" onClick={(e) => e.stopPropagation()} className={`absolute overflow-hidden rounded-[18px] ${side}`} style={{ top: y + msgH + GAP, width: 230, background: 'var(--clay-surface)', boxShadow: '0 8px 28px rgba(14,22,38,.18)' }}>
+        <p className="px-4 pb-1 pt-3 text-[11.5px] font-semibold uppercase tracking-wide" style={{ color: dim }}>{when}</p>
+        {actions.map((a) => (
+          <button key={a.label} type="button" role="menuitem" className="flex w-full items-center gap-3.5 px-4 text-left text-[16px] font-medium active:opacity-60" style={{ height: ROW_H, color: a.danger ? 'var(--clay-danger-fg)' : ink }} onClick={() => { onClose(); a.run() }}>
+            {a.icon}{a.label}
+          </button>
+        ))}
       </div>
     </div>
   )
