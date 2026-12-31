@@ -33,7 +33,7 @@ export interface StreakWalk {
   current: number
   longest: number
   held: number
-  /** Practised days until the next freeze; null while holding the most. */
+  /** Practiced days until the next freeze; null while holding the most. */
   nextFreezeIn: number | null
   todayLit: boolean
   todayMinutes: number

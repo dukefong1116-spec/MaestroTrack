@@ -61,7 +61,7 @@ export async function getPracticeSessions(userId: string): Promise<PracticeSessi
  * those calculations look at.
  *
  * Without a bound this fetched a student's entire history forever, growing
- * every single day they practised.
+ * every single day they practiced.
  */
 const RECENT_SESSIONS = 800
 

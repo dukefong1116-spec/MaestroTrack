@@ -643,7 +643,7 @@ describe('pieces shared between a student and their teacher', () => {
     await assertSucceeds(pieces.deletePiece(id))
   })
 
-  it('but not in a stranger\'s, and not a piece that pretends to be practised', async () => {
+  it('but not in a stranger\'s, and not a piece that pretends to be practiced', async () => {
     asOtherTeacher()
     await assertFails(pieces.addPieceForStudent(ANA, 'Mr Diaz', 'Gavotte'))
     asTeacher()

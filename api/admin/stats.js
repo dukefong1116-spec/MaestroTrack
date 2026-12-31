@@ -51,7 +51,7 @@ export default handler(async (req) => {
 
   // Weekly series, oldest first.
   const weeks = Array.from({ length: WEEKS }, (_, i) => weekOf(now - (WEEKS - 1 - i) * 7 * DAY))
-  const series = new Map(weeks.map((w) => [w, { week: w, signups: 0, practisers: new Set(), sessions: 0, minutes: 0, recordings: 0 }]))
+  const series = new Map(weeks.map((w) => [w, { week: w, signups: 0, practicers: new Set(), sessions: 0, minutes: 0, recordings: 0 }]))
   for (const a of accounts) {
     const w = series.get(weekOf(Date.parse(a.metadata.creationTime)))
     if (w) w.signups++
@@ -59,7 +59,7 @@ export default handler(async (req) => {
   const perUser = new Map()
   for (const s of sessions) {
     const w = series.get(weekOf(Date.parse(s.date)))
-    if (w) { w.sessions++; w.minutes += s.durationMinutes || 0; w.practisers.add(s.userId) }
+    if (w) { w.sessions++; w.minutes += s.durationMinutes || 0; w.practicers.add(s.userId) }
     const u = perUser.get(s.userId) ?? { sessions: 0, minutes: 0, last: '' }
     u.sessions++
     u.minutes += s.durationMinutes || 0
@@ -113,7 +113,7 @@ export default handler(async (req) => {
       practised7: practisedIn(7), practised30: practisedIn(30),
       recordings: recordingsTotal,
     },
-    weeks: [...series.values()].map((w) => ({ ...w, practisers: w.practisers.size })),
+    weeks: [...series.values()].map((w) => ({ ...w, practicers: w.practicers.size })),
     providers, instruments, people,
   }
 })

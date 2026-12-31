@@ -15,7 +15,7 @@ export interface WidgetSnapshot {
   todayLit: boolean
   todayMinutes: number
   goalMinutes: number
-  /** Monday … Sunday: practised. */
+  /** Monday … Sunday: practiced. */
   week: boolean[]
   todayIndex: number
   streakGoal: number
@@ -76,7 +76,7 @@ let endTimer: ReturnType<typeof setTimeout> | undefined
 let piece = ''
 let lastState: LiveState | null = null
 
-/** The piece being practised, from the session page. */
+/** The piece being practiced, from the session page. */
 export function setLivePiece(title: string) {
   if (title === piece) return
   piece = title

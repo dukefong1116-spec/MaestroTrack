@@ -10,7 +10,7 @@ import { apiUrl } from '@/lib/native'
  * ADMIN_EMAILS, so anyone else who finds the address sees a refusal.
  */
 
-interface Week { week: string; signups: number; practisers: number; sessions: number; minutes: number; recordings: number }
+interface Week { week: string; signups: number; practicers: number; sessions: number; minutes: number; recordings: number }
 interface Person { name: string; email: string; role: string; instrument: string; joined: string; lastSeen: string; sessions8w: number; minutes8w: number; lastPractice: string }
 interface Stats {
   at: string
@@ -133,13 +133,13 @@ export default function AdminPage() {
             <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
               <Tile label="Accounts" value={t.accounts} sub={`${t.student} student${t.student === 1 ? '' : 's'} · ${t.teacher} teacher${t.teacher === 1 ? '' : 's'}${t.unknown ? ` · ${t.unknown} unfinished` : ''}`} />
               <Tile label="Opened the app, 7 days" value={t.active7} sub={`${t.active30} in 30 days`} />
-              <Tile label="Practised, 7 days" value={t.practised7} sub={`${t.practised30} in 30 days`} />
+              <Tile label="Practiced, 7 days" value={t.practised7} sub={`${t.practised30} in 30 days`} />
               <Tile label="Recordings" value={t.recordings} sub="all time" />
             </div>
 
             <div className="mt-3 grid gap-3 lg:grid-cols-2">
               <Bars title="New accounts per week" weeks={stats.weeks} pick={(w) => w.signups} />
-              <Bars title="People who practised, per week" weeks={stats.weeks} pick={(w) => w.practisers} />
+              <Bars title="People who practiced, per week" weeks={stats.weeks} pick={(w) => w.practicers} />
               <Bars title="Practice minutes per week" weeks={stats.weeks} pick={(w) => w.minutes} unit=" min" />
               <Bars title="Recordings per week" weeks={stats.weeks} pick={(w) => w.recordings} />
             </div>

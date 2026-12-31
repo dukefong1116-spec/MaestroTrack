@@ -120,12 +120,12 @@ export function weekXp(sessions, weekStart, holds) {
   let streak = 0
   for (let d = addDays(weekStart, -STREAK_LOOKBACK); d <= end; d = addDays(d, 1)) {
     const minutes = byDay.get(d) ?? 0
-    const practised = minutes >= DAY_MIN
+    const practiced = minutes >= DAY_MIN
     // A lesson day, frozen day or comeback day holds the streak: it
     // neither breaks it nor adds to it.
-    streak = practised ? streak + 1 : held.has(d) ? streak : 0
+    streak = practiced ? streak + 1 : held.has(d) ? streak : 0
     if (d < weekStart) continue
-    const bonus = practised ? DAY_BONUS + (streak >= STREAK_DAYS ? STREAK_BONUS : 0) : 0
+    const bonus = practiced ? DAY_BONUS + (streak >= STREAK_DAYS ? STREAK_BONUS : 0) : 0
     const dayXp = Math.min(minutes, DAILY_CAP) + bonus
     days.push({ date: d, minutes, counted: Math.min(minutes, DAILY_CAP), bonus, streak, xp: dayXp })
     xp += dayXp
@@ -135,7 +135,7 @@ export function weekXp(sessions, weekStart, holds) {
 
 /**
  * The streak as it stands on `today`, from weekXp's day lines. A streak is
- * still alive on a day not yet practised: it only breaks once that day is
+ * still alive on a day not yet practiced: it only breaks once that day is
  * over. Never more than the lines can see — at most a week plus six days.
  */
 export function streakOn(days, today) {

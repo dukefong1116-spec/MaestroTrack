@@ -61,7 +61,7 @@ export default function Sidebar() {
         )}
       </div>
 
-      {/* Level + XP — students only; teachers don't practise in-app */}
+      {/* Level + XP — students only; teachers don't practice in-app */}
       {role !== 'teacher' && !collapsed && (
         <div className="px-4 pb-4">
           <div className="mb-1.5 flex items-baseline justify-between">

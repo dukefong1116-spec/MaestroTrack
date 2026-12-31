@@ -114,7 +114,7 @@ export default function AssignmentCard({
         {progress.tracked && (
           <div className="mt-3">
             <div className="mb-1 flex items-baseline justify-between text-[10.5px]" style={{ color: 'var(--clay-dim)' }}>
-              <span>{progress.minutesDone} / {assignment.targetMinutes} min practised</span>
+              <span>{progress.minutesDone} / {assignment.targetMinutes} min practiced</span>
               {progress.targetMet && (
                 <span className="flex items-center gap-1" style={{ color: 'var(--clay-success-fg)' }}>
                   <Sticker name="check" size={11} tone="accent" /> target met

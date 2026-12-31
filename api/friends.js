@@ -10,7 +10,7 @@
  *   block    { friend }         remove, and never again by code
  *   unblock  { friend }
  *   duet     { friend, on, tzOffset }  invite to (or accept) a duet streak, or stop one
- *   nudge    { friend, tzOffset }      a push asking them to practise today (limited)
+ *   nudge    { friend, tzOffset }      a push asking them to practice today (limited)
  *   report   { friend, reason } to help@, with the last messages
  *
  * GET /f/:code (vercel.json rewrites it here) is the invite link: the
@@ -52,7 +52,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 async function invitePage(req, res) {
   const code = new URL(req.url, 'http://x').searchParams.get('code') ?? ''
   const owner = await F.codeOwner(code).catch(() => null)
-  const title = owner ? `${owner.name} wants to practise with you` : 'Practise with a friend on Femata'
+  const title = owner ? `${owner.name} wants to practice with you` : 'Practice with a friend on Femata'
   const description = owner
     ? `Join ${owner.name} on Femata and keep a duet streak going together.`
     : 'Keep a duet streak going with a friend on Femata.'

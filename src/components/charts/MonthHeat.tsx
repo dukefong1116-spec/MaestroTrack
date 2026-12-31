@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { endOfMonth, format, getDay, startOfMonth } from 'date-fns'
 
 /**
- * This month as a calendar: each day tinted by how much was practised —
+ * This month as a calendar: each day tinted by how much was practiced —
  * solid at the daily goal, soft under it, blank when nothing. Monday first.
  */
 export default function MonthHeat({ sessions, goal, now = new Date() }: {

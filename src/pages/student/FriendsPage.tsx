@@ -113,7 +113,7 @@ export default function FriendsPage() {
     const canNudge = v.on && v.me && !v.them
     const note = canNudge && nudged ? nudgeAgain(nudges) : said[v.friend]
     const status = v.on ? (v.me && v.them ? 'Both played today' : v.me ? `Waiting for ${name}` : v.them ? `${name} played · your turn` : 'Nobody’s played yet')
-      : v.invite === 'them' ? 'Wants to start a duet' : v.invite === 'me' ? 'Duet invite sent' : v.them ? 'Practised today' : 'Friends'
+      : v.invite === 'them' ? 'Wants to start a duet' : v.invite === 'me' ? 'Duet invite sent' : v.them ? 'Practiced today' : 'Friends'
     return (
       <div key={v.friend} className="relative p-4" style={{ ...card, ...(t ? { background: t.bg, boxShadow: 'none' } : {}) }}>
         {t && <Grain o={0.07} />}
@@ -178,7 +178,7 @@ export default function FriendsPage() {
             <div className="flex items-center gap-3 overflow-hidden rounded-[var(--clay-r-md)] p-4" style={{ background: 'radial-gradient(120% 120% at 20% 0%, #1D3B6B 0%, #0E2347 70%)', color: '#F5F1E6' }}>
               <Femata mood="excited" tone="glow" onDark size={64} />
               <div className="min-w-0 flex-1">
-                <p className="text-[16px] font-medium">Practise with a friend</p>
+                <p className="text-[16px] font-medium">Practice with a friend</p>
               </div>
               <Chip kind="solid" onClick={() => setInviting(true)}>Invite</Chip>
             </div>

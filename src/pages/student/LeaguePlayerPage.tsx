@@ -206,7 +206,7 @@ function WeekChart({ theirs, yours }: { theirs: number[]; yours: number[] | null
   const shown = (new Date().getDay() + 6) % 7 + 1
   const line = (d: number[]) => d.slice(0, shown).map((v, i) => `${x(i)},${y(v)}`).join(' ')
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full" role="img" aria-label="Minutes practised each day this week">
+    <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full" role="img" aria-label="Minutes practiced each day this week">
       {[0, top / 2, top].map((v) => (
         <g key={v}>
           <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--clay-line)" />

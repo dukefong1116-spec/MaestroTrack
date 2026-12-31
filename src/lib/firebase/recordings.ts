@@ -134,7 +134,7 @@ export async function uploadRecording(
 /**
  * Marks takes as handed in, which is what makes them readable by the
  * student's teacher. Recordings are private until this is called — a
- * student records freely while practising, and chooses what is heard.
+ * student records freely while practicing, and chooses what is heard.
  */
 export async function shareRecordings(ids: string[]): Promise<void> {
   await Promise.all(

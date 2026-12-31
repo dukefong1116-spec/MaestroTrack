@@ -49,7 +49,7 @@ export default function FeedCard({ card, person, me, first }: { card: FriendCard
         <div className="min-w-0 flex-1">
           <p className="text-[12px] font-bold uppercase tracking-widest" style={{ color: '#8FC9F2' }}>{mine ? 'You' : firstOf(person)} · {when}</p>
           <p className="text-[17px] font-bold leading-snug">{card.big.label}</p>
-          <p className="text-[12.5px]" style={{ color: '#B9C8E6' }}>{card.minutes} min practised</p>
+          <p className="text-[12.5px]" style={{ color: '#B9C8E6' }}>{card.minutes} min practiced</p>
           {chips(true)}
         </div>
       </div>

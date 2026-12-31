@@ -67,7 +67,7 @@ export default function FreezeMoment({ open, streak, days, remaining, onDismiss 
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 1.45, duration: 0.4 }}
         >
-          You missed {missed}, so a freeze kept your {streak}-day streak safe. Practise today to thaw it.
+          You missed {missed}, so a freeze kept your {streak}-day streak safe. Practice today to thaw it.
         </motion.p>
 
         <motion.p

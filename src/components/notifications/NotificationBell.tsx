@@ -223,7 +223,7 @@ export default function NotificationBell({ label, floating, rail }: {
               emptyText={
                 profile?.role === 'teacher'
                   ? 'Nothing new from your students.'
-                  : 'Nothing new. Go and practise something.'
+                  : 'Nothing new. Go and practice something.'
               }
               readAt={profile?.notificationsReadAt}
               anchor={anchor}

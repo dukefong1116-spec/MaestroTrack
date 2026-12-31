@@ -22,7 +22,7 @@ export const REACTIONS: { k: Reaction; label: string }[] = [
 ]
 
 /** The only words a kid pair can send — the rules hold the same list. */
-export const QUICK_REPLIES = ['Bravo!', 'Your turn!', 'Same time tomorrow?', 'Practising now', 'Done for today', 'Nice!'] as const
+export const QUICK_REPLIES = ['Bravo!', 'Your turn!', 'Same time tomorrow?', 'Practicing now', 'Done for today', 'Nice!'] as const
 
 /** Femata stickers a friend can send — the rules hold the same list. */
 export const FRIEND_STICKERS = ['happy', 'excited', 'proud', 'wink', 'in-love', 'celebrate', 'cool', 'sleepy'] as const

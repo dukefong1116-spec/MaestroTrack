@@ -9,7 +9,7 @@
  * Vercel's functions load this file as it is, like league/rules.js.
  *
  * A day is a calendar date, 'yyyy-MM-dd', in each friend's own time zone —
- * the same `date` a session carries. A friend covers a day by practising
+ * the same `date` a session carries. A friend covers a day by practicing
  * DUET_MIN timer minutes on it, or by a day their own streak holds anyway
  * (a freeze, a lesson day, a comeback). A duet day counts when both have
  * covered the same date.
@@ -104,7 +104,7 @@ export function milestoneFor(count) {
 }
 
 /**
- * The server's update to a friendship after either friend practised.
+ * The server's update to a friendship after either friend practiced.
  * `practice[uid]` is { covered: string[], today: string, tz: number }.
  */
 export function duetAfter(f, practice) {

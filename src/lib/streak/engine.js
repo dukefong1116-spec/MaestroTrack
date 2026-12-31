@@ -14,7 +14,7 @@
  *    friends (`bonus`, a count the server keeps) come on top, and are
  *    spent only once the earned ones are gone.
  *  - A comeback: one missed day with nothing to cover it, then the next
- *    two days practised, brings the old streak back — once a month.
+ *    two days practiced, brings the old streak back — once a month.
  *    The missed day is then recorded as repaired and holds like a freeze.
  *
  * Rules change only from tomorrow (the app writes them that way), and each
@@ -131,8 +131,8 @@ function walk({ sessions = [], rules = [], frozen = [], repaired = [], today, bo
     days: [],
   }
 
-  const practised = [...totals.keys()].sort()
-  const first = practised[0] ?? null
+  const practiced = [...totals.keys()].sort()
+  const first = practiced[0] ?? null
   if (first === null) return out
 
   let streak = 0
@@ -142,20 +142,20 @@ function walk({ sessions = [], rules = [], frozen = [], repaired = [], today, bo
   let extra = Math.max(0, Math.floor(Number(bonus) || 0))
   let lastMissed = null
   let lastBreak = null
-  let next = 0 // index into `practised` of the next practised day from `d`
+  let next = 0 // index into `practiced` of the next practiced day from `d`
   // Recent days are always walked one by one (the calendar, freezes and
   // comebacks read them). Before that, a long empty stretch is jumped.
   const recent = addDays(today, -SKIP_AFTER)
 
   for (let d = first; d <= today; d = addDays(d, 1)) {
-    while (next < practised.length && practised[next] < d) next++
-    // Nothing practised for a long while, and no streak running: every day
-    // up to the next practised one (or the recent window) is a plain miss
+    while (next < practiced.length && practiced[next] < d) next++
+    // Nothing practiced for a long while, and no streak running: every day
+    // up to the next practiced one (or the recent window) is a plain miss
     // that changes nothing but "last missed". Jumped in one step: a single
     // mistyped date years back used to make this walk hundreds of
     // thousands of days, many times over, and froze the app.
     if (streak === 0 && d < recent) {
-      const to = practised[next] !== undefined && practised[next] < recent ? practised[next] : recent
+      const to = practiced[next] !== undefined && practiced[next] < recent ? practiced[next] : recent
       if (to > addDays(d, SKIP_AFTER)) {
         let last = addDays(to, -1)
         for (let k = 0; k < 7 && ruleOn(plan, last).lessonDay === dowOf(last); k++) last = addDays(last, -1)
@@ -199,7 +199,7 @@ function walk({ sessions = [], rules = [], frozen = [], repaired = [], today, bo
   out.nextFreezeIn = held >= MAX_FREEZES ? null : DAYS_PER_FREEZE - (streak % DAYS_PER_FREEZE)
   out.todayLit = out.days[out.days.length - 1].status === 'done'
 
-  // The flame wears ice from a frozen day until it is practised again;
+  // The flame wears ice from a frozen day until it is practiced again;
   // a lesson day in between does not thaw it.
   if (!out.todayLit) {
     for (let i = out.days.length - 2; i >= 0; i--) {

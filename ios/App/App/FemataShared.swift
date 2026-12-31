@@ -43,7 +43,7 @@ struct FemataSnapshot: Codable {
     var todayLit: Bool
     var todayMinutes: Int
     var goalMinutes: Int
-    var week: [Bool]            // Monday … Sunday, practised
+    var week: [Bool]            // Monday … Sunday, practiced
     var todayIndex: Int         // 0 = Monday
     var streakGoal: Int
     /// The streak is held by a freeze: not lit today, but not lost.
@@ -77,7 +77,7 @@ struct FemataSnapshot: Codable {
     }
 
     /// The same numbers, carried past midnight: a new day has nothing
-    /// practised yet, and the week strip moves on.
+    /// practiced yet, and the week strip moves on.
     func asOf(_ date: Date) -> FemataSnapshot {
         let today = FemataSnapshot.dayString(date)
         guard today != day else { return self }

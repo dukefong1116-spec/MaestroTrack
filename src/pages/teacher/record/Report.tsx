@@ -103,7 +103,7 @@ export default function Report({ m, sessions, studio }: { m: Member; sessions: P
       {r.moved.length ? <ul className="list-disc space-y-0.5 pl-5 text-[13.5px]" style={{ color: 'var(--clay-ink-soft)' }}>{r.moved.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="text-[13.5px]" style={{ color: 'var(--clay-dim)' }}>Add pieces in the Repertoire tab to see them here.</p>}
       <h3 className="mb-1.5 mt-5 text-[14px] font-bold" style={{ color: 'var(--clay-ink)' }}>From you</h3>
       <textarea rows={4} value={note} onChange={(e) => setNote(e.target.value)} className="w-full rounded-xl border-0 p-3 text-[14px] outline-none" style={{ background: 'var(--clay-bg)', color: 'var(--clay-ink)' }}
-        placeholder={`${first} has made steady progress: the pulse is much more secure. Next: clean left-hand fingering, and practising slowly before speeding up.`} />
+        placeholder={`${first} has made steady progress: the pulse is much more secure. Next: clean left-hand fingering, and practicing slowly before speeding up.`} />
       <div className="mt-3 flex flex-wrap gap-2">
         <Btn kind="primary" onClick={print}>Print or save as PDF</Btn>
         <Btn kind="soft" onClick={async () => { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1600) } catch { /* clipboard blocked */ } }}>{copied ? 'Copied' : 'Copy as text'}</Btn>

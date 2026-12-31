@@ -153,7 +153,7 @@ function GoalFlow({ mode, reached, from, goal, streak, firstName, onCommit, onCl
                   <Rise delay={0.65}><div className="mt-2 text-[64px] font-black leading-none" style={{ color: '#F2852A' }}>{Math.max(1, streak)}</div></Rise>
                   <Rise delay={0.8}><div className="text-[26px] font-black" style={{ color: '#F2852A' }}>day streak!</div></Rise>
                   <Rise delay={1}><p className="mt-4 max-w-[300px] text-[15px] font-bold" style={{ color: 'var(--clay-dim)' }}>
-                    A streak counts the days you've practised in a row.
+                    A streak counts the days you've practiced in a row.
                   </p></Rise>
                   <Rise delay={1.25} className="mb-auto mt-8 flex flex-col items-center">
                     <Bubble>{streak <= 1 ? "Day one, done! Let's pick a goal." : "You're on a roll! Let's pick a goal."}</Bubble>

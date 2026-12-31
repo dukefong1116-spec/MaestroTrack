@@ -142,7 +142,7 @@ export default function LeaguePage({ embedded = false }: { embedded?: boolean })
                 ? `${streak}-day league streak · bonus on, +${STREAK_BONUS} a day`
                 : streak > 0
                   ? `${streak}-day league streak · bonus in ${STREAK_DAYS - streak} days`
-                  : `Practise ${STREAK_DAYS} days in a row for a bonus`}
+                  : `Practice ${STREAK_DAYS} days in a row for a bonus`}
             </span>
           </span>
         )}
@@ -151,8 +151,8 @@ export default function LeaguePage({ embedded = false }: { embedded?: boolean })
 
       <Modal open={howOpen} onClose={() => setHowOpen(false)} title="How weekly XP works" size="sm">
         <ul className="space-y-2.5 text-[13.5px] leading-snug" style={{ color: 'var(--clay-dim)' }}>
-          <li><b style={{ color: 'var(--clay-ink)' }}>1 XP a minute</b> you practise with the timer, up to {DAILY_CAP} minutes a day.</li>
-          <li><b style={{ color: 'var(--clay-ink)' }}>+{DAY_BONUS} XP</b> for each day you practise at least {DAY_MIN} minutes.</li>
+          <li><b style={{ color: 'var(--clay-ink)' }}>1 XP a minute</b> you practice with the timer, up to {DAILY_CAP} minutes a day.</li>
+          <li><b style={{ color: 'var(--clay-ink)' }}>+{DAY_BONUS} XP</b> for each day you practice at least {DAY_MIN} minutes.</li>
           <li><b style={{ color: 'var(--clay-ink)' }}>+{STREAK_BONUS} more</b> a day once you're on a {STREAK_DAYS}-day league streak: {DAY_MIN}+ timer minutes a day. Your lesson day and freezes keep it going.</li>
           <li>Only timer sessions count. Sessions typed into your log don't.</li>
           <li>Each week ends Sunday at midnight. The top of your room moves up a tier, the bottom moves down. In Fortissimo, the top {MAESTRO_PLACES} finish as Maestro.</li>
@@ -179,8 +179,8 @@ export default function LeaguePage({ embedded = false }: { embedded?: boolean })
           <Empty
             mood="excited"
             title="Join this week's league"
-            text={`Practise with the timer to join a ${theme.name} room. Your first session this week puts you in.`}
-            action={<Link to="/student/session" className="rounded-full px-5 py-2.5 text-[13.5px] font-bold" style={{ background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}>Start practising</Link>}
+            text={`Practice with the timer to join a ${theme.name} room. Your first session this week puts you in.`}
+            action={<Link to="/student/session" className="rounded-full px-5 py-2.5 text-[13.5px] font-bold" style={{ background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}>Start practicing</Link>}
           />
         ) : (
           <>

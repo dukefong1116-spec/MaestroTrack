@@ -28,17 +28,17 @@ describe('week strip', () => {
     expect(s.filter((x) => x.isToday)).toHaveLength(1)
   })
 
-  it('flags the practised day', () => {
-    expect(s.find((x) => x.date === d(0))?.practised).toBe(true)
+  it('flags the practiced day', () => {
+    expect(s.find((x) => x.date === d(0))?.practiced).toBe(true)
   })
 
-  it('distinguishes frozen from practised', () => {
+  it('distinguishes frozen from practiced', () => {
     const t = strip([S(d(0)), S(d(2))], [d(1)])
     expect(t.find((x) => x.date === d(1))?.frozen).toBe(true)
-    expect(t.find((x) => x.date === d(1))?.practised).toBe(false)
+    expect(t.find((x) => x.date === d(1))?.practiced).toBe(false)
   })
 
-  it('does not mark a practised day as frozen even if both are recorded', () => {
+  it('does not mark a practiced day as frozen even if both are recorded', () => {
     expect(strip([S(d(0))], [d(0)]).find((x) => x.date === d(0))?.frozen).toBe(false)
   })
 

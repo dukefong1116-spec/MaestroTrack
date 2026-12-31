@@ -39,7 +39,7 @@ export default function Repertoire({ m }: { m: Member }) {
   }))
   function add() {
     if (!title.trim()) return
-    // A piece goes into their own Library, where they practise it and get
+    // A piece goes into their own Library, where they practice it and get
     // told it arrived; a skill (or a student not on the app) stays here.
     if (kind === 'piece' && linked && m.uid) {
       void addPieceForStudent(m.uid, profile?.displayName ?? '', title.trim().slice(0, 120)).then(() => haptic('success'))

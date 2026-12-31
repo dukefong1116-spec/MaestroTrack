@@ -116,7 +116,7 @@ export default function ShareStudio({ request, onClose }: { request: ShareReques
   const formats = request.reddit ? [...FORMATS, { id: 'reddit' as const, label: 'Reddit' }] : FORMATS
   const reddit = format === 'reddit'
   // A title to post it with: the picture carries no words to copy.
-  const redditTitle = `Day ${fields.streakDays ?? 0} of practising ${request.reddit?.instrument ?? 'music'} every day`
+  const redditTitle = `Day ${fields.streakDays ?? 0} of practicing ${request.reddit?.instrument ?? 'music'} every day`
 
   const dests: { id: string; label: string; icon: React.ReactNode; bg: string; fg: string; run: () => void; hide?: boolean }[] = [
     {

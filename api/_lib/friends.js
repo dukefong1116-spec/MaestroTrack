@@ -406,7 +406,7 @@ function quietEnds(tz, q, nowMs) {
 }
 
 /**
- * A push asking a friend to practise today. Two a day to one friend (by
+ * A push asking a friend to practice today. Two a day to one friend (by
  * their calendar), three hours apart, six a day to everyone (by yours),
  * only while they haven't played today, never in their quiet hours, and
  * never to someone who has nudges off. Says how many are left and when
@@ -463,7 +463,7 @@ export async function nudge(uid, friend, { tzOffset = 0, nowMs = Date.now() } = 
 /* ── the recount ───────────────────────────────────────────────────── */
 
 /**
- * After `uid` practised: every friendship of theirs gets fresh days, a
+ * After `uid` practiced: every friendship of theirs gets fresh days, a
  * recounted duet and both people's current
  * names and pictures. Milestones and invite rewards happen here too.
  */

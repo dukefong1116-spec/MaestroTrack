@@ -14,7 +14,7 @@ describe('streakRisk', () => {
     expect(streakRisk([], 0, 0, at('2026-09-10T22:00:00')).level).toBe('none')
   })
 
-  it('is silent once today has been practised', () => {
+  it('is silent once today has been practiced', () => {
     const r = streakRisk([sess('2026-09-10')], 5, 0, at('2026-09-10T22:00:00'))
     expect(r.level).toBe('none')
   })

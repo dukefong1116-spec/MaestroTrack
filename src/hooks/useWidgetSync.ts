@@ -46,13 +46,13 @@ export function useStudentWidgets(enabled: boolean) {
   const lessons = usePracticeStore((s) => s.lessons)
   const on = enabled && isNativeApp && !!profile
 
-  const practised = useMemo(() => new Set(sessions.map((s) => s.date)), [sessions])
+  const practiced = useMemo(() => new Set(sessions.map((s) => s.date)), [sessions])
   useEffect(() => {
     if (!on || !profile) return
     const { monday, index } = weekOf(live.today)
     const week = Array.from({ length: 7 }, (_, i) => {
       const d = addDays(monday, i)
-      return i === index ? live.todayLit : practised.has(d)
+      return i === index ? live.todayLit : practiced.has(d)
     })
     updateWidgets({
       role: 'student',
@@ -69,7 +69,7 @@ export function useStudentWidgets(enabled: boolean) {
       toReview: 0,
       ...lessonsAhead(lessons, profile.teacherName),
     })
-  }, [on, profile, live, practised, lessons])
+  }, [on, profile, live, practiced, lessons])
 }
 
 /** Keeps the teacher's widgets current: the next lesson and what's waiting. */

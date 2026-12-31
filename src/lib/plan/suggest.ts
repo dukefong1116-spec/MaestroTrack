@@ -14,7 +14,7 @@ export function stepId(): string {
 /**
  * What the plan could hold next, offered as chips: the teacher's open work
  * first, then the pieces gone longest without practice, then the categories
- * least practised this week. Anything already in the plan is left out.
+ * least practiced this week. Anything already in the plan is left out.
  */
 export function suggestSteps(input: {
   pieces: Piece[]

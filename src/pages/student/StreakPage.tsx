@@ -52,7 +52,7 @@ export default function StreakPage() {
   const ruleState = useMemo(() => currentRules(profile?.streakRules, today), [profile?.streakRules, today])
   const chosen = ruleState.next ?? ruleState.now
 
-  /** The last 35 days, for the Reddit picture: practised, kept (lesson day, freeze) or not. */
+  /** The last 35 days, for the Reddit picture: practiced, kept (lesson day, freeze) or not. */
   const redditStreak = () => {
     const calendar: number[] = []
     for (let i = 34; i >= 0; i--) {
@@ -60,8 +60,8 @@ export default function StreakPage() {
       d.setDate(d.getDate() - i)
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
       const day = byDate.get(key)
-      const practised = day && (day.status === 'done' || (day.status === 'today' && live.todayLit) || day.minutes > 0)
-      calendar.push(practised ? 1 : day && (day.status === 'lesson' || day.status === 'frozen' || day.status === 'repaired') ? 2 : 0)
+      const practiced = day && (day.status === 'done' || (day.status === 'today' && live.todayLit) || day.minutes > 0)
+      calendar.push(practiced ? 1 : day && (day.status === 'lesson' || day.status === 'frozen' || day.status === 'repaired') ? 2 : 0)
     }
     const instrument = (profile?.instrumentName || (profile?.instrument ? INSTRUMENT_THEMES[profile.instrument]?.label : '') || '').toLowerCase()
     return { calendar, ...(instrument ? { instrument } : {}) }
@@ -76,12 +76,12 @@ export default function StreakPage() {
   const sub = live.todayLit
     ? "Today's lit. See you tomorrow."
     : live.flameFrozen
-      ? `Frozen. Practise ${amount} to thaw it.`
+      ? `Frozen. Practice ${amount} to thaw it.`
       : lessonToday
         ? 'Lesson day: your streak holds today. Practice still counts.'
         : live.current > 0
-          ? `Practise ${amount} to light today.`
-          : 'Practise today to start a streak.'
+          ? `Practice ${amount} to light today.`
+          : 'Practice today to start a streak.'
 
   async function choose(next: RuleChoice) {
     setSaving(true)
@@ -140,7 +140,7 @@ export default function StreakPage() {
           {comeback && (
             <div className="mt-3 rounded-2xl px-4 py-3" style={{ background: 'rgba(242,163,58,.14)', color: '#9A5A0C' }}>
               <p className="flex items-center gap-1.5 text-[13.5px] font-semibold"><RotateCcw size={14} /> Bring back your {comeback.restore}-day streak</p>
-              <p className="mt-0.5 text-[12.5px]">{comeback.done === 0 ? "Practise today and tomorrow, and it's back." : "Practise today and it's back. 1 of 2 done."} One comeback a month.</p>
+              <p className="mt-0.5 text-[12.5px]">{comeback.done === 0 ? "Practice today and tomorrow, and it's back." : "Practice today and it's back. 1 of 2 done."} One comeback a month.</p>
             </div>
           )}
         </Block>
@@ -187,7 +187,7 @@ export default function StreakPage() {
             ))}
           </div>
           <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11.5px]" style={{ color: 'var(--clay-dim)' }}>
-            <span className="flex items-center gap-1"><StreakFlame streak={9} size={12} still /> practised</span>
+            <span className="flex items-center gap-1"><StreakFlame streak={9} size={12} still /> practiced</span>
             <span className="flex items-center gap-1" style={{ color: ICE }}><Snowflake size={12} /> frozen</span>
             <span className="flex items-center gap-1"><Music size={12} /> lesson day</span>
           </div>
@@ -263,7 +263,7 @@ function DayCell({ date, day, today, lesson }: { date: string; day?: StreakDay; 
 
   if (status === 'done') {
     return (
-      <span className={base} title={`${date} · practised`} style={isToday ? { boxShadow: '0 0 0 1.5px var(--clay-accent)' } : undefined}>
+      <span className={base} title={`${date} · practiced`} style={isToday ? { boxShadow: '0 0 0 1.5px var(--clay-accent)' } : undefined}>
         <StreakFlame streak={Math.max(1, day!.streak)} size={20} still />
       </span>
     )

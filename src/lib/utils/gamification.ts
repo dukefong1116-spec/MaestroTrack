@@ -14,7 +14,7 @@ import type { PracticeSession } from '@/types'
 export type StreakState =
   | 'started'    // first day of a new streak
   | 'extended'   // streak grew
-  | 'same-day'   // already practised today; streak unchanged
+  | 'same-day'   // already practiced today; streak unchanged
   | 'restarted'  // had a streak before, broke it, starting again
   | 'backdated'  // logged for a past date — no streak claim
   | 'short'      // today, but not yet up to your daily minimum
@@ -159,7 +159,7 @@ export function rewardCopy(r: SessionReward): { headline: string; sub: string } 
   if (r.streakState === 'same-day') {
     return {
       headline: `Session ${r.sessionsToday} today`,
-      sub: `${r.minutesToday} minutes practised today.`,
+      sub: `${r.minutesToday} minutes practiced today.`,
     }
   }
   if (r.milestone) {

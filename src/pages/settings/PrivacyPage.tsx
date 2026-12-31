@@ -78,20 +78,20 @@ export default function PrivacyPage() {
           <ul className="-my-2">
             {child ? (
               <>
-                <Line can>Your parent sees how much you practise, your pieces and your recordings</Line>
+                <Line can>Your parent sees how much you practice, your pieces and your recordings</Line>
                 <Line can={false}>Nobody else sees anything until you’re 13</Line>
               </>
             ) : isTeacher ? (
               <>
-                <Line can>How long each student practised, and how consistently</Line>
+                <Line can>How long each student practiced, and how consistently</Line>
                 <Line can>Assignments you set, and what is handed in to you</Line>
-                <Line can={false}>Their practice notes — what they wrote while practising</Line>
+                <Line can={false}>Their practice notes — what they wrote while practicing</Line>
                 <Line can={false}>Recordings they did not hand in</Line>
                 <Line can={false}>Anything from a student who has not joined your studio</Line>
               </>
             ) : (
               <>
-                <Line can>How long you practised, and how consistently</Line>
+                <Line can>How long you practiced, and how consistently</Line>
                 <Line can>Work you hand in, and recordings you attach to it</Line>
                 <Line can={false}>Your practice notes — nobody sees the thoughts pad</Line>
                 <Line can={false}>Recordings you have not handed in</Line>

@@ -93,7 +93,7 @@ export default function Practice({ m, sessions, summary }: { m: Member; sessions
               <PracticeBarChart data={daily} color="var(--clay-accent)" />
             </div>
             <div className="p-5 sm:px-6" style={{ boxShadow: '0 1px 0 var(--clay-line)' }}>
-              <p className="mb-3 text-[12px] font-bold uppercase tracking-wide" style={{ color: 'var(--clay-dim)' }}>What they practise</p>
+              <p className="mb-3 text-[12px] font-bold uppercase tracking-wide" style={{ color: 'var(--clay-dim)' }}>What they practice</p>
               <CategoryPieChart data={cats} />
             </div>
           </div>

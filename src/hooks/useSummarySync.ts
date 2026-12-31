@@ -6,7 +6,7 @@ import { writeSummaries } from '@/lib/firebase/summary'
 
 /**
  * Why the last write failed, if it did. Read by the teacher's empty state,
- * which otherwise cannot tell "this student has not practised" from "the
+ * which otherwise cannot tell "this student has not practiced" from "the
  * database refused to store the figures".
  */
 let lastError: string | null = null
@@ -23,7 +23,7 @@ export function summaryWriteError(): string | null {
  * stops being true the moment this moves to a Cloud Function, with no
  * change to anything that reads it.
  *
- * It also backfills: a student who has practised for months but never had
+ * It also backfills: a student who has practiced for months but never had
  * a summary gets one on their next visit, so nothing looks empty to their
  * teacher while they wait for the next session to be logged.
  */

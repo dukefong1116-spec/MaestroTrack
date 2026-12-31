@@ -45,7 +45,7 @@ describe('the streak in the celebration', () => {
     expect(reward(days(1, 5), 20).freezeEarned).toBeNull()
   })
   it('a comeback, day one then done — with the freeze its streak earns', () => {
-    // A 5-day run, missed back(2), practised back(1): today completes it.
+    // A 5-day run, missed back(2), practiced back(1): today completes it.
     const before = [S(back(1)), ...days(3, 7)]
     const r = reward(before, 20)
     expect(r).toMatchObject({ restored: 7, streakAfter: 7, freezeEarned: 1 })

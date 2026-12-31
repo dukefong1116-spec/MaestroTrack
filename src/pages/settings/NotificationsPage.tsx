@@ -97,13 +97,13 @@ export default function NotificationsPage() {
             <Block>
               <Legend
                 title="Daily reminder"
-                hint={prefs.reminderEnabled ? `Every day at ${prefs.reminderTime}, unless you’ve already practised.` : 'Around when you usually practise, unless you already have. Pick a set time instead?'}
+                hint={prefs.reminderEnabled ? `Every day at ${prefs.reminderTime}, unless you’ve already practiced.` : 'Around when you usually practice, unless you already have. Pick a set time instead?'}
               />
             </Block>
             <ToggleRow
               icon={<Clock size={19} />}
               label="At a set time"
-              hint={prefs.reminderEnabled ? `At ${prefs.reminderTime}` : 'Learns from when you practise'}
+              hint={prefs.reminderEnabled ? `At ${prefs.reminderTime}` : 'Learns from when you practice'}
               checked={prefs.reminderEnabled}
               onChange={(next) => void set({ reminderEnabled: next })}
             />

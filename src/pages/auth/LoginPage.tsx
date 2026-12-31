@@ -170,7 +170,7 @@ export default function LoginPage() {
           <span className="text-[20px] font-bold">Femata</span>
         </div>
         <div className="flex flex-1 flex-col justify-center">
-          <h1 className="text-[44px] font-bold leading-[1.08]">Practise a little.<br />Every day.</h1>
+          <h1 className="text-[44px] font-bold leading-[1.08]">Practice a little.<br />Every day.</h1>
           <p className="mt-4 max-w-[440px] text-[17px] leading-relaxed" style={{ opacity: 0.9 }}>
             Time your practice, record takes, plan the next session and keep your streak going — with your teacher in the loop.
           </p>

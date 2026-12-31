@@ -62,7 +62,7 @@ export default function FriendsMoment({ minutesBefore, onDone }: { minutesBefore
         {hero && <Hero v={hero} me={me} ignite={!wasMine} reduced={!!reduced} />}
         <p className="text-[12px] font-medium uppercase tracking-[.16em]" style={{ color: 'var(--clay-accent-ink)' }}>Your friends today</p>
         <h2 className="mt-1 text-[26px] font-semibold leading-tight">
-          {views.some((v) => v.on && v.me && v.them) ? 'Duets lit 🔥' : views.some((v) => v.on && v.me) ? 'Your half is done!' : views.some((v) => v.on) ? `${DUET_MIN} minutes lights your half` : 'Practise together'}
+          {views.some((v) => v.on && v.me && v.them) ? 'Duets lit 🔥' : views.some((v) => v.on && v.me) ? 'Your half is done!' : views.some((v) => v.on) ? `${DUET_MIN} minutes lights your half` : 'Practice together'}
         </h2>
 
         <div className="mt-5 space-y-3">
@@ -98,7 +98,7 @@ function Row({ v, me, i, reduced, ignite, nudged }: {
     return () => clearTimeout(t)
   }, [ignite, i, reduced])
   const name = firstOf(v.person)
-  const status = !v.on ? (v.them ? `${name} practised today` : `${name} hasn’t practised yet`)
+  const status = !v.on ? (v.them ? `${name} practiced today` : `${name} hasn’t practiced yet`)
     : v.me && v.them ? `${v.count}-day duet` : `${name}’s turn · ${v.count}-day duet`
 
   return (

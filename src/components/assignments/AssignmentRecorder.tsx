@@ -14,7 +14,7 @@ import { startNativeRecording, stopNativeRecording } from '@/lib/audio/nativeRec
 /**
  * Record a take for an assignment, here and now.
  *
- * Picking from earlier takes covers the musician who has already practised
+ * Picking from earlier takes covers the musician who has already practiced
  * and wants to submit the best one. This covers the other half: sitting
  * with the instrument, reading an assignment that asks to hear it, and
  * wanting to play it rather than go and start a practice session first.

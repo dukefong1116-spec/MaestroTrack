@@ -68,7 +68,7 @@ extension FemataSnapshot {
         return hour >= 19 ? "FemataThinking" : "FemataSleepy"
     }
     var line: String {
-        if isFrozen { return "Frozen. Practise to thaw it" }
+        if isFrozen { return "Frozen. Practice to thaw it" }
         if todayLit { return todayMinutes >= goalMinutes ? "Goal done. See you tomorrow!" : "Today's lit!" }
         return streak > 0 ? "\(min(minutesLeft, 10) == 0 ? 10 : min(minutesLeft, 10)) min keeps it going" : "Start a streak today"
     }
@@ -179,7 +179,7 @@ struct StreakView: View {
                     Image(s.mood(at: entry.date)).resizable().scaledToFit().frame(width: 30)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(s.streak)-day streak").font(.system(size: 13, weight: .heavy, design: .rounded))
-                        Text(s.todayLit ? "Today's lit" : s.isFrozen ? "Frozen · practise to thaw" : "\(s.todayMinutes) of \(s.goalMinutes) min today").font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(.secondary)
+                        Text(s.todayLit ? "Today's lit" : s.isFrozen ? "Frozen · practice to thaw" : "\(s.todayMinutes) of \(s.goalMinutes) min today").font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(.secondary)
                         ProgressView(value: Double(min(s.todayMinutes, max(1, s.goalMinutes))), total: Double(max(1, s.goalMinutes)))
                     }
                 }
@@ -242,7 +242,7 @@ struct TodayView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("TODAY").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
-                    Text(s.todayLit ? (s.todayMinutes >= s.goalMinutes ? "Goal done. See you tomorrow!" : "Nice work today!") : s.isFrozen ? "Your streak is frozen. Practise to thaw it!" : "Ready to practise?")
+                    Text(s.todayLit ? (s.todayMinutes >= s.goalMinutes ? "Goal done. See you tomorrow!" : "Nice work today!") : s.isFrozen ? "Your streak is frozen. Practice to thaw it!" : "Ready to practice?")
                         .font(.system(size: 16, weight: .black, design: .rounded)).lineLimit(2)
                     WeekDots(week: s.week, todayIndex: s.todayIndex)
                     HStack(spacing: 8) {
@@ -432,7 +432,7 @@ struct PracticeLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(s.category.isEmpty ? "Practising" : s.category).font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
+                        Text(s.category.isEmpty ? "Practicing" : s.category).font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
                         Text(s.piece.isEmpty ? "Practice" : s.piece).font(.system(size: 15, weight: .black, design: .rounded)).lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -560,7 +560,7 @@ struct LiveLockScreen: View {
             HStack(spacing: 10) {
                 Image(face(state)).resizable().scaledToFit().frame(width: 54)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(state.doneMinutes != nil ? "Session saved" : (state.pausedElapsed != nil ? "Paused" : "Practising\(state.category.isEmpty ? "" : " · \(state.category)")"))
+                    Text(state.doneMinutes != nil ? "Session saved" : (state.pausedElapsed != nil ? "Paused" : "Practicing\(state.category.isEmpty ? "" : " · \(state.category)")"))
                         .font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundStyle(.white.opacity(0.65))
                     Text(state.piece.isEmpty ? "Practice" : state.piece).font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(.white).lineLimit(1)
                 }

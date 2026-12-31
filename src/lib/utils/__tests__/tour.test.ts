@@ -24,7 +24,7 @@ describe('the first-run tour, in order', () => {
     expect(id(at({ tour: 'today' }))).toBe('today')
     const start = at({ tour: 'start' })
     expect(id(start)).toBe('start')
-    if (start.kind === 'show') expect(start.show).toMatchObject({ mustTap: true, block: true, target: 'start-practising' })
+    if (start.kind === 'show') expect(start.show).toMatchObject({ mustTap: true, block: true, target: 'start-practicing' })
   })
 
   it('inside the session: category, then tools, then Finish', () => {
@@ -34,7 +34,7 @@ describe('the first-run tour, in order', () => {
     expect(id(at({ ...session, sub: 'tools' }))).toBe('tools')
     const finish = at({ ...session, sub: 'finish' })
     expect(id(finish)).toBe('finish')
-    // Free to practise while waiting for Finish.
+    // Free to practice while waiting for Finish.
     if (finish.kind === 'show') expect(finish.show.block).toBe(false)
   })
 

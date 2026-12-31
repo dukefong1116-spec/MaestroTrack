@@ -73,7 +73,7 @@ describe('computeStreak — existing behaviour', () => {
 describe('computeStreak — frozen days', () => {
   // A frozen day holds a streak: it neither breaks it nor adds a day.
   it('bridges a one-day gap that is frozen', () => {
-    // practised today and 2 days ago; yesterday missed but frozen
+    // practiced today and 2 days ago; yesterday missed but frozen
     const sessions = [S(d(0)), S(d(2))]
     expect(computeStreak(sessions).current).toBe(1)
     expect(computeStreak(sessions, [d(1)]).current).toBe(2)

@@ -9,7 +9,7 @@ import { create } from 'zustand'
 type Seconds = Record<string, number>
 
 interface PieceTimerState {
-  /** The pieces being practised now. */
+  /** The pieces being practiced now. */
   current: string[]
   banked: Seconds
   /** Clock seconds when `current` was picked. */

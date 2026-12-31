@@ -536,7 +536,7 @@ export function buildFriendNotifications(input: {
     }
     const nudged = f.nudged?.[friend]
     if (nudged && now - Date.parse(nudged) < 86_400_000) {
-      out.push({ id: `friend-nudge:${f.id}:${nudged}`, kind: 'friend-nudge', title: `${name} nudged you 👋`, body: 'Practise today to keep your duet going',
+      out.push({ id: `friend-nudge:${f.id}:${nudged}`, kind: 'friend-nudge', title: `${name} nudged you 👋`, body: 'Practice today to keep your duet going',
         at: nudged, to: '/student/session', priority: 70, sticker: 'bell' })
     }
     const r = f.reacted?.[friend]

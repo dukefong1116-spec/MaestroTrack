@@ -219,7 +219,7 @@ function SessionDetailSheet({
         <div className="flex gap-2">
           {/* Sharing lives here rather than in the finishing flow on
               purpose: a modal demanding to be dismissed at the end of
-              every session is a tax on practising, and this is reachable
+              every session is a tax on practicing, and this is reachable
               for any session, not only the newest one. */}
           {onShare && (
             <Button variant="primary" onClick={onShare} className="flex-1">

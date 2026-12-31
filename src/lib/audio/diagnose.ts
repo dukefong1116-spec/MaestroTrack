@@ -13,7 +13,7 @@ import { unlock, audioState, type AudioState } from './engine'
  *
  * It is deliberately silent: the test tone is routed into an analyser and
  * never reaches the speakers, so it proves the pipeline carries samples
- * without making a noise at someone practising.
+ * without making a noise at someone practicing.
  */
 
 export interface AudioDiagnosis extends AudioState {

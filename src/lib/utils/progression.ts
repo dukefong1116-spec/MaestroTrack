@@ -171,7 +171,7 @@ function legacyShortfall(sessions: PracticeSession[], dailyGoalMinutes: number):
 }
 
 /**
- * Days spent on a piece already practised on an earlier day. Coming back to
+ * Days spent on a piece already practiced on an earlier day. Coming back to
  * something after a night's sleep is how it actually gets learned, so it is
  * the one behaviour here worth paying a bonus for.
  */
@@ -302,7 +302,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'century', label: 'Century Club', description: 'Logged 100 practice sessions',
     family: 'sessions', tier: 3, unit: 'sessions', target: 100, current: (c) => c.sessionCount },
 
-  { id: 'week_warrior', label: 'Week Warrior', description: 'Practised every day for a week',
+  { id: 'week_warrior', label: 'Week Warrior', description: 'Practiced every day for a week',
     family: 'streak', tier: 1, unit: 'days', target: 7, current: (c) => c.longestStreak },
   { id: 'fortnight', label: 'Fortnight Flame', description: 'Reached a 14-day streak',
     family: 'streak', tier: 2, unit: 'days', target: 14, current: (c) => c.longestStreak },
@@ -311,9 +311,9 @@ export const BADGES: BadgeDef[] = [
   { id: 'unbreakable', label: 'Unbreakable', description: 'Reached a 100-day streak',
     family: 'streak', tier: 4, unit: 'days', target: 100, current: (c) => c.longestStreak },
 
-  { id: 'marathon', label: 'Marathon', description: 'Practised 60+ minutes in one session',
+  { id: 'marathon', label: 'Marathon', description: 'Practiced 60+ minutes in one session',
     family: 'session_length', tier: 1, unit: 'minutes', target: 60, current: (c) => c.longestSessionMinutes },
-  { id: 'deep_focus', label: 'Deep Focus', description: 'Practised 90+ minutes in one session',
+  { id: 'deep_focus', label: 'Deep Focus', description: 'Practiced 90+ minutes in one session',
     family: 'session_length', tier: 2, unit: 'minutes', target: 90, current: (c) => c.longestSessionMinutes },
 
   { id: 'ten_hours', label: '10 Hours Strong', description: 'Accumulated 600 minutes of practice',
@@ -321,11 +321,11 @@ export const BADGES: BadgeDef[] = [
   { id: 'fifty_hours', label: 'Fifty Hours', description: 'Accumulated 3,000 minutes of practice',
     family: 'hours', tier: 2, unit: 'minutes', target: 3000, current: (c) => c.totalMinutes },
 
-  { id: 'early_bird', label: 'Early Bird', description: 'Practised with the timer before 8 AM',
+  { id: 'early_bird', label: 'Early Bird', description: 'Practiced with the timer before 8 AM',
     family: 'early', tier: 1, unit: 'sessions', target: 1, current: (c) => c.earlySessions },
-  { id: 'night_owl', label: 'Night Owl', description: 'Practised with the timer after 9 PM',
+  { id: 'night_owl', label: 'Night Owl', description: 'Practiced with the timer after 9 PM',
     family: 'night', tier: 1, unit: 'sessions', target: 1, current: (c) => c.lateSessions },
-  { id: 'weekend', label: 'Weekend Regular', description: 'Practised on the Saturday and the Sunday of one weekend',
+  { id: 'weekend', label: 'Weekend Regular', description: 'Practiced on the Saturday and the Sunday of one weekend',
     family: 'weekend', tier: 1, unit: 'weekends', target: 1, current: (c) => c.fullWeekends },
   { id: 'encore', label: 'Encore', description: 'Saved your first recording',
     family: 'recordings', tier: 1, unit: 'recordings', target: 1, current: (c) => c.recordings },
@@ -415,7 +415,7 @@ function fullWeekends(sessions: PracticeSession[]): number {
 export const FAMILY_LABEL: Record<BadgeFamily, string> = {
   sessions: 'Sessions logged',
   streak: 'Streak',
-  hours: 'Hours practised',
+  hours: 'Hours practiced',
   level: 'Level',
   session_length: 'One long session',
   early: 'Early mornings',

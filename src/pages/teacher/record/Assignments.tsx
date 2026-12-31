@@ -74,7 +74,7 @@ export default function Assignments({ m, sessions, onReview }: { m: Member; sess
                 <p className="mt-1 text-[12px]" style={{ color: daily.onTrack ? 'var(--clay-dim)' : 'var(--clay-danger)' }}>{daily.minutesDone} / {daily.minutesRequired} min · {daily.daysMet} of {daily.daysRequired} days{!daily.onTrack && ' · missed a day'}</p>
               </div>
             )}
-            {!daily.tracked && total.tracked && <p className="mt-1 text-[12px]" style={{ color: 'var(--clay-dim)' }}>{total.minutesDone} / {a.targetMinutes} min practised{total.targetMet && ' · target met'}</p>}
+            {!daily.tracked && total.tracked && <p className="mt-1 text-[12px]" style={{ color: 'var(--clay-dim)' }}>{total.minutesDone} / {a.targetMinutes} min practiced{total.targetMet && ' · target met'}</p>}
             <AttachmentList files={a.attachments} className="mt-2" />
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="flex-1 text-[12px]" style={{ color: 'var(--clay-dim)' }}>

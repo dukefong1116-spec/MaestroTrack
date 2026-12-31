@@ -3,7 +3,7 @@ import type { PracticeSession, Piece } from '@/types'
 
 /**
  * What the session added up to, in the celebration on wide screens:
- * practised against today's goal, plan steps ticked, takes, and the time
+ * practiced against today's goal, plan steps ticked, takes, and the time
  * on each piece. Hidden on phones, where the card stays as it was.
  */
 export default function SavedStats({ session, minutesToday, goal, done, total, takes, pieces }: {
@@ -16,7 +16,7 @@ export default function SavedStats({ session, minutesToday, goal, done, total, t
   pieces: Pick<Piece, 'id' | 'title'>[]
 }) {
   const tiles: [string, string, string][] = [
-    ['Today', `${minutesToday} min`, goal > 0 ? (minutesToday >= goal ? `goal ${goal} min ✓` : `goal ${goal} min`) : 'practised'],
+    ['Today', `${minutesToday} min`, goal > 0 ? (minutesToday >= goal ? `goal ${goal} min ✓` : `goal ${goal} min`) : 'practiced'],
     ...(total > 0 ? [['Plan', `${done} of ${total}`, 'steps ticked off'] as [string, string, string]] : []),
     ['Takes', String(takes), takes === 1 ? 'recording' : 'recordings'],
   ]

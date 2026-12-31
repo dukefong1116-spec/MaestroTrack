@@ -19,7 +19,7 @@ export default function NotificationPanel({
   /** Still arriving: a spinner, not the empty message. */
   loading?: boolean
   readAt?: string
-  /** A teacher is not waiting to be told to go and practise. */
+  /** A teacher is not waiting to be told to go and practice. */
   emptyText: string
   /** Viewport coordinates, because this is rendered outside the sidebar. */
   anchor: { top: number; left: number }

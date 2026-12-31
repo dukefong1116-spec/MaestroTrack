@@ -22,7 +22,7 @@ import { enterKey } from '@/lib/utils/typing'
 
 /**
  * The first-run setup, one question a screen: what you play, your name,
- * how experienced you are, how often and how long you practise, your
+ * how experienced you are, how often and how long you practice, your
  * account, then the commitment, the welcome, reminders and the widget.
  * The tour carries on in the app afterwards.
  *
@@ -196,7 +196,7 @@ export default function SetupPage() {
           )}
           {step === 'days' && (
             <div className="flex min-h-0 flex-1 flex-col">
-              <Ask mood="focused">How many days a week do you practise right now?</Ask>
+              <Ask mood="focused">How many days a week do you practice right now?</Ask>
               <div className="no-scrollbar -mx-1 flex min-h-0 flex-col gap-2 overflow-y-auto px-1 pb-2">
                 {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
                   <Choice
@@ -249,8 +249,8 @@ export default function SetupPage() {
               <h2 className="text-[26px] font-black">I'll use Femata to…</h2>
               <p className="mt-2 max-w-[300px] text-[16px] font-bold leading-snug" style={{ color: STAGE.muted }}>
                 {a.days === 0
-                  ? <>start <b style={{ color: STAGE.cream }}>practising</b>{mainLabel ? <>, on my {mainLabel.toLowerCase()}</> : null}</>
-                  : <>practise <b style={{ color: STAGE.cream }}>{a.days ?? 5} day{(a.days ?? 5) > 1 ? 's' : ''} a week</b>,{' '}
+                  ? <>start <b style={{ color: STAGE.cream }}>practicing</b>{mainLabel ? <>, on my {mainLabel.toLowerCase()}</> : null}</>
+                  : <>practice <b style={{ color: STAGE.cream }}>{a.days ?? 5} day{(a.days ?? 5) > 1 ? 's' : ''} a week</b>,{' '}
                     <b style={{ color: STAGE.cream }}>{a.minutes} minutes a day</b>{mainLabel ? <>, on my {mainLabel.toLowerCase()}</> : null}</>}
               </p>
               </div>
@@ -276,7 +276,7 @@ export default function SetupPage() {
               </p>
               <div className="mt-auto flex flex-col gap-1 pt-4">
                 {/* The system's own prompt, now, when the reason is on screen. Reminders
-                    then come around when they usually practise (a set time is in Settings). */}
+                    then come around when they usually practice (a set time is in Settings). */}
                 <BigButton onClick={() => { void enableNotifications().finally(next) }}>TURN ON REMINDERS</BigButton>
                 <BigButton kind="ghost" onClick={next}>NOT NOW</BigButton>
               </div>
@@ -547,7 +547,7 @@ export function WidgetStep({ onDone, ask = "I'll cheer you on from your Home Scr
             {preview ?? (
               <>
                 <span className="text-[20px]" style={{ color: '#F2852A' }}>🔥 1</span>
-                <span className="leading-tight">Ready to practise?</span>
+                <span className="leading-tight">Ready to practice?</span>
               </>
             )}
             <span className="absolute -bottom-1 -right-1"><Femata mood="sleepy" size={54} /></span>

@@ -45,7 +45,7 @@ const STUDENT: Topic[] = [
       <Steps items={[
         <>Open <B>Today</B>. It shows your streak, your week and today’s goal.</>,
         <>Tap <B>Start</B> (or <B>Keep it going</B>). A session opens and the clock starts.</>,
-        <>Pick what you’re practising: a category, and your pieces if you have some.</>,
+        <>Pick what you’re practicing: a category, and your pieces if you have some.</>,
         <>Play. When you’re done, tap <B>Finish</B> and say how it went.</>,
         <>Back on Today, your flame is lit. Come back tomorrow to grow the streak.</>,
       ]} />
@@ -55,10 +55,10 @@ const STUDENT: Topic[] = [
   {
     id: 'streak', mood: 'proud', title: 'Your streak', lead: 'Lighting the flame, freezes and comebacks.',
     body: <>
-      <P>Practise on a day and that day’s flame lights. Days in a row make your streak. Tap the flame on Today to see every day on a calendar.</P>
+      <P>Practice on a day and that day’s flame lights. Days in a row make your streak. Tap the flame on Today to see every day on a calendar.</P>
       <P><B>Freezes</B> save a missed day. You earn one every {DAYS_PER_FREEZE} days of practice and can hold up to {MAX_FREEZES}. When you miss a day, a freeze is used for you and the streak carries on.</P>
       <P><B>Lesson days</B> count too: on the day of your lesson, the lesson itself keeps the streak.</P>
-      <P><B>Comebacks</B>: lost a streak with no freeze left? Practise two days running soon after, and it comes back.</P>
+      <P><B>Comebacks</B>: lost a streak with no freeze left? Practice two days running soon after, and it comes back.</P>
       <P><B>Streak goal</B>: choose how far to aim (7, 14, 30, 50 days or your own). Femata cheers you on the way.</P>
     </>,
   },
@@ -90,7 +90,7 @@ const STUDENT: Topic[] = [
     </>,
   },
   {
-    id: 'league', mood: 'excited', title: 'The weekly league', lead: 'Practise, climb, move up.',
+    id: 'league', mood: 'excited', title: 'The weekly league', lead: 'Practice, climb, move up.',
     body: <>
       <P>Each week you’re in a room with up to {ROOM_MAX} players near your time zone. Practice earns points: minutes on the timer (up to {DAILY_CAP} a day), a bonus for each day of at least {DAY_MIN} minutes, and extra from day {STREAK_DAYS} of a streak.</P>
       <P>When the week ends, the top of the room <B>moves up</B> a tier and the bottom moves down. The tiers go from {TIERS[0].name} to {top}; the top three in {top} finish the week as <B>Maestro</B>.</P>

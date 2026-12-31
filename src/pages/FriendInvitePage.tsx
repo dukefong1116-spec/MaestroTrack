@@ -40,7 +40,7 @@ export default function FriendInvitePage() {
     <div className="flex min-h-[100dvh] flex-col" style={{ background: 'var(--clay-page)' }}>
       <div className="flex flex-col items-center px-6 pb-8 text-center" style={{ background: 'radial-gradient(120% 70% at 50% 34%, #1D3B6B 0%, #0E2347 62%)', color: '#F5F1E6', paddingTop: 'calc(48px + env(safe-area-inset-top))' }}>
         <Femata mood="happy" tone="glow" onDark size={110} />
-        <p className="mt-4 text-[26px] font-bold leading-tight">A friend wants to practise<br />with you</p>
+        <p className="mt-4 text-[26px] font-bold leading-tight">A friend wants to practice<br />with you</p>
         <p className="mt-2 max-w-sm text-[14.5px]" style={{ color: '#B9C8E6' }}>Start a duet streak on Femata. Each day you both play 10 minutes, it grows. You each get a free streak freeze.</p>
       </div>
       <div className="mx-auto w-full max-w-md space-y-3 px-6 pt-6">

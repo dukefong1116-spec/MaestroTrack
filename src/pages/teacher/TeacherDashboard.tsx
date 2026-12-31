@@ -82,7 +82,7 @@ export default function TeacherDashboard() {
     ...(requests.length ? [{ head: `${requests.length} waiting to join`, text: requests.map((r) => r.studentName).join(', '), color: 'var(--clay-accent-ink)', go: () => navigate('/teacher/students') }] : []),
     ...(toReview.length ? [{ head: `${toReview.length} assignment${toReview.length === 1 ? '' : 's'} to review`, text: [...new Set(toReview.map((a) => nameOf(a.studentId || a.rosterId || '')))].join(', '), color: '#7A5AC4', go: () => navigate('/teacher/review') }] : []),
     ...overdue.slice(0, 3).map((a) => ({ head: 'Assignment overdue', text: `${nameOf(a.studentId || a.rosterId || '')} · ${a.title}`, color: '#D64257', go: () => navigate(`/teacher/students/${encodeURIComponent(a.rosterId ?? a.studentId)}?tab=assignments`) })),
-    ...quiet.slice(0, 3).map((m) => ({ head: 'Gone quiet', text: `${m.name} hasn’t practised in 5 days`, color: '#C98A12', go: () => navigate(`/teacher/students/${encodeURIComponent(m.id)}?tab=practice`) })),
+    ...quiet.slice(0, 3).map((m) => ({ head: 'Gone quiet', text: `${m.name} hasn’t practiced in 5 days`, color: '#C98A12', go: () => navigate(`/teacher/students/${encodeURIComponent(m.id)}?tab=practice`) })),
     ...[...unread].slice(0, 3).map((uid) => ({ head: `Message from ${nameOf(uid).split(' ')[0]}`, text: 'Unread', color: '#3B7DD8', go: () => openMessages(uid) })),
   ]
 

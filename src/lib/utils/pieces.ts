@@ -6,7 +6,7 @@ export interface PieceStats {
   sessionCount: number
   /** 0–100. Derived from how confident you've felt playing it. */
   completionPercentage: number
-  /** ISO date of the most recent session, or null if never practised. */
+  /** ISO date of the most recent session, or null if never practiced. */
   lastPractisedAt: string | null
   confidenceHistory: { date: string; value: number }[]
 }

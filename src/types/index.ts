@@ -158,7 +158,7 @@ export interface UserProfile {
   weeklyGoalMinutes?: number
   dailyGoalMinutes?: number
   monthlyGoalMinutes?: number
-  /** First-run setup: days a week they practised when they joined. */
+  /** First-run setup: days a week they practiced when they joined. */
   practiceDaysPerWeek?: number
   /** The streak they committed to reaching (days), and the last goal
    *  already celebrated — so each goal's celebration plays once. */
@@ -517,7 +517,7 @@ export interface Submission {
   note?: string
   /** Ids of recordings already captured in practice sessions. */
   recordingIds?: string[]
-  /** Minutes practised on the assignment at the moment of submitting. */
+  /** Minutes practiced on the assignment at the moment of submitting. */
   minutesAtSubmission?: number
 }
 
@@ -673,7 +673,7 @@ export interface CategoryData {
 }
 
 /**
- * What a student's classmates may see: how long they practised each day,
+ * What a student's classmates may see: how long they practiced each day,
  * and nothing else. No pieces, no categories, no notes, no sessions.
  */
 export interface StudioStats {
@@ -687,7 +687,7 @@ export interface StudioStats {
    */
   teacherId?: string
   currentStreak: number
-  /** 'yyyy-MM-dd' -> minutes practised that day. */
+  /** 'yyyy-MM-dd' -> minutes practiced that day. */
   dailyMinutes: Record<string, number>
   updatedAt: string
 }

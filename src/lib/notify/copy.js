@@ -59,12 +59,12 @@ export const COPY = {
     ['Don’t let {streak} days slip away', 'Femata believes in you!'],
   ] },
   'streak-frozen': { cat: 'streak', mood: 'Cool', to: '/student/streak', lines: [
-    ['Phew! A freeze saved your streak ❄️', '{streak} days, still going. Practise today to thaw it out.'],
+    ['Phew! A freeze saved your streak ❄️', '{streak} days, still going. Practice today to thaw it out.'],
     ['Your streak froze instead of breaking', 'Close call, {name}! Let’s not need the next one 😅'],
     ['The ice held', 'Your {streak}-day streak is safe. Today keeps it that way.'],
   ] },
   'streak-lost': { cat: 'streak', mood: 'Sad', to: '/student/streak', lines: [
-    ['Your {streak}-day streak ended', 'Practise today and tomorrow to bring it back 💪'],
+    ['Your {streak}-day streak ended', 'Practice today and tomorrow to bring it back 💪'],
     ['Every musician has off days', 'Two days in a row and your {streak} days come back.'],
     ['Comeback time, {name}!', 'Your streak is waiting to be rescued.'],
   ] },
@@ -96,7 +96,7 @@ export const COPY = {
 
   // ── Studio (student) ────────────────────────────────────────────────
   'assignment-new': { cat: 'assignments', mood: 'Focused', to: '/student/studio', lines: [
-    ['{teacher} set you “{title}”', 'Open it to see what to practise.'],
+    ['{teacher} set you “{title}”', 'Open it to see what to practice.'],
     ['New from {teacher}', '{title}'],
     ['Homework alert! 📝', '{title}, from {teacher}.'],
   ] },
@@ -146,7 +146,7 @@ export const COPY = {
   // ── Friends ─────────────────────────────────────────────────────────
   'friend-joined': { cat: 'friends', mood: 'Celebrate', to: '/student/friends', exempt: true, lines: [
     ['{friend} joined with your link 🎉', 'Start a duet streak together?'],
-    ['You and {friend} are friends now', 'Practise on the same days to build a duet streak.'],
+    ['You and {friend} are friends now', 'Practice on the same days to build a duet streak.'],
   ] },
   'friend-request': { cat: 'friends', mood: 'Wink', to: '/student/friends?requests=1', exempt: true, lines: [
     ['{friend} wants to be friends', 'Open Femata to accept or ignore.'],
@@ -154,20 +154,20 @@ export const COPY = {
   ] },
   'friend-accepted': { cat: 'friends', mood: 'Celebrate', to: '/student/friends', exempt: true, lines: [
     ['You and {friend} are friends now 🎉', 'Start a duet streak together?'],
-    ['{friend} said yes!', 'Practise on the same days to build a duet streak.'],
+    ['{friend} said yes!', 'Practice on the same days to build a duet streak.'],
   ] },
   'duet-invite': { cat: 'friends', mood: 'Wink', to: '/student/friends', exempt: true, lines: [
-    ['{friend} wants to start a duet 🔥', 'Practise 10 minutes on the same days. Tap to say yes.'],
+    ['{friend} wants to start a duet 🔥', 'Practice 10 minutes on the same days. Tap to say yes.'],
     ['Duet invite from {friend}', 'Say yes and you each get a freeze.'],
   ] },
   'friend-nudge': { cat: 'friends', mood: 'Wink', to: '/student/session', lines: [
     ['{friend} is waiting for you 🎵', 'Your {count}-day duet needs your practice today.'],
-    ['{friend} practised. Your turn!', 'Keep your {count}-day duet going.'],
+    ['{friend} practiced. Your turn!', 'Keep your {count}-day duet going.'],
     ['A nudge from {friend} 👋', '10 minutes keeps your duet alive.'],
   ] },
   'friend-nudge-new': { cat: 'friends', mood: 'Wink', to: '/student/session', lines: [
-    ['A nudge from {friend} 👋', 'Practise today and start a duet streak.'],
-    ['{friend} wants to practise with you', '10 minutes today makes day 1.'],
+    ['A nudge from {friend} 👋', 'Practice today and start a duet streak.'],
+    ['{friend} wants to practice with you', '10 minutes today makes day 1.'],
   ] },
   'duet-milestone': { cat: 'friends', mood: 'Celebrate', to: '/student/friends', lines: [
     ['{count} days with {friend}! 🔥', 'Your duet streak just hit {count}.'],
@@ -208,10 +208,10 @@ export const COPY = {
   ] },
   'students-quiet': { cat: 'digest', mood: 'Thinking', to: '/teacher/students', lines: [
     ['{count} students went quiet', 'No practice in 5 days. A nudge?'],
-    ['{student} hasn’t practised lately', 'Five days quiet. Maybe a message?'],
+    ['{student} hasn’t practiced lately', 'Five days quiet. Maybe a message?'],
   ] },
   'studio-week': { cat: 'digest', mood: 'Cool', to: '/teacher', lines: [
-    ['Your studio’s week 📊', 'See who practised, and how much.'],
+    ['Your studio’s week 📊', 'See who practiced, and how much.'],
     ['Week in review', 'How your students did this week.'],
   ] },
 }

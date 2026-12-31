@@ -88,12 +88,12 @@ export default function StudentDashboard() {
   const streakLine = live.todayLit
     ? "Today's lit"
     : live.flameFrozen
-      ? (min > 0 ? `Frozen · practise ${amount} to thaw` : 'Frozen · practise to thaw it')
+      ? (min > 0 ? `Frozen · practice ${amount} to thaw` : 'Frozen · practice to thaw it')
       : live.todayRule.lessonDay === dowOf(live.today)
         ? 'Lesson day · your streak holds today'
         : min > 0
-          ? `Practise ${amount} to light today`
-          : live.current > 0 ? 'Practise today to light it' : 'Practise today to start one'
+          ? `Practice ${amount} to light today`
+          : live.current > 0 ? 'Practice today to light it' : 'Practice today to start one'
   // A freeze about to be spent comes first; the comeback is for when
   // there was none.
   const comeback = live.comeback && !live.comeback.complete && freezesToSpend(live).length === 0
@@ -194,7 +194,7 @@ export default function StudentDashboard() {
   return (
     <div className="space-y-5">
       {/* Femata floats in the corner, showing how the day is going: sleepy
-          until you practise, proud once today is lit, sad when a streak has
+          until you practice, proud once today is lit, sad when a streak has
           just been lost. Tap it to pat it. */}
       <FemataBuddy mood={femataMood} tone={live.todayLit ? 'sunrise' : 'sky'} talk={femataTalk} announce={femataNews} />
       <ConfirmEmailNudge />
@@ -278,7 +278,7 @@ export default function StudentDashboard() {
             </>}
           </button>
 
-          {/* The week as flames: lit where you practised, ice where a
+          {/* The week as flames: lit where you practiced, ice where a
               freeze held it, a ring round today. */}
           <button
             type="button"
@@ -294,9 +294,9 @@ export default function StudentDashboard() {
                   className="flex h-9 w-9 items-center justify-center rounded-full"
                   style={d.isToday ? { boxShadow: '0 0 0 2px var(--clay-accent)' } : undefined}
                 >
-                  {d.frozen && !d.practised
+                  {d.frozen && !d.practiced
                     ? <span style={{ color: '#2F6FA8' }}><Snowflake size={20} /></span>
-                    : <StreakFlame streak={d.practised ? Math.max(1, live.current) : 0} size={24} state={d.practised ? 'lit' : 'unlit'} still />}
+                    : <StreakFlame streak={d.practiced ? Math.max(1, live.current) : 0} size={24} state={d.practiced ? 'lit' : 'unlit'} still />}
                 </span>
                 <span className="text-[11px] font-semibold" style={{ color: d.isToday ? 'var(--clay-ink)' : 'var(--clay-dim)' }}>
                   {d.label}
@@ -316,7 +316,7 @@ export default function StudentDashboard() {
                 Bring back your {comeback.restore}-day streak
               </span>
               <span className="block text-[12px]" style={{ color: '#9A5A0C' }}>
-                {comeback.done === 0 ? 'Practise today and tomorrow, and it’s back.' : 'Practise today and it’s back. 1 of 2 done.'}
+                {comeback.done === 0 ? 'Practice today and tomorrow, and it’s back.' : 'Practice today and it’s back. 1 of 2 done.'}
               </span>
             </button>
           )}
@@ -329,7 +329,7 @@ export default function StudentDashboard() {
         <Block>
           <button
             type="button"
-            data-coach="start-practising"
+            data-coach="start-practicing"
             onClick={() => navigate('/student/session')}
             className="flex min-h-[58px] w-full items-center justify-center gap-2.5 text-[17px] font-bold transition-transform active:scale-[.99]"
             style={{
@@ -339,7 +339,7 @@ export default function StudentDashboard() {
             }}
           >
             <Sticker name="note" size={20} tone="onAccent" />
-            {live.current > 0 ? 'Keep it going' : 'Start practising'}
+            {live.current > 0 ? 'Keep it going' : 'Start practicing'}
           </button>
           <NextPlanCard />
         </Block>
@@ -369,7 +369,7 @@ export default function StudentDashboard() {
           </p>
           {!goalReached && usualHour !== null && (
             <p className="mt-1 hidden text-[12.5px] lg:block" style={{ color: 'var(--clay-dim)' }}>
-              {dailyGoal - todayMinutes} minutes to go. You usually practise around {hourText(usualHour)}.
+              {dailyGoal - todayMinutes} minutes to go. You usually practice around {hourText(usualHour)}.
             </p>
           )}
         </Block>

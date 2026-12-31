@@ -81,7 +81,7 @@ describe('weekly XP', () => {
     expect(xp).toBe(7 * 20 + 20)
   })
   it('carries a streak in from last week', () => {
-    // Last Wednesday to Sunday practised: Monday is day 6, Tuesday day 7.
+    // Last Wednesday to Sunday practiced: Monday is day 6, Tuesday day 7.
     const last = [-5, -4, -3, -2, -1].map((n) => ({ date: addDays(MON, n), minutes: 15 }))
     const { days } = weekXp([...last, { date: MON, minutes: 15 }, { date: addDays(MON, 1), minutes: 15 }], MON)
     expect(days[0]).toMatchObject({ streak: 6, bonus: 10 })
@@ -92,7 +92,7 @@ describe('weekly XP', () => {
     expect(weekXp(sessions, MON).days.every((d) => d.bonus <= 10)).toBe(true)
   })
   it('a held day keeps the streak without adding to it', () => {
-    // Monday to Sunday practised except Thursday, which was a lesson day.
+    // Monday to Sunday practiced except Thursday, which was a lesson day.
     const sessions = [0, 1, 2, 4, 5, 6].map((n) => ({ date: addDays(MON, n), minutes: 10 }))
     expect(weekXp(sessions, MON).days[6]).toMatchObject({ streak: 3, bonus: 10 })
     const held = weekXp(sessions, MON, [addDays(MON, 3)]).days
@@ -113,8 +113,8 @@ describe('weekly XP', () => {
 describe('the current streak', () => {
   const sessions = [0, 1, 2].map((n) => ({ date: addDays(MON, n), minutes: 12 }))
   const { days } = weekXp(sessions, MON)
-  it('counts today once practised', () => expect(streakOn(days, addDays(MON, 2))).toBe(3))
-  it('is still alive on a day not practised yet', () => expect(streakOn(days, addDays(MON, 3))).toBe(3))
+  it('counts today once practiced', () => expect(streakOn(days, addDays(MON, 2))).toBe(3))
+  it('is still alive on a day not practiced yet', () => expect(streakOn(days, addDays(MON, 3))).toBe(3))
   it('is broken once a whole day is missed', () => expect(streakOn(days, addDays(MON, 4))).toBe(0))
 })
 
@@ -156,7 +156,7 @@ describe('ranking and moving', () => {
     expect(res.map((r) => r.maestro)).toEqual([true, true, true, false])
     expect(res.every((r) => r.toTier === TOP_TIER)).toBe(true)
   })
-  it('promotes someone alone in a room, if they practised', () => {
+  it('promotes someone alone in a room, if they practiced', () => {
     expect(finalResults([{ uid: 'a', xp: 40 }], 0)[0].toTier).toBe(1)
   })
 })

@@ -34,7 +34,7 @@ export default function InviteSheet({ open, onClose }: { open: boolean; onClose:
 
   async function share() {
     if (!code || !invite) return
-    const out = await shareLink(inviteUrl(invite), `Practise with me on Femata! We can keep a duet streak going. My Femata ID is ${code}.`)
+    const out = await shareLink(inviteUrl(invite), `Practice with me on Femata! We can keep a duet streak going. My Femata ID is ${code}.`)
     if (out === 'copied') setSaid('Invite copied.')
   }
 
@@ -46,7 +46,7 @@ export default function InviteSheet({ open, onClose }: { open: boolean; onClose:
       ) : (
         <div className="flex flex-col items-center text-center">
           <Femata mood="wink" size={64} />
-          <p className="mt-1 text-[14px]" style={{ color: dim }}>They scan this or open your link. Practise 10 minutes on the same days and your duet streak grows. You each get a freeze.</p>
+          <p className="mt-1 text-[14px]" style={{ color: dim }}>They scan this or open your link. Practice 10 minutes on the same days and your duet streak grows. You each get a freeze.</p>
           <div className="mt-4 rounded-[20px] bg-white p-3" style={{ border: '1px solid var(--clay-line)' }}>
             {invite ? <QRCode value={inviteUrl(invite)} size={164} /> : <div className="h-[164px] w-[164px]" />}
           </div>

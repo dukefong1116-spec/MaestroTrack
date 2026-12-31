@@ -8,7 +8,7 @@ import { useAssignments } from '@/hooks/useAssignments'
 import { isDailyToday } from '@/lib/utils/assignments'
 
 /**
- * What today's practice owes a teacher, on the page you practise from.
+ * What today's practice owes a teacher, on the page you practice from.
  *
  * Sessions already counted toward a daily assignment — unscoped ones count
  * everything — but nothing said so, so the student had no way to know
@@ -23,7 +23,7 @@ export default function DailyToday({
   liveMinutes = 0,
   /**
    * The same, per category. A category assignment's bar moves only with
-   * time in its own category — practising Repertoire used to move a Scales
+   * time in its own category — practicing Repertoire used to move a Scales
    * bar too, then the saved session did not count toward it.
    */
   liveByCategory,
@@ -119,7 +119,7 @@ export default function DailyToday({
                 className="mt-2.5 text-[12.5px] font-semibold"
                 style={{ color: 'var(--clay-accent)' }}
               >
-                Practise this now →
+                Practice this now →
               </button>
             )}
           </div>

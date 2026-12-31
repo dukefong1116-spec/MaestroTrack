@@ -29,7 +29,7 @@ describe('the student’s week of reminders', () => {
     expect(many.length).toBeGreaterThan(0)
   })
 
-  it('practising today removes today’s reminders (the replan simply has none)', () => {
+  it('practicing today removes today’s reminders (the replan simply has none)', () => {
     const items = planStudent(student({ todayLit: true }))
     expect(items.filter((i) => sameDay(i.at, NOW) && i.kind.startsWith('streak-'))).toHaveLength(0)
     expect(items.some((i) => i.kind === 'streak-frozen' || i.kind === 'streak-lost')).toBe(false)

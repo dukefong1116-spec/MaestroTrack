@@ -41,7 +41,7 @@ export default function WeekStrip({
   return (
     <div className={`flex items-center gap-1.5 ${className}`}>
       {days.map((day) => {
-        const done = day.practised
+        const done = day.practiced
         const frozen = day.frozen
         const lesson = day.lesson && !done && !frozen
         const pending = day.isToday && !done && !frozen

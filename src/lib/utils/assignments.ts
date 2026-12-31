@@ -93,7 +93,7 @@ export function latestFeedback(a: Assignment): TeacherFeedback | null {
 /* ── progress ─────────────────────────────────────────────────────── */
 
 export interface AssignmentProgress {
-  /** Minutes practised against this assignment, derived from the log. */
+  /** Minutes practiced against this assignment, derived from the log. */
   minutesDone: number
   /** 0–100, or null when the assignment sets no minutes target. */
   percent: number | null
@@ -104,7 +104,7 @@ export interface AssignmentProgress {
 }
 
 /**
- * Minutes practised toward an assignment, read from the session log.
+ * Minutes practiced toward an assignment, read from the session log.
  *
  * `targetMinutes` has been written to every assignment since the feature
  * existed and read by nothing. Deriving against it turns a self-reported
@@ -223,7 +223,7 @@ export interface DailyProgress {
 }
 
 /**
- * A "practise N minutes a day" assignment, measured against the log.
+ * A "practice N minutes a day" assignment, measured against the log.
  *
  * The window runs from the day the assignment was set to its due date.
  * Without a due date there is no window and nothing to measure, so the
@@ -366,7 +366,7 @@ export interface TodayStanding {
  * Where today stands, optionally counting a session that is still running.
  *
  * Minutes are not written until a session is saved, so without the live
- * figure the bar sits frozen for the entire time someone is practising —
+ * figure the bar sits frozen for the entire time someone is practicing —
  * which is exactly when they are looking at it.
  */
 export function todayStanding(

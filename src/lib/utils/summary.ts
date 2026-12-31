@@ -122,7 +122,7 @@ export function sessionsFromSummary(summary: PracticeSummary | null): PracticeSe
   return out.sort((a, b) => b.date.localeCompare(a.date))
 }
 
-/** Minutes practised on a given day, read straight from a summary. */
+/** Minutes practiced on a given day, read straight from a summary. */
 export function minutesOn(
   stats: Pick<StudioStats, 'dailyMinutes'> | null,
   date: string

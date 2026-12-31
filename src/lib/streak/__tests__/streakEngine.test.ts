@@ -31,10 +31,10 @@ describe('the streak', () => {
   it('is nothing with no practice', () => {
     expect(walkStreak({ today: TODAY })).toMatchObject({ current: 0, longest: 0, todayLit: false })
   })
-  it('counts practised days in a row, today included', () => {
+  it('counts practiced days in a row, today included', () => {
     expect(walkStreak({ sessions: run(5), today: TODAY })).toMatchObject({ current: 5, todayLit: true })
   })
-  it('is still alive before today is practised', () => {
+  it('is still alive before today is practiced', () => {
     const w = walkStreak({ sessions: run(4, 1), today: TODAY })
     expect(w).toMatchObject({ current: 4, todayLit: false })
   })
@@ -59,7 +59,7 @@ describe('the streak', () => {
     expect(walkStreak({ sessions, today: TODAY }).current).toBe(5)
     expect(walkStreak({ sessions, rules, today: TODAY }).current).toBe(8)
   })
-  it('a practised lesson day counts like any other', () => {
+  it('a practiced lesson day counts like any other', () => {
     const rules = [{ from: back(30), min: 0, lessonDay: 3 }]
     expect(walkStreak({ sessions: run(8), rules, today: TODAY }).current).toBe(8)
   })
@@ -83,7 +83,7 @@ describe('freezes', () => {
     expect(w).toMatchObject({ current: 9, held: 0 })
     expect(w.days.find((d) => d.date === back(2))?.status).toBe('frozen')
   })
-  it('freezes the flame until you practise, through a lesson day', () => {
+  it('freezes the flame until you practice, through a lesson day', () => {
     const rules = [{ from: back(30), min: 0, lessonDay: dowOf(back(1)) }]
     const sessions = run(8, 3)
     expect(walkStreak({ sessions, rules, frozen: [back(2)], today: TODAY }).flameFrozen).toBe(true)
@@ -105,7 +105,7 @@ describe('freezes', () => {
     expect(freezesToSpend(walkStreak({ sessions: run(7, 2), rules, today: TODAY }))).toEqual([])
     expect(freezesToSpend(walkStreak({ sessions: run(7, 3), rules, today: TODAY }))).toEqual([back(2)])
   })
-  it('spends even when today is already practised', () => {
+  it('spends even when today is already practiced', () => {
     expect(freezesToSpend(walkStreak({ sessions: [s(0), ...run(7, 2)], today: TODAY }))).toEqual([back(1)])
   })
   it('invite freezes add on top, and are spent after the earned ones', () => {
@@ -149,16 +149,16 @@ describe('comeback', () => {
     expect(walkStreak({ sessions: [s(1), ...run(5, 3)], today: '2026-11-11' }).comeback).toBeNull()
   })
   it('is never for an old gap, however long the run since', () => {
-    // Missed 20 days ago after a 10-day run; practised every day since.
+    // Missed 20 days ago after a 10-day run; practiced every day since.
     const sessions = [...run(20), ...run(10, 21)]
     const w = walkStreak({ sessions, today: TODAY })
     expect(w.current).toBe(20)
     expect(w.comeback).toBeNull()
   })
   it('lasts until the morning after its two days, and no longer', () => {
-    // Missed back(3), practised back(2) and back(1): complete, still recordable today.
+    // Missed back(3), practiced back(2) and back(1): complete, still recordable today.
     expect(walkStreak({ sessions: [s(1), s(2), ...run(5, 4)], today: TODAY }).comeback).toMatchObject({ complete: true })
-    // A day later — practised today too — it is history.
+    // A day later — practiced today too — it is history.
     expect(walkStreak({ sessions: [s(0), s(1), s(2), ...run(5, 4)], today: addDays(TODAY, 1) }).comeback).toBeNull()
   })
   it('skips a lesson day inside its two days', () => {

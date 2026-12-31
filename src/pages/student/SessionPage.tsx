@@ -781,7 +781,7 @@ export default function SessionPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Escape backs out of the question, same as "Keep practising".
+  // Escape backs out of the question, same as "Keep practicing".
   useEffect(() => {
     if (!askingConfidence) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') cancelFinish() }
@@ -825,7 +825,7 @@ export default function SessionPage() {
    * A session logged under the wrong category simply never appears in the
    * assignment's squares, with nothing anywhere to explain the gap — the
    * student concludes the feature is broken, and the teacher concludes
-   * they did not practise. Catching it at the one moment the category is
+   * they did not practice. Catching it at the one moment the category is
    * still editable turns a silent failure into a question.
    */
   const { open: openAssignments } = useAssignments()
@@ -1637,7 +1637,7 @@ export default function SessionPage() {
                   className="text-[13px] font-semibold"
                   style={{ color: 'var(--clay-faint)' }}
                 >
-                  Keep practising
+                  Keep practicing
                 </button>
               </div>
             </motion.div>

@@ -90,7 +90,7 @@ describe('badges', () => {
   })
 
   it('a frozen day joins a run for streak badges', () => {
-    // seven practised days with a frozen gap in the middle = a 7-day run
+    // seven practiced days with a frozen gap in the middle = a 7-day run
     // (the frozen day holds the streak; it does not add a day)
     const sessions = [S(d(0)), S(d(1)), S(d(2)), S(d(4)), S(d(5)), S(d(6)), S(d(7))]
     const without = earnedBadges(buildBadgeContext(sessions)).map((b) => b.id)

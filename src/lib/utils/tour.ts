@@ -146,7 +146,7 @@ export function whatToShow(i: TourInput): Decision {
         text: 'Nice! ✨ Pat me anytime for the metronome, tuner, recorder, notes and more.',
       })
       if (sub === 'finish') return step({
-        // Not blocking: they should be free to actually practise.
+        // Not blocking: they should be free to actually practice.
         id: 'finish', target: 'session-finish', mustTap: true, block: false,
         text: 'Play as long as you like, then tap Finish 🏁',
       })
@@ -170,7 +170,7 @@ export function whatToShow(i: TourInput): Decision {
         text: 'This is Today 🔥 your streak, your week and today’s goal at a glance.',
       })
       case 'start': return step({
-        id: 'start', target: 'start-practising', mustTap: true, block: true,
+        id: 'start', target: 'start-practicing', mustTap: true, block: true,
         text: "Let's start your first session 🎶 Tap Start.",
       })
       case 'streak': return step({

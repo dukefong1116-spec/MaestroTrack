@@ -158,7 +158,7 @@ export default function JoinStudioPage() {
         ) : waiting ? (
           <Settled
             title="Waiting on your teacher"
-            body="They'll let you in. Nothing waits on this — carry on practising."
+            body="They'll let you in. Nothing waits on this — carry on practicing."
             action={
               <button
                 type="button"

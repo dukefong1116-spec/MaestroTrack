@@ -8,7 +8,7 @@ import { lookFor, UNLIT, ICED, FLAME_PATH, CORE_PATH } from '@/lib/streak/looks'
  * Not a lucide-style line icon — this one is filled and gradient-mapped.
  * Its colour is the streak's look (Spark, Blaze, Gold, Blue, Violet — see
  * lib/streak/looks), and it grows and flickers faster as the streak heats
- * up. Grey until today is practised; held in ice after a freeze, until the
+ * up. Grey until today is practiced; held in ice after a freeze, until the
  * next practice thaws it.
  */
 
@@ -42,7 +42,7 @@ export default function StreakFlame({ streak, size = 24, still, state = 'lit', b
 
   const label = streak <= 0
     ? 'No active streak'
-    : `${streak} day streak${mode === 'frozen' ? ', frozen' : mode === 'unlit' ? ', not yet practised today' : ''}`
+    : `${streak} day streak${mode === 'frozen' ? ', frozen' : mode === 'unlit' ? ', not yet practiced today' : ''}`
 
   return (
     <span

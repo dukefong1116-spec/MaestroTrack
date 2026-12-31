@@ -4,7 +4,7 @@ import type { LocalItem } from './push'
 /**
  * The phone's own reminders for the next week, worked out from what the
  * app already knows. No server: rebuilt whenever the data changes, so the
- * moment you practise, tonight's nudges are simply not in the next plan.
+ * moment you practice, tonight's nudges are simply not in the next plan.
  *
  * Pure (no React, no clock, no storage) so every path is unit-tested.
  */
@@ -21,7 +21,7 @@ export interface StudentPlanInput {
   teacherName?: string
   /** "HH:mm" when they chose a time; otherwise the planner learns one. */
   reminderTime?: string
-  /** When they usually practise, 0–23, learned from their sessions. */
+  /** When they usually practice, 0–23, learned from their sessions. */
   usualHour?: number
   streak: number
   todayLit: boolean
@@ -118,7 +118,7 @@ export function planStudent(i: StudentPlanInput): LocalItem[] {
 
   for (let d = 0; d < HORIZON_DAYS; d++) {
     // Today is only reminded about while it is not lit; a later day, the
-    // app plans as if it will not be (opening it to practise replans).
+    // app plans as if it will not be (opening it to practice replans).
     if (d === 0 && i.todayLit) continue
     const today = d === 0
     const streakVars = today ? { streak: i.streak || undefined, next: i.streak + 1, left: Math.max(1, i.goalMinutes - i.todayMinutes) } : {}

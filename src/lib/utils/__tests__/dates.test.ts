@@ -51,7 +51,7 @@ describe('day arithmetic survives DST', () => {
 
   it('a walk back from just after midnight visits every day', () => {
     // This mirrors decideFreezes, which walks back from `now` looking for the
-    // last practised day.
+    // last practiced day.
     const walk = Array.from({ length: 3 }, (_, i) =>
       format(subDays(justAfterMidnight, i + 1), 'yyyy-MM-dd'))
     expect(walk).toEqual(['2026-03-08', '2026-03-07', '2026-03-06'])

@@ -233,7 +233,7 @@ function DataProvider({ children }: { children: React.ReactNode }) {
   const { profile } = useAuth()
   useStudentData(profile?.role === 'student' ? profile?.uid : undefined)
   // Keeps the rolled-up copies current, and backfills one for anyone who
-  // has practised but never had a summary written.
+  // has practiced but never had a summary written.
   useSummarySync()
   useTeacherData(profile?.role === 'teacher' ? profile?.uid : undefined)
   // A roster row per student, and lesson lengths that follow the settings.

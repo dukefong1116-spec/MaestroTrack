@@ -24,7 +24,7 @@ describe('apportion', () => {
     expect(apportion({ Scales: 1200, Repertoire: 600 }, 30)).toEqual({ Scales: 20, Repertoire: 10 })
   })
 
-  it('drops a category that was tapped but not really practised', () => {
+  it('drops a category that was tapped but not really practiced', () => {
     // Four seconds in Technique by a mis-tap is not a minute of Technique.
     const out = apportion({ Scales: 1796, Technique: 4 }, 30)
     expect(out).toEqual({ Scales: 30 })

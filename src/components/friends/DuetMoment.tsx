@@ -63,7 +63,7 @@ export default function DuetMoment() {
       </div>
       <p className="mt-4 text-[88px] font-semibold leading-none">{show.n}</p>
       <p className="text-[24px] font-medium">day duet with {firstOf(person)}</p>
-      <p className="mt-2 text-[15px]" style={{ color: '#9FB3D6' }}>{show.n} days of practising on the same days. Keep it going!</p>
+      <p className="mt-2 text-[15px]" style={{ color: '#9FB3D6' }}>{show.n} days of practicing on the same days. Keep it going!</p>
       <div className="mt-6"><Femata mood="celebrate" tone="glow" onDark size={120} /></div>
       <div className="mt-auto w-full max-w-sm space-y-2.5" style={{ marginBottom: 'calc(40px + env(safe-area-inset-bottom))' }}>
         <button type="button" onClick={() => close(`/student/friends/${friend}`)} className="flex min-h-[54px] w-full items-center justify-center rounded-full text-[16px] font-semibold tracking-wide" style={{ background: '#4BB6EC', color: '#0E2347' }}>SEE OUR DUET</button>

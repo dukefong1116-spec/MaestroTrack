@@ -71,7 +71,7 @@ export default function ProgressPage({ embedded }: { embedded?: boolean } = {}) 
         <PatternsPanel />
 
         <Block>
-          <Legend title="Every day you've practised" />
+          <Legend title="Every day you've practiced" />
           <PracticeHeatmap data={heatmap} color={theme.primary} />
         </Block>
       </Panel>

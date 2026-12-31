@@ -4,7 +4,7 @@ import type { PracticeSession } from '@/types'
 /**
  * How much of today is left to save a streak, and how loudly to say so.
  *
- * "Practise today to keep your streak" reads identically at 9am and at
+ * "Practice today to keep your streak" reads identically at 9am and at
  * 11pm, which teaches people to ignore it. Loss aversion only works when
  * the loss is specific and close, so this derives both the time remaining
  * and an urgency that escalates through the evening.
@@ -89,5 +89,5 @@ export function riskCopy(risk: StreakRisk): string {
   if (level === 'firm') {
     return `${timeLeft} left to keep your ${stake} alive.`
   }
-  return `Practise today to keep your ${stake} going.`
+  return `Practice today to keep your ${stake} going.`
 }

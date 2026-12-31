@@ -23,7 +23,7 @@ import type { PracticeSession } from '@/types'
  * pushes for whoever is signed in.
  */
 
-/** When they usually practise: the average start hour of the last two weeks. */
+/** When they usually practice: the average start hour of the last two weeks. */
 function usualHour(sessions: PracticeSession[], today: string): number | undefined {
   const since = addDays(today, -14)
   const hours = sessions

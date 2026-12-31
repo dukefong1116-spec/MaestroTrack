@@ -9,7 +9,7 @@ import type { PracticeSummary, StudioStats } from '@/types'
  *
  * Two documents rather than one, because they were written for different
  * audiences: the summary carries the category breakdown, the studio row
- * only how long someone practised each day. (Both are now readable by the
+ * only how long someone practiced each day. (Both are now readable by the
  * student and their teacher only; classmates read neither.) Splitting them means the rules can say
  * exactly that, instead of relying on the reader to look away — Firestore
  * rules govern whole documents and cannot withhold a field.

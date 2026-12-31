@@ -60,7 +60,7 @@ export function getCategoryData(sessions: PracticeSession[]): CategoryData[] {
   const totals: Partial<Record<PracticeCategory, number>> = {}
   let totalMinutes = 0
   // Each session's share per category, so a split session is drawn as it
-  // was practised — and the parts still sum to the whole, since a split
+  // was practiced — and the parts still sum to the whole, since a split
   // always adds up to the session's length.
   for (const s of sessions) {
     for (const [c, m] of Object.entries(minutesByCategory(s)) as [PracticeCategory, number][]) {
@@ -210,7 +210,7 @@ export function generateInsights(sessions: PracticeSession[], pieces: { id: stri
 
   // Neglect is measured from the session log, not the piece's updatedAt.
   // updatedAt only moves when the piece record itself is edited, so keying
-  // off it flagged pieces you practise daily and missed ones you don't.
+  // off it flagged pieces you practice daily and missed ones you don't.
   const now = new Date()
   const neglected = pieces.filter((p) => {
     if (p.status && p.status !== 'active') return false

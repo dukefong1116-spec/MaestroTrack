@@ -73,7 +73,7 @@ export default function PublicProfilePage() {
         className="fixed bottom-0 left-1/2 z-10 mb-[max(14px,env(safe-area-inset-bottom))] flex w-[min(92vw,540px)] -translate-x-1/2 items-center gap-3 rounded-[18px] py-2.5 pl-4 pr-2.5"
         style={{ background: '#FFFFFF', color: '#0E1626', boxShadow: '0 12px 32px rgba(0,0,0,.25)' }}>
         <img src="/apple-touch-icon.png" alt="" className="h-9 w-9 shrink-0 rounded-[10px]" />
-        <span className="min-w-0 flex-1 text-[15px] font-semibold leading-tight">Practise with Femata. It makes practice fun.</span>
+        <span className="min-w-0 flex-1 text-[15px] font-semibold leading-tight">Practice with Femata. It makes practice fun.</span>
         <b className="shrink-0 rounded-full px-4 py-2 text-[14px] font-semibold" style={{ background: '#3DB5F5', color: '#04223A' }}>Try it free</b>
       </a>
     </div>

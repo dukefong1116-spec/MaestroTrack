@@ -18,7 +18,7 @@ import type { PracticeCategory } from '@/types'
 type Seconds = Partial<Record<PracticeCategory, number>>
 
 interface CategoryTimerState {
-  /** The category being practised now. Null before a session begins. */
+  /** The category being practiced now. Null before a session begins. */
   current: PracticeCategory | null
   /** Seconds banked in categories already left. */
   banked: Seconds

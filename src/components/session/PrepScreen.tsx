@@ -64,7 +64,7 @@ export default function PrepScreen({
       style={{ background: 'var(--clay-page)', fontFamily: 'var(--clay-font)', color: 'var(--clay-ink)', paddingTop: 'env(safe-area-inset-top)' }}
     >
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {/* iPad and Mac: how you practise on the left, the plan on the right. */}
+        {/* iPad and Mac: how you practice on the left, the plan on the right. */}
         <div className="mx-auto w-full max-w-md px-5 pb-6 pt-3 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:px-8">
           <div className="lg:col-span-2">
           <div className="flex h-11 items-center justify-between">
@@ -75,7 +75,7 @@ export default function PrepScreen({
             <span className="text-[15px] font-medium" style={{ color: 'var(--clay-dim)' }}>{dateLabel}</span>
             <span className="w-10" />
           </div>
-          <h1 className="mt-3 text-[27px] font-medium leading-tight">Get ready to practise</h1>
+          <h1 className="mt-3 text-[27px] font-medium leading-tight">Get ready to practice</h1>
           </div>
 
           <div>
@@ -131,7 +131,7 @@ export default function PrepScreen({
           <p className="mt-4 hidden text-[13.5px] leading-relaxed lg:block" style={{ color: 'var(--clay-dim)' }}>
             {mode === 'timed'
               ? `Your timer counts down from ${goalMin || '…'} minutes. You'll get a gentle nudge at the end — keep going if you're on a roll.`
-              : 'The clock counts up from zero. Practise as long as you like, and finish when you are done.'}
+              : 'The clock counts up from zero. Practice as long as you like, and finish when you are done.'}
           </p>
           </div>
 

@@ -114,7 +114,7 @@ export default function DuetPage() {
             </div>
             {!(v.me && v.them) && <div className="text-right"><p className="text-[12px] font-medium" style={{ color: 'var(--clay-accent-ink)' }}>ends in</p><p className="text-[20px] font-semibold tabular-nums" style={{ color: 'var(--clay-accent-ink)' }}>{Math.floor(mins / 60)}h {mins % 60}m</p></div>}
           </div>
-          {!v.me && <button type="button" onClick={() => navigate('/student/session')} className="mt-3.5 flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full text-[17px] font-semibold" style={{ background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}>Practise now</button>}
+          {!v.me && <button type="button" onClick={() => navigate('/student/session')} className="mt-3.5 flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full text-[17px] font-semibold" style={{ background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}>Practice now</button>}
           {v.me && !v.them && (
             <div className="mt-3.5 flex items-center gap-3">
               <button type="button" onClick={nudge.nudge} disabled={nudge.busy || nudged} className="flex min-h-[54px] flex-1 items-center justify-center gap-2 rounded-full text-[17px] font-semibold" style={nudged ? { background: 'var(--clay-bg-deep)', color: dim } : { background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}>{nudged ? <><Check size={19} />Already nudged</> : <><Bell size={19} />Nudge {name}</>}</button>

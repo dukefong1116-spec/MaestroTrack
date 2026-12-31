@@ -308,7 +308,7 @@ function ShareSwitch({ teacher, on, onChange }: { teacher: string; on: boolean; 
     <label className="flex cursor-pointer items-center gap-3 rounded-xl px-3.5 py-3" style={{ background: 'var(--clay-bg)' }}>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold" style={{ color: 'var(--clay-ink)' }}>Let {teacher} see this piece</span>
-        <span className="block text-xs" style={{ color: 'var(--clay-dim)' }}>{teacher} sees the piece and how much you've practised it.</span>
+        <span className="block text-xs" style={{ color: 'var(--clay-dim)' }}>{teacher} sees the piece and how much you've practiced it.</span>
       </span>
       <input type="checkbox" role="switch" className="h-5 w-5 shrink-0 accent-[var(--clay-accent)]" checked={on} onChange={(e) => onChange(e.target.checked)} />
     </label>

@@ -222,7 +222,7 @@ export default function SubmitSheet({
 
         {/* Record now, for the player sitting with the instrument reading
             this; or pick an earlier take, for the one who has already
-            practised and wants to submit the best of several. */}
+            practiced and wants to submit the best of several. */}
         <AssignmentRecorder
           // format(), never toISOString(): the latter is UTC and files a
           // take under tomorrow's date for anyone west of Greenwich after

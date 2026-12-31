@@ -2,7 +2,7 @@ import type { Piece, PracticeSession } from '@/types'
 
 /**
  * A month of practice, summed up for a card: the minutes, the best run of
- * days in a row, the piece practised most, and a practice style — the
+ * days in a row, the piece practiced most, and a practice style — the
  * kind of thing people like to say about themselves (Duolingo's "learner
  * styles" are its most-shared Year in Review card).
  */

@@ -30,7 +30,7 @@ beforeEach(async () => {
 async function user(uid, extra = {}) {
   await store.doc(`users/${uid}`).set({ uid, role: 'student', displayName: `${uid} Tester`, birthYear: 2008, ...extra })
 }
-const practised = (uid, days) => store.doc(`verifiedPractice/${uid}`).set({ uid, days: Object.fromEntries(days.map((d) => [d, 20])) })
+const practiced = (uid, days) => store.doc(`verifiedPractice/${uid}`).set({ uid, days: Object.fromEntries(days.map((d) => [d, 20])) })
 const run = (end, n) => Array.from({ length: n }, (_, i) => D.addDays(end, -(n - 1 - i)))
 const fr = async (pair) => (await store.doc(`friendships/${pair}`).get()).data()
 
@@ -149,13 +149,13 @@ describe('photos and videos when it ends', () => {
 })
 
 describe('duets', () => {
-  it('counts days both practised, from the day it started', async () => {
+  it('counts days both practiced, from the day it started', async () => {
     await user('ana'); await user('mia')
     await friends('ana', 'mia')
     expect(await F.setDuet('ana', 'mia', true, { nowMs: Date.UTC(2026, 11, 5, 9) })).toMatchObject({ invited: true })
     await F.setDuet('mia', 'ana', true, { nowMs: Date.UTC(2026, 11, 5, 9) })
-    await practised('ana', run('2026-12-09', 6))
-    await practised('mia', run('2026-12-09', 6))
+    await practiced('ana', run('2026-12-09', 6))
+    await practiced('mia', run('2026-12-09', 6))
     await F.syncDuets('mia', { nowMs: NOW })
     const f = await fr('ana_mia')
     expect(f.duet).toMatchObject({ on: true, startedAt: '2026-12-05', count: 5, through: '2026-12-09' })
@@ -165,7 +165,7 @@ describe('duets', () => {
   it('gives each friend one invite freeze at the first duet day', async () => {
     await user('ana'); await user('mia')
     await friends('ana', 'mia')
-    await practised('ana', ['2026-12-09']); await practised('mia', ['2026-12-09'])
+    await practiced('ana', ['2026-12-09']); await practiced('mia', ['2026-12-09'])
     await F.setDuet('ana', 'mia', true, { nowMs: NOW })
     await F.setDuet('mia', 'ana', true, { nowMs: NOW })
     await F.syncDuets('ana', { nowMs: NOW })
@@ -191,11 +191,11 @@ describe('duets', () => {
 })
 
 describe('nudges', () => {
-  it('not in their quiet hours, nor once they practised', async () => {
+  it('not in their quiet hours, nor once they practiced', async () => {
     await user('ana'); await user('mia')
     await friends('ana', 'mia')
     expect(await F.nudge('ana', 'mia', { nowMs: Date.UTC(2026, 11, 9, 22) })).toMatchObject({ sent: false, reason: 'later', next: '2026-12-10T08:00:00.000Z' })
-    await practised('mia', ['2026-12-09'])
+    await practiced('mia', ['2026-12-09'])
     expect(await F.nudge('ana', 'mia', { nowMs: NOW })).toMatchObject({ sent: false, reason: 'done' })
   })
 

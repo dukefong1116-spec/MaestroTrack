@@ -44,7 +44,7 @@ export function categoriesOf(s: SessionLike): PracticeCategory[] {
  * add up — three thirds of 10 minutes round to 3 + 3 + 3 = 9 — and a split
  * that does not sum to the session's length makes every total that reads
  * it disagree with the history. Categories that come out at nothing are
- * dropped: they were tapped, not practised.
+ * dropped: they were tapped, not practiced.
  */
 export function apportion<K extends string = PracticeCategory>(
   weights: Partial<Record<K, number>>,

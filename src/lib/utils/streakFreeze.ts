@@ -15,7 +15,7 @@ const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 export interface WeekDay {
   date: string
   label: string
-  practised: boolean
+  practiced: boolean
   frozen: boolean
   /** Your lesson day: missed, it held the streak; still to come, it will. */
   lesson: boolean
@@ -34,7 +34,7 @@ export function weekStrip(walk: StreakWalk, today: string, rules?: unknown): Wee
     return {
       date,
       label: LETTERS[i],
-      practised: status === 'done',
+      practiced: status === 'done',
       frozen: status === 'frozen' || status === 'repaired',
       lesson: status === 'lesson' || (isFuture && ruleOn(plan, date).lessonDay === i),
       isToday: date === today,
