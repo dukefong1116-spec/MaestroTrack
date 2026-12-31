@@ -28,5 +28,7 @@ export function rude(text) {
 /** The same text with each rude word or phrase as ••••. */
 export function mask(text) {
   if (typeof text !== 'string' || !text) return text
+  // The quick reply kept in its old spelling (see quickSaved in flag.ts).
+  if (text === 'Practising now') return 'Practicing now'
   return text.replace(PHRASE, '••••').replace(TOKEN, (w) => (badWord(w) ? '••••' : w))
 }

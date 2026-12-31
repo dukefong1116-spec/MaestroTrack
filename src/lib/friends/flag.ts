@@ -23,6 +23,10 @@ export const REACTIONS: { k: Reaction; label: string }[] = [
 
 /** The only words a kid pair can send — the rules hold the same list. */
 export const QUICK_REPLIES = ['Bravo!', 'Your turn!', 'Same time tomorrow?', 'Practicing now', 'Done for today', 'Nice!'] as const
+/** What's saved for a quick reply. The security rules list the British
+ *  'Practising now', so that is still what's stored; mask() shows it as
+ *  'Practicing now'. Drop this once the rules list the new spelling. */
+export const quickSaved = (q: string) => (q === 'Practicing now' ? 'Practising now' : q)
 
 /** Femata stickers a friend can send — the rules hold the same list. */
 export const FRIEND_STICKERS = ['happy', 'excited', 'proud', 'wink', 'in-love', 'celebrate', 'cool', 'sleepy'] as const

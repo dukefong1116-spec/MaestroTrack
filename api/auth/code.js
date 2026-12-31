@@ -51,12 +51,9 @@ export default handler(async (req) => {
   const now = Date.now()
 
   if (action === 'send') {
-    const prev = (await ref.get()).data() ?? {}
-    const recent = (Array.isArray(prev.sends) ? prev.sends : []).filter((t) => now - t < 3_600_000)
-    if (recent.length && now - recent[recent.length - 1] < GAP) throw new HttpError(429, 'A code was just sent. Wait a few seconds.')
-    if (recent.length >= PER_HOUR) throw new HttpError(429, 'Too many codes. Try again in an hour.')
+    const sends = await reserve(ref, now)
     const fresh = String(randomInt(0, 1_000_000)).padStart(6, '0')
-    await ref.set({ hash: hash(uid, fresh).toString('hex'), expires: now + TTL, tries: 0, sends: [...recent, now] })
+    await ref.set({ hash: hash(uid, fresh).toString('hex'), expires: now + TTL, tries: 0, sends })
     if (usingEmulator) return { sent: true, devCode: fresh }
     await email(user.email, fresh)
     return { sent: true }
@@ -64,17 +61,8 @@ export default handler(async (req) => {
 
   if (action === 'check') {
     if (typeof code !== 'string' || !/^\d{6}$/.test(code)) throw new HttpError(400, 'Enter the 6-digit code.')
-    const snap = await ref.get()
-    const d = snap.data()
-    if (!d || d.expires < now) throw new HttpError(400, 'That code has expired. Send a new one.')
-    if (d.tries >= TRIES) throw new HttpError(429, 'Too many tries. Send a new code.')
-    const ok = timingSafeEqual(Buffer.from(d.hash, 'hex'), hash(uid, code))
-    if (!ok) {
-      await ref.update({ tries: d.tries + 1 })
-      throw new HttpError(400, "That code isn't right.")
-    }
+    await guess(ref, uid, code, now, (tx) => tx.delete(ref))
     await adminAuth().updateUser(uid, { emailVerified: true })
-    await ref.delete()
     return { verified: true }
   }
 
@@ -100,33 +88,20 @@ async function beforeAccount(req, { action, email: raw, code }) {
     }
     // No sign-in yet, so also a cap per network address: this sends email.
     const ip = String(req.headers?.['x-forwarded-for'] ?? req.socket?.remoteAddress ?? '').split(',')[0].trim()
-    const ipRef = db().doc(`emailCodes/ip_${sha(ip)}`)
-    const ipSends = ((await ipRef.get()).data()?.sends ?? []).filter((t) => now - t < 3_600_000)
-    if (ipSends.length >= IP_PER_HOUR) throw new HttpError(429, 'Too many codes. Try again in an hour.')
-    const prev = (await ref.get()).data() ?? {}
-    const recent = (Array.isArray(prev.sends) ? prev.sends : []).filter((t) => now - t < 3_600_000)
-    if (recent.length && now - recent[recent.length - 1] < GAP) throw new HttpError(429, 'A code was just sent. Wait a few seconds.')
-    if (recent.length >= PER_HOUR) throw new HttpError(429, 'Too many codes. Try again in an hour.')
+    await reserve(db().doc(`emailCodes/ip_${sha(ip)}`), now, 0, IP_PER_HOUR)
+    const sends = await reserve(ref, now)
     const fresh = String(randomInt(0, 1_000_000)).padStart(6, '0')
-    await ref.set({ hash: hash(address, fresh).toString('hex'), expires: now + TTL, tries: 0, sends: [...recent, now] })
-    await ipRef.set({ sends: [...ipSends, now] })
+    await ref.set({ hash: hash(address, fresh).toString('hex'), expires: now + TTL, tries: 0, sends })
     if (usingEmulator) return { sent: true, devCode: fresh }
     await email(address, fresh)
     return { sent: true }
   }
 
   if (typeof code !== 'string' || !/^\d{6}$/.test(code)) throw new HttpError(400, 'Enter the 6-digit code.')
-  const d = (await ref.get()).data()
-  if (!d?.hash || d.expires < now) throw new HttpError(400, 'That code has expired. Send a new one.')
-  if (d.tries >= TRIES) throw new HttpError(429, 'Too many tries. Send a new code.')
-  if (!timingSafeEqual(Buffer.from(d.hash, 'hex'), hash(address, code))) {
-    await ref.update({ tries: d.tries + 1 })
-    throw new HttpError(400, "That code isn't right.")
-  }
   // Only whoever entered the code holds the ticket, so nobody else making
   // an account with this address in the meantime can claim it.
   const ticket = randomBytes(24).toString('hex')
-  await ref.set({ ticket: sha(ticket), ticketExpires: now + TICKET_TTL })
+  await guess(ref, address, code, now, (tx) => tx.set(ref, { ticket: sha(ticket), ticketExpires: now + TICKET_TTL }))
   return { verified: true, ticket }
 }
 
@@ -155,41 +130,65 @@ async function signInCode(req, { action, email: raw, code }) {
 
   if (action === 'sendLogin') {
     const ip = String(req.headers?.['x-forwarded-for'] ?? req.socket?.remoteAddress ?? '').split(',')[0].trim()
-    const ipRef = db().doc(`emailCodes/ipl_${sha(ip)}`)
-    const ipSends = ((await ipRef.get()).data()?.sends ?? []).filter((t) => now - t < 3_600_000)
-    if (ipSends.length >= IP_PER_HOUR) throw new HttpError(429, 'Too many codes. Try again in an hour.')
-    const prev = (await ref.get()).data() ?? {}
-    const recent = (Array.isArray(prev.sends) ? prev.sends : []).filter((t) => now - t < 3_600_000)
-    if (recent.length && now - recent[recent.length - 1] < GAP) throw new HttpError(429, 'A code was just sent. Wait a few seconds.')
-    if (recent.length >= PER_HOUR) throw new HttpError(429, 'Too many codes. Try again in an hour.')
-    await ipRef.set({ sends: [...ipSends, now] })
+    await reserve(db().doc(`emailCodes/ipl_${sha(ip)}`), now, 0, IP_PER_HOUR)
+    const sends = await reserve(ref, now)
     const user = await account()
     if (!user) {
-      await ref.set({ sends: [...recent, now] })
+      await ref.set({ sends })
       return { sent: true }
     }
     const fresh = String(randomInt(0, 1_000_000)).padStart(6, '0')
-    await ref.set({ hash: hash(`login:${address}`, fresh).toString('hex'), expires: now + TTL, tries: 0, sends: [...recent, now] })
+    await ref.set({ hash: hash(`login:${address}`, fresh).toString('hex'), expires: now + TTL, tries: 0, sends })
     if (usingEmulator) return { sent: true, devCode: fresh }
     await email(address, fresh, 'signin')
     return { sent: true }
   }
 
   if (typeof code !== 'string' || !/^\d{6}$/.test(code)) throw new HttpError(400, 'Enter the 6-digit code.')
-  const d = (await ref.get()).data()
-  if (!d?.hash || d.expires < now) throw new HttpError(400, 'That code has expired. Send a new one.')
-  if (d.tries >= TRIES) throw new HttpError(429, 'Too many tries. Send a new code.')
-  if (!timingSafeEqual(Buffer.from(d.hash, 'hex'), hash(`login:${address}`, code))) {
-    await ref.update({ tries: d.tries + 1 })
-    throw new HttpError(400, "That code isn't right.")
-  }
   // Used once: gone before the token is handed over.
-  await ref.set({ sends: d.sends ?? [] })
+  await guess(ref, `login:${address}`, code, now, (tx, d) => tx.set(ref, { sends: d.sends ?? [] }))
   const user = await account()
   if (!user) throw new HttpError(400, 'That code has expired. Send a new one.')
   // The code proved they read this inbox.
   if (!user.emailVerified) await adminAuth().updateUser(user.uid, { emailVerified: true })
   return { token: await adminAuth().createCustomToken(user.uid) }
+}
+
+/**
+ * Counts one send against this record's limits and returns the sends kept.
+ * In a transaction, so sends fired all at once can't each find room — that
+ * would be a way to flood someone's inbox.
+ */
+async function reserve(ref, now, gap = GAP, max = PER_HOUR) {
+  return db().runTransaction(async (tx) => {
+    const prev = (await tx.get(ref)).data() ?? {}
+    const recent = (Array.isArray(prev.sends) ? prev.sends : []).filter((t) => now - t < 3_600_000)
+    if (gap && recent.length && now - recent[recent.length - 1] < gap) throw new HttpError(429, 'A code was just sent. Wait a few seconds.')
+    if (recent.length >= max) throw new HttpError(429, 'Too many codes. Try again in an hour.')
+    const sends = [...recent, now]
+    tx.set(ref, { sends }, { merge: true })
+    return sends
+  })
+}
+
+/**
+ * One guess at a code. Counted and compared inside one transaction, so
+ * guesses sent all at once can't each find the count unused and slip past
+ * the limit; a right code is used up in the same step, so it works once.
+ */
+async function guess(ref, key, code, now, useUp) {
+  const ok = await db().runTransaction(async (tx) => {
+    const d = (await tx.get(ref)).data()
+    if (!d?.hash || d.expires < now) throw new HttpError(400, 'That code has expired. Send a new one.')
+    if ((d.tries ?? 0) >= TRIES) throw new HttpError(429, 'Too many tries. Send a new code.')
+    if (!timingSafeEqual(Buffer.from(d.hash, 'hex'), hash(key, code))) {
+      tx.update(ref, { tries: (d.tries ?? 0) + 1 })
+      return false
+    }
+    useUp(tx, d)
+    return true
+  })
+  if (!ok) throw new HttpError(400, "That code isn't right.")
 }
 
 /** The account just made with that address: confirmed by the sign-up's code. */

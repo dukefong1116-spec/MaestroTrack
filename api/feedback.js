@@ -19,9 +19,12 @@ export default handler(async (req) => {
   if ((await db().doc(`users/${uid}`).get()).get('child')) throw new HttpError(403, 'Ask your parent to email help@femataus.com.')
   const now = Date.now()
   const ref = db().doc(`feedbackLimits/${uid}`)
-  const sends = ((await ref.get()).get('sends') ?? []).filter((t) => now - t < 3_600_000)
-  if (sends.length >= PER_HOUR) throw new HttpError(429, 'Thanks — you have sent a lot just now. Try again later.')
-  await ref.set({ sends: [...sends, now] })
+  // Counted in a transaction: messages fired all at once can't each find room.
+  await db().runTransaction(async (tx) => {
+    const sends = ((await tx.get(ref)).get('sends') ?? []).filter((t) => now - t < 3_600_000)
+    if (sends.length >= PER_HOUR) throw new HttpError(429, 'Thanks — you have sent a lot just now. Try again later.')
+    tx.set(ref, { sends: [...sends, now] })
+  })
 
   const [user, profile] = await Promise.all([adminAuth().getUser(uid), db().doc(`users/${uid}`).get()])
   const name = profile.get('displayName') || user.displayName || 'Someone'

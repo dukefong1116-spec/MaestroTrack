@@ -50,8 +50,10 @@ const post = handler(async (req) => {
 
 export default async function family(req, res) {
   if (req.method !== 'GET') return post(req, res)
+  // Only Vercel's scheduler, which sends CRON_SECRET. Without the secret
+  // set, nobody: this deletes accounts and emails parents.
   const secret = process.env.CRON_SECRET
-  if (secret && req.headers?.authorization !== `Bearer ${secret}`) return send(res, 401, { error: 'No.' })
+  if (!usingEmulator && (!secret || req.headers?.authorization !== `Bearer ${secret}`)) return send(res, 401, { error: 'No.' })
   try {
     const { ran } = await F.daily({ site: siteOf(req) })
     return send(res, 200, { ran })

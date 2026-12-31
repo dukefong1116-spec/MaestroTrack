@@ -10,6 +10,7 @@
  * Never their email, studio, notes or practice history.
  */
 import { db } from './_lib/admin.js'
+import { ownPicture } from './_lib/league.js'
 
 const BUCKET = process.env.VITE_FIREBASE_STORAGE_BUCKET
 
@@ -51,8 +52,10 @@ export default async function handler(req, res) {
         colour: Number.isInteger(c.colour) ? c.colour : 0,
         instrument: str(p.instrument) ?? str(c.instrument),
         level: str(p.experienceLevel) ?? str(c.level),
-        photo: str(p.avatar) ?? str(c.photo),
-        bannerImage: str(p.bannerImage) ?? str(c.bannerImage),
+        // Only their own uploads, as in the league and friends: a link to
+        // anywhere else would tell that site who opened the profile.
+        photo: ownPicture(p.avatar, owner) ?? str(c.photo),
+        bannerImage: ownPicture(p.bannerImage, owner) ?? str(c.bannerImage),
         bannerColor: str(p.bannerColor) ?? str(c.bannerColor),
         days,
         streak: Number(c.streak) || 0,

@@ -5,7 +5,7 @@ import TakePicker from '@/components/assignments/TakePicker'
 import Modal from '@/components/ui/Modal'
 import { usePracticeStore } from '@/stores/practiceStore'
 import { sendFriendMessage, shareTake } from '@/lib/firebase/friends'
-import { FRIEND_STICKERS, QUICK_REPLIES } from '@/lib/friends/flag'
+import { FRIEND_STICKERS, QUICK_REPLIES, quickSaved } from '@/lib/friends/flag'
 import { readMedia, sendMedia, type Media } from '@/lib/friends/media'
 import { rude } from '@/lib/friends/kind'
 import type { FriendMessage, Recording } from '@/types'
@@ -151,7 +151,7 @@ export default function ChatBox({ pair, uid, friend, name, kid }: { pair: string
 
       <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-4 pb-2">
         {QUICK_REPLIES.map((q) => (
-          <button key={q} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => say({ kind: 'quick', text: q })} className="shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold" style={soft}>{q}</button>
+          <button key={q} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => say({ kind: 'quick', text: quickSaved(q) })} className="shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold" style={soft}>{q}</button>
         ))}
       </div>
 
