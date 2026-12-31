@@ -83,6 +83,15 @@ describe('the first-run tour, in order', () => {
 describe('after the tour', () => {
   const done = { tour: 'done' as const }
 
+  it('walks the Friends tab once, in five steps, resuming where it stopped', () => {
+    const f = (seen: string[]) => at({ ...done, path: '/student/friends', seen })
+    expect(id(f([]))).toBe('f-welcome')
+    expect(id(f(['friends-welcome', 'friends-invite']))).toBe('f-add')
+    const last = f(['friends-welcome', 'friends-invite', 'friends-add', 'friends-duet'])
+    expect(last.kind === 'show' && [last.show.id, last.show.button, last.show.progress]).toEqual(['f-league', 'Got it', [5, 5]])
+    expect(id(f(['friends-welcome', 'friends-invite', 'friends-add', 'friends-duet', 'friends-league']))).toBe('none')
+  })
+
   it('introduces the Library and Progress once each', () => {
     expect(id(at({ ...done, path: '/student/library' }))).toBe('intro-library')
     expect(id(at({ ...done, path: '/student/library', seen: ['library'] }))).toBe('none')

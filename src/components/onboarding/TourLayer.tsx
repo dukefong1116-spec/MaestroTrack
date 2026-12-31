@@ -16,7 +16,7 @@ import { haptic } from '@/lib/haptics'
 const TOUR_MOOD: Partial<Record<ShowId, FemataMood>> = {
   today: 'happy', start: 'excited', category: 'thinking', tools: 'wink', finish: 'focused',
   streak: 'celebrate', history: 'wink', 'intro-library': 'thinking', 'intro-progress': 'proud',
-  'piece-prompt': 'excited', 'studio-welcome': 'happy', 'studio-settings': 'focused', 'studio-tab': 'wink', 'studio-page': 'happy', 'intro-plan': 'happy',
+  'piece-prompt': 'excited', 'f-welcome': 'happy', 'f-invite': 'excited', 'f-add': 'wink', 'f-duet': 'thinking', 'f-league': 'proud', 'studio-welcome': 'happy', 'studio-settings': 'focused', 'studio-tab': 'wink', 'studio-page': 'happy', 'intro-plan': 'happy',
   // The teacher's tutorial.
   't-welcome': 'happy', 't-today': 'happy', 't-students': 'wink', 't-add-student': 'excited', 't-calendar': 'focused',
   't-new-lesson': 'excited', 't-lessons': 'thinking', 't-review': 'focused', 't-review-tip': 'proud', 't-more': 'wink',

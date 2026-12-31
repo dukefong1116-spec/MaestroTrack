@@ -87,6 +87,7 @@ export default function FriendsPage() {
             type="button"
             role="tab"
             aria-selected={active}
+            data-coach={t.id === 'league' ? 'friends-league' : undefined}
             onClick={() => setParams(t.id === 'duets' ? {} : { tab: t.id }, { replace: true })}
             className="flex-1 py-2 text-center text-[13px] font-medium transition-colors"
             style={{ borderRadius: 999, background: active ? 'var(--clay-surface)' : 'transparent', color: active ? ink : dim }}
@@ -115,7 +116,7 @@ export default function FriendsPage() {
     const status = v.on ? (v.me && v.them ? 'Both played today' : v.me ? `Waiting for ${name}` : v.them ? `${name} played · your turn` : 'Nobody’s played yet')
       : v.invite === 'them' ? 'Wants to start a duet' : v.invite === 'me' ? 'Duet invite sent' : v.them ? 'Practiced today' : 'Friends'
     return (
-      <div key={v.friend} className="relative p-4" style={{ ...card, ...(t ? { background: t.bg, boxShadow: 'none' } : {}) }}>
+      <div key={v.friend} data-coach={i === 0 ? 'friends-row' : undefined} className="relative p-4" style={{ ...card, ...(t ? { background: t.bg, boxShadow: 'none' } : {}) }}>
         {t && <Grain o={0.07} />}
         <div className="relative flex items-center gap-3">
           <button type="button" onClick={() => navigate(`/student/friends/${v.friend}`)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
@@ -152,7 +153,7 @@ export default function FriendsPage() {
         actions={
           <div className="flex items-center gap-3">
             <div className="hidden w-[260px] lg:block">{switcher('mb-0')}</div>
-            <AddMenu onPick={setSheet} />
+            <div data-coach="friends-add" className="flex rounded-full"><AddMenu onPick={setSheet} /></div>
           </div>
         }
       />
@@ -175,7 +176,7 @@ export default function FriendsPage() {
       {tab === 'duets' ? (
         <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
           <div className="space-y-4">
-            <div className="flex items-center gap-3 overflow-hidden rounded-[var(--clay-r-md)] p-4" style={{ background: 'radial-gradient(120% 120% at 20% 0%, #1D3B6B 0%, #0E2347 70%)', color: '#F5F1E6' }}>
+            <div data-coach="friends-invite" className="flex items-center gap-3 overflow-hidden rounded-[var(--clay-r-md)] p-4" style={{ background: 'radial-gradient(120% 120% at 20% 0%, #1D3B6B 0%, #0E2347 70%)', color: '#F5F1E6' }}>
               <Femata mood="excited" tone="glow" onDark size={64} />
               <div className="min-w-0 flex-1">
                 <p className="text-[16px] font-medium">Practice with a friend</p>

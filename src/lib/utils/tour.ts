@@ -23,6 +23,7 @@ export type SessionSub = 'category' | 'tools' | 'finish' | 'saving'
 export type ShowId =
   | 'welcome' | 'today' | 'start' | 'category' | 'tools' | 'finish' | 'streak' | 'history'
   | 'intro-library' | 'intro-progress' | 'piece-prompt' | 'intro-plan'
+  | 'f-welcome' | 'f-invite' | 'f-add' | 'f-duet' | 'f-league'
   | 'studio-welcome' | 'studio-settings' | 'studio-tab' | 'studio-page'
   // The teacher's tutorial (lib/utils/teacherTour).
   | 't-welcome' | 't-today' | 't-students' | 't-add-student' | 't-calendar' | 't-new-lesson' | 't-lessons'
@@ -191,6 +192,12 @@ export function whatToShow(i: TourInput): Decision {
     id: 'intro-library', target: 'add-piece', mustTap: true, button: 'Got it', block: true,
     text: "Your Library 📚 Add pieces you're learning and performances coming up. Try adding your first piece!",
   })
+  if (path === '/student/friends') {
+    // The Friends tab, the first time: five steps, each remembered once
+    // passed, so leaving halfway picks up where it stopped.
+    const at = FRIEND_STEPS.findIndex((s) => !seen.has(INTRO_SEEN[s.id]!))
+    if (at >= 0) return show({ ...FRIEND_STEPS[at], button: at === FRIEND_STEPS.length - 1 ? 'Got it' : 'Next', block: true, progress: [at + 1, FRIEND_STEPS.length] })
+  }
   if (path === '/student/practice/progress' && !seen.has('progress')) return show({
     id: 'intro-progress', button: 'Got it', block: true,
     text: 'Your progress lives here 🏆 badges, goals and patterns. Keep the streak going!',
@@ -206,8 +213,23 @@ export function whatToShow(i: TourInput): Decision {
   return NONE
 }
 
+/** The Friends tab's first-visit steps, in order. A missing target (no
+ *  friends yet, or the league tab open) just shows the bubble alone. */
+const FRIEND_STEPS: Pick<Show, 'id' | 'text' | 'target'>[] = [
+  { id: 'f-welcome', text: 'Your Friends 👋 Practice with friends and keep each other going.' },
+  { id: 'f-invite', target: 'friends-invite', text: "Send your link to a friend who plays. When they open it, you're friends." },
+  { id: 'f-add', target: 'friends-add', text: 'Or tap + to add someone by their Femata ID, or scan their code.' },
+  { id: 'f-duet', target: 'friends-row', text: "Start a duet 🔥 You both play 10 minutes a day to keep the flame lit. Nudge a friend who hasn't played yet." },
+  { id: 'f-league', target: 'friends-league', text: 'Your weekly league lives here too. Practice to climb!' },
+]
+
 /** The one-time intros, by the `seen` id each one writes. */
 export const INTRO_SEEN: Partial<Record<ShowId, string>> = {
+  'f-welcome': 'friends-welcome',
+  'f-invite': 'friends-invite',
+  'f-add': 'friends-add',
+  'f-duet': 'friends-duet',
+  'f-league': 'friends-league',
   'intro-library': 'library',
   'intro-progress': 'progress',
   'piece-prompt': 'piece-prompt',
