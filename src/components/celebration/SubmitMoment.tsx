@@ -74,7 +74,7 @@ export default function SubmitMoment({
             <rect x="5" y="7" width="38" height="30" rx="6" stroke="var(--clay-accent)" strokeWidth="3" fill="none" />
           </motion.svg>
 
-          {/* a short trail, so it reads as travelling */}
+          {/* a short trail, so it reads as traveling */}
           {!reduced && [0, 1, 2].map((i) => (
             <motion.span
               key={i}

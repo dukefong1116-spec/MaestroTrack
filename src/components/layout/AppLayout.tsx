@@ -38,7 +38,7 @@ export default function AppLayout({ tabs }: { tabs?: Record<string, ReactNode> }
   useEffect(() => { warmImage(profile?.bannerImage); warmImage(profile?.avatar) }, [profile?.bannerImage, profile?.avatar])
   const cachedRole = user ? localStorage.getItem(`maestro_role_${user.uid}`) : null
   const teacher = (profile?.role ?? cachedRole) === 'teacher'
-  // Pages whose colour runs to the top edge, behind the clock: they keep
+  // Pages whose color runs to the top edge, behind the clock: they keep
   // their own content clear of it (LeaguePage, LeaguePlayerPage, DuetPage).
   const { pathname } = useLocation()
   const underStatusBar = /^\/student\/league\/?$|^\/student\/league\/|^\/student\/friends\/[^/]+\/?$/.test(pathname)
@@ -126,7 +126,7 @@ export default function AppLayout({ tabs }: { tabs?: Record<string, ReactNode> }
       // 100dvh, not 100vh: on mobile Safari the toolbar slides in and out,
       // and vh keeps reporting the taller figure.
       // A teacher's page on a phone is one sheet edge to edge, so the ground
-      // around it takes the sheet's colour: in dark mode the page colour
+      // around it takes the sheet's color: in dark mode the page color
       // showed as black bands above and below it.
       className={cn('flex h-[100dvh] overflow-hidden', teacher ? 'bg-[var(--clay-page)] max-sm:bg-[var(--clay-surface)]' : 'bg-[var(--clay-page)]')}
       style={{ color: 'var(--clay-ink)', fontFamily: 'var(--clay-font)' }}

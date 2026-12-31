@@ -6,7 +6,7 @@ import { flushSync } from 'react-dom'
  * A piece of the app's own SVG artwork (Femata, a badge), as an image a
  * canvas can draw.
  *
- * Rendered once into a detached node, serialised, and loaded back from a
+ * Rendered once into a detached node, serialized, and loaded back from a
  * data URL — so the card shows exactly the drawing the app shows, sharp
  * at any size, with nothing fetched from anywhere (a remote image would
  * taint the canvas and stop it being saved).

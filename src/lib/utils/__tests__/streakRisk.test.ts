@@ -39,7 +39,7 @@ describe('streakRisk', () => {
     expect(streakRisk(s, 5, 0, at('2026-09-10T22:00:00')).freezeCovers).toBe(false)
   })
 
-  it('humanises the remaining time', () => {
+  it('humanizes the remaining time', () => {
     const s = [sess('2026-09-09')]
     expect(streakRisk(s, 5, 0, at('2026-09-10T23:25:00')).timeLeft).toBe('35 minutes')
     expect(streakRisk(s, 5, 0, at('2026-09-10T22:50:00')).timeLeft).toBe('70 minutes')

@@ -44,6 +44,6 @@ describe('typing a step', () => {
   it('links a step to the piece it names, with words before or after', () => {
     expect(linkStep('s', 'Slow practice on Chopin Ballade No 3 coda', names)).toEqual({ id: 's', text: 'Slow practice on Chopin Ballade No 3 coda', source: 'piece', ref: 'p1' })
     expect(linkStep('s', 'scales in thirds', names)).toEqual({ id: 's', text: 'scales in thirds', source: 'category' })
-    expect(linkStep('s', 'Memorise the concerto', names)).toEqual({ id: 's', text: 'Memorise the concerto', source: 'own' })
+    expect(linkStep('s', 'Memorize the concerto', names)).toEqual({ id: 's', text: 'Memorize the concerto', source: 'own' })
   })
 })

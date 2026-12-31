@@ -55,7 +55,7 @@ export default function FromYourTeacher() {
           <p className="text-[13.5px]" style={{ color: 'var(--clay-ink)' }}>
             {teacher} suggests <strong>{c.toMinutes} min</strong> instead of {c.fromMinutes} for your practice on {format(parseISO(c.sessionDate), 'EEEE, MMM d')}.
           </p>
-          {/* Mixed toward the text colour so it reads on the warning tint in either mode (a fixed brown was invisible in dark). */}
+          {/* Mixed toward the text color so it reads on the warning tint in either mode (a fixed brown was invisible in dark). */}
           {c.reason && <p className="mt-1 text-[12.5px]" style={{ color: 'color-mix(in srgb, var(--clay-warning-fg) 70%, var(--clay-ink))' }}>“{c.reason}”</p>}
           <div className="mt-2.5 flex gap-2">
             <button type="button" disabled={busy === c.id} onClick={() => answer(c.id, true)} className="min-h-[36px] rounded-[10px] px-4 text-[13px] font-bold disabled:opacity-50" style={{ background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}>Accept</button>

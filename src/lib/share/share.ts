@@ -6,7 +6,7 @@
  * neither is available.
  *
  * The blob is passed in already made, and that is the important part.
- * Safari only honours navigator.share inside the user gesture that
+ * Safari only honors navigator.share inside the user gesture that
  * triggered it, and an `await` before the call spends that gesture — the
  * same rule that governs AudioContext.resume() and cost this app two
  * rounds of debugging. So the card is rendered when the sheet opens, and

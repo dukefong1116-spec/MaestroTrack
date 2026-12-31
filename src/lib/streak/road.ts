@@ -85,7 +85,7 @@ export function roadLayout(count: number): RoadLayout {
  * Where a label for the flame at (x, y) goes: just above the flame when that
  * is clear of the road; otherwise under it, moved away from the road, straight
  * down or down-right (whichever is the shorter move), until the whole label
- * is clear of it, the steep part included. Returns its centre x and top.
+ * is clear of it, the steep part included. Returns its center x and top.
  */
 export function labelSpot(x: number, y: number, w: number, h: number, samples: [number, number][], flame = 0): { x: number; top: number } {
   const clear = (cx: number, top: number, gap = LABEL_CLEAR) => samples.every(([sx, sy]) =>

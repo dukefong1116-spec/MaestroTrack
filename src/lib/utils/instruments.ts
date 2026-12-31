@@ -154,7 +154,7 @@ export const INSTRUMENT_LIST: InstrumentType[] = [
 ]
 
 /**
- * The instrument colours are chosen for a light ground — violin's #b45309
+ * The instrument colors are chosen for a light ground — violin's #b45309
  * is a deep amber that all but vanishes on a dark surface. Rather than
  * hand-pick 28 more values and keep two sets in step, each is mixed
  * toward white by a fixed amount when the app is dark. Consistent by
@@ -170,12 +170,12 @@ function lift(hex: string, amount: number): string {
 }
 
 /**
- * The colour that identifies a particular instrument. Never overridden.
+ * The color that identifies a particular instrument. Never overridden.
  *
- * Use this where the colour IS the instrument — a chart with one bar per
+ * Use this where the color IS the instrument — a chart with one bar per
  * instrument, a student's avatar, another person's detail page. Running
  * those through `getTheme` meant a viewer who had chosen an accent
- * collapsed every instrument to the same colour, which is the one thing a
+ * collapsed every instrument to the same color, which is the one thing a
  * by-instrument chart exists not to do.
  *
  * Still lifted after dark, because a deep amber on a dark surface is
@@ -193,9 +193,9 @@ function forDark(t: InstrumentTheme): InstrumentTheme {
 }
 
 /**
- * The colour the app wears for the person using it.
+ * The color the app wears for the person using it.
  *
- * Honours a chosen accent: someone who picked one asked for one colour,
+ * Honors a chosen accent: someone who picked one asked for one color,
  * not two. Everything that decorates the signed-in person's own screens —
  * the hero gradient, the goal rings, the piece bars — reads this, so the
  * override reaches all of them without threading a preference through

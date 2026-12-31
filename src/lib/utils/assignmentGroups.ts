@@ -3,7 +3,7 @@ import { awaitingStudent, isDaily, normaliseStatus } from './assignments'
 import type { Assignment } from '@/types'
 
 /**
- * How a student's full assignment list is organised: three tabs by where
+ * How a student's full assignment list is organized: three tabs by where
  * the work is, and the To do tab grouped by when it is due.
  *
  *   To do      — waiting on the student: Overdue · Today · This week ·

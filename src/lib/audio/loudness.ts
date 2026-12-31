@@ -9,7 +9,7 @@ import { unlock } from './engine'
  * full scale, so a take played straight back is quiet even at full volume.
  *
  * Turning AGC back on would trade the recording's honesty for its level.
- * Voice Memos does not; it normalises. So does this: the whole take is
+ * Voice Memos does not; it normalizes. So does this: the whole take is
  * measured once, and one constant gain is applied to all of it. A quiet
  * passage stays quieter than a loud one — they are both just louder.
  *

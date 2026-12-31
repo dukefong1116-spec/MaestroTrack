@@ -15,7 +15,7 @@ export interface PieceStats {
  * Piece statistics computed from the session log rather than stored on the
  * piece document.
  *
- * These used to be denormalised counters incremented on every logged
+ * These used to be denormalized counters incremented on every logged
  * session, which had three problems: deleting a session never reverted
  * them (so the numbers only ever grew), the increment was a
  * read-modify-write against a possibly-stale local snapshot (so

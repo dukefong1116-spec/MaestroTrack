@@ -170,7 +170,7 @@ import UserNotifications
 ///
 ///  - schedule({ items }): replaces every reminder this app has scheduled
 ///    with these (the web app works out the whole next week each time, so
-///    practising cancels tonight's nudges just by not including them).
+///    practicing cancels tonight's nudges just by not including them).
 ///    Each item: id, title, body, at (ms since 1970), mood (Femata's face),
 ///    url (femata://…), passive (deliver quietly, no sound).
 ///  - status() / request(): permission, without and with asking.

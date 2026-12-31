@@ -61,7 +61,7 @@ export default function ImageCropper({ file, aspect, round, outputWidth, title, 
   }, [aspect])
 
   // Zoom 1 = the picture just covers the frame. Offsets are in screen
-  // pixels from centred.
+  // pixels from centered.
   const [zoom, setZoom] = useState(1)
   const [off, setOff] = useState({ x: 0, y: 0 })
   const cover = img ? Math.max(frame.w / img.naturalWidth, frame.h / img.naturalHeight) : 1

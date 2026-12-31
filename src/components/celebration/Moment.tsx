@@ -9,7 +9,7 @@ interface MomentProps {
   open: boolean
   onDismiss: () => void
   children: ReactNode
-  /** Scrim colour — freeze uses a cold tint, the rest use warm ink. */
+  /** Scrim color — freeze uses a cold tint, the rest use warm ink. */
   scrim?: string
   /** Milliseconds before it closes itself; 0 means it waits for an answer. */
   autoDismissMs?: number

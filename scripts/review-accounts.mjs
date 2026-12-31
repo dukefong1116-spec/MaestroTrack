@@ -87,7 +87,7 @@ if (!(await db().doc(`friendships/${pair}`).get()).exists) {
   await Fr.request(S.uid, 'sam_cello')
   await Fr.accept(F.uid, S.uid)
 }
-const chat = [['review-chat-1', F.uid, 'Did you practise today? 🎻'], ['review-chat-2', S.uid, 'Yes! 30 minutes of scales.'], ['review-chat-3', F.uid, 'Nice, our duet streak is safe 🔥']]
+const chat = [['review-chat-1', F.uid, 'Did you practice today? 🎻'], ['review-chat-2', S.uid, 'Yes! 30 minutes of scales.'], ['review-chat-3', F.uid, 'Nice, our duet streak is safe 🔥']]
 for (const [i, [id, from, text]] of chat.entries()) await db().doc(`chats/${pair}/messages/${id}`).set({ from, kind: 'text', text, createdAt: iso(new Date(+day(1) + i * 60_000)) })
 
 console.log(`\nDemo accounts ready (${production ? 'LIVE project' : 'emulator'}). Put these in App Store Connect → App Review Information:\n`)

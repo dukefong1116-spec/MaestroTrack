@@ -29,8 +29,8 @@ function NavIcon({ icon, active }: { icon: NavItem['icon']; active: boolean }) {
 export default function Sidebar() {
   const { profile, user } = useAuth()
   const [collapsed, setCollapsed] = useState(false)
-  // Follows the accent choice: the app colour by default, the instrument's
-  // own colour for someone who picked "Match my instrument".
+  // Follows the accent choice: the app color by default, the instrument's
+  // own color for someone who picked "Match my instrument".
   const game = useGamification()
   const cachedRole = user ? localStorage.getItem(`maestro_role_${user.uid}`) : null
   const role = profile?.role ?? cachedRole

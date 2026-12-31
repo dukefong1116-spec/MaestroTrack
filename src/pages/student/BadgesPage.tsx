@@ -13,8 +13,8 @@ import { BADGES, badgeProgress, isEarned, type BadgeFamily } from '@/lib/utils/p
 
 /**
  * Every badge, each tier on its own, grouped by what it counts. Progress
- * shows a few; this is the whole set — won in colour with the date,
- * still to win in grey with how far along you are.
+ * shows a few; this is the whole set — won in color with the date,
+ * still to win in gray with how far along you are.
  */
 function amount(value: number, unit: string): string {
   if (unit !== 'minutes') return String(Math.round(value))

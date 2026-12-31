@@ -6,23 +6,23 @@ import { lookFor, UNLIT, ICED, FLAME_PATH, CORE_PATH } from '@/lib/streak/looks'
  * Streak flame.
  *
  * Not a lucide-style line icon — this one is filled and gradient-mapped.
- * Its colour is the streak's look (Spark, Blaze, Gold, Blue, Violet — see
+ * Its color is the streak's look (Spark, Blaze, Gold, Blue, Violet — see
  * lib/streak/looks), and it grows and flickers faster as the streak heats
- * up. Grey until today is practiced; held in ice after a freeze, until the
+ * up. Gray until today is practiced; held in ice after a freeze, until the
  * next practice thaws it.
  */
 
 export type FlameState = 'lit' | 'unlit' | 'frozen'
 
 interface StreakFlameProps {
-  /** Current streak in days. Drives colour, scale and flicker speed. */
+  /** Current streak in days. Drives color, scale and flicker speed. */
   streak: number
   size?: number
   /** Disable the flicker animation (reduced-motion, or static contexts). */
   still?: boolean
   /** Lit unless told otherwise. A streak of 0 is always unlit. */
   state?: FlameState
-  /** Frozen colours without the ice block — for animations that bring
+  /** Frozen colors without the ice block — for animations that bring
    *  the ice in themselves. */
   bare?: boolean
   className?: string

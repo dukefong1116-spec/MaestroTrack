@@ -286,7 +286,7 @@ describe('hearing a take sent to a friend', () => {
  * the upload never did: it passed no metadata at all and let the blob's
  * own type decide. That is the gap this group closes — the cases below
  * are what a browser really hands back, including the ones where the type
- * is missing, and they go through the app's own normalisation rather than
+ * is missing, and they go through the app's own normalization rather than
  * a value written here to suit the rule.
  * ════════════════════════════════════════════════════════════════════ */
 

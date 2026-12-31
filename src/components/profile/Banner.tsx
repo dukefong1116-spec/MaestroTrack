@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 /**
  * The strip across the top of a profile, with the photo sitting on its
  * bottom edge. An uploaded picture if there is one, else the chosen plain
- * colour (darkened after dark by --clay-banner-mix), else the accent tint.
+ * color (darkened after dark by --clay-banner-mix), else the accent tint.
  *
  * The picture is an <img>, not a CSS url(): a Firebase download URL
  * carries its path percent-encoded (avatars%2F…), and any re-encoding on

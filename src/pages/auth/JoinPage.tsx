@@ -22,7 +22,7 @@ const EXCUSE: Record<InviteProblem, { title: string; body: string }> = {
   },
   revoked: {
     title: 'That invitation was withdrawn',
-    body: 'Your teacher cancelled this one. Ask them for a new link.',
+    body: 'Your teacher canceled this one. Ask them for a new link.',
   },
 }
 

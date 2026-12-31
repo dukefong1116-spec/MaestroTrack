@@ -203,7 +203,7 @@ export default function TimeGrid({
       <div className="w-[52px] shrink-0" style={{ paddingTop: compact ? 0 : 52 }}>
         {hours.map((h, i) => (
           <div key={h} className="pr-2 text-right text-[11px]" style={{ height: pxPerHour, color: 'var(--clay-dim)', marginTop: i || !compact ? 0 : -6 }}>
-            {/* Wide: midnight labelled too, as a calendar app does. */}
+            {/* Wide: midnight labeled too, as a calendar app does. */}
             {i === 0 ? (compact ? '' : clock(0).replace(':00', '')) : clock(h * 60).replace(':00', '')}
           </div>
         ))}
@@ -285,14 +285,14 @@ export default function TimeGrid({
                   <button
                     key={it.key}
                     type="button"
-                    aria-label={`${it.title}, ${clock(it.startTime)} to ${clock(endTime(it))}${allCancelled ? ', cancelled' : ''}. Open.`}
+                    aria-label={`${it.title}, ${clock(it.startTime)} to ${clock(endTime(it))}${allCancelled ? ', canceled' : ''}. Open.`}
                     onPointerDown={(e) => begin(e, it, 'move')}
                     onClick={() => { if (Date.now() >= noClickUntil.current) onOpen(it) }}
                     className="absolute left-[3px] right-[3px] overflow-hidden rounded-lg text-left text-[11.5px] leading-tight"
                     style={{
                       top, height: h,
                       padding: h >= 40 ? '3px 7px 10px' : '2px 7px',
-                      // Wide: a colour bar down the left, as a calendar app draws it.
+                      // Wide: a color bar down the left, as a calendar app draws it.
                       ...(compact ? { border: `1px solid ${tag.color}` } : { borderLeft: `3px solid ${tag.color}` }),
                       background: `${tag.color}${it.dragging ? '55' : '29'}`,
                       color: allCancelled ? 'var(--clay-dim)' : 'var(--clay-ink)',

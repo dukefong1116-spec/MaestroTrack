@@ -7,7 +7,7 @@ import { logOut } from '@/lib/firebase/auth'
  *
  * There are two Log Out buttons — the sidebar's and the one at the foot of
  * Settings on a phone — and they look nothing alike, so a shared button
- * would not have fitted either. The behaviour is shared instead: this owns
+ * would not have fitted either. The behavior is shared instead: this owns
  * the asking, the signing out and the redirect, and each caller supplies
  * only its own trigger and renders the sheet the matching hook returns.
  *

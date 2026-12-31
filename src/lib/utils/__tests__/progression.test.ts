@@ -194,7 +194,7 @@ describe('XP rewards practice, not presence', () => {
     expect(computeProgression(blank, 40).totalXp).toBe(computeProgression(bare, 40).totalXp)
   })
 
-  it('rewards a varied week over playing only your favourite thing', () => {
+  it('rewards a varied week over playing only your favorite thing', () => {
     const same = [2, 3, 4].map((d) => s({ date: day(d), durationMinutes: 30, category: 'Repertoire' }))
     const varied = [
       s({ date: day(2), durationMinutes: 30, category: 'Repertoire' }),

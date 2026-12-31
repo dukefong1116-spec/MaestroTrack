@@ -16,7 +16,7 @@ import type { BadgeArtName } from '@/components/badges/BadgeArt'
 import type { ShareRequest } from '@/stores/shareStore'
 
 /**
- * The share window: swipe through the card's colours, pick a shape
+ * The share window: swipe through the card's colors, pick a shape
  * (Story, Post, Sticker), choose what is on it, then send it in one tap —
  * Messages, Photos, copy, a link, or everything else the phone offers
  * (Instagram, WhatsApp, TikTok… through the system sheet).
@@ -32,7 +32,7 @@ export default function ShareStudio({ request, onClose }: { request: ShareReques
   useHoldMoment(true)
   const { user } = useAuth()
   const [format, setFormat] = useState<CardFormat>('story')
-  // A sticker is see-through, so it has one look; a card has three colours.
+  // A sticker is see-through, so it has one look; a card has three colors.
   const themes = useMemo(() => (format === 'sticker' ? THEMES_FOR[request.kind].slice(0, 1) : THEMES_FOR[request.kind]), [format, request.kind])
   const [pick, setPick] = useState(0)
   const [mood, setMood] = useState<FemataMood>(request.mood ?? 'celebrate')
@@ -59,7 +59,7 @@ export default function ShareStudio({ request, onClose }: { request: ShareReques
     return () => { live = false }
   }, [request.badgeId, mood])
 
-  // Every colour drawn ahead, for the current shape and choices: the phone
+  // Every color drawn ahead, for the current shape and choices: the phone
   // only opens the share sheet straight from a tap with the picture ready.
   useEffect(() => {
     let live = true
@@ -99,7 +99,7 @@ export default function ShareStudio({ request, onClose }: { request: ShareReques
     if (linkFor.current?.key === key) return linkFor.current.url
     setBusy(true)
     try {
-      // The tall card in the colours chosen, for the page the link opens.
+      // The tall card in the colors chosen, for the page the link opens.
       const full = await renderMomentCard({ kind: request.kind, fields, format: 'story', theme: themes[Math.min(pick, themes.length - 1)], art }).catch(() => undefined)
       const { url } = await createShare(user.uid, request.kind, fields, full)
       linkFor.current = { key, url }
@@ -173,7 +173,7 @@ export default function ShareStudio({ request, onClose }: { request: ShareReques
           </button>
         </div>
 
-        {/* The cards, one per colour: swipe between them. */}
+        {/* The cards, one per color: swipe between them. */}
         <div ref={strip} onScroll={onScroll} className="no-scrollbar -mx-5 flex snap-x snap-mandatory overflow-x-auto" aria-label="Card designs">
           {themes.map((t, i) => (
             <div key={t} className="flex w-full shrink-0 snap-center justify-center px-5 py-1">
@@ -196,7 +196,7 @@ export default function ShareStudio({ request, onClose }: { request: ShareReques
         {format !== 'sticker' && (
           <div className="mt-2 flex items-center justify-center gap-2">
             {themes.map((t, i) => (
-              <button key={t} type="button" onClick={() => goTo(i)} aria-label={`${THEMES[t].label} colours`}
+              <button key={t} type="button" onClick={() => goTo(i)} aria-label={`${THEMES[t].label} colors`}
                 className="h-6 w-6 rounded-full transition-transform"
                 style={{ background: `linear-gradient(135deg, ${THEMES[t].top}, ${THEMES[t].bottom})`, outline: i === pick ? '2.5px solid var(--clay-accent)' : '1px solid var(--clay-line)', outlineOffset: 2, transform: i === pick ? 'scale(1.08)' : 'none' }} />
             ))}

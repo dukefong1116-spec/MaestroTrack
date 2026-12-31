@@ -20,7 +20,7 @@ describe('what the browser admits to doing', () => {
     }))).toEqual(['automatic gain control', 'noise suppression', 'echo cancellation'])
   })
 
-  it('says nothing when the constraints were honoured', () => {
+  it('says nothing when the constraints were honored', () => {
     expect(activeProcessing(track({
       autoGainControl: false, noiseSuppression: false, echoCancellation: false,
     }))).toEqual([])
@@ -40,7 +40,7 @@ describe('the warning', () => {
   it('names what is on, and where to look', () => {
     const w = micProcessingWarning(streamOf(track({ autoGainControl: true })))
     expect(w).toContain('automatic gain control')
-    expect(w).toContain('Control Centre')
+    expect(w).toContain('Control Center')
   })
 
   it('reads as a sentence with two of them', () => {

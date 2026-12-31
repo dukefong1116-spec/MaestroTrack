@@ -46,8 +46,8 @@ export const SCALES = [90, 100, 110, 125] as const
 /**
  * `theme` is the default: the app's own accent for controls AND for the
  * hero, rings and bars. `instrument` keeps the app accent for controls
- * but gives the person's own screens their instrument's colour. Anything
- * else replaces both — one colour the person chose, with the instrument
+ * but gives the person's own screens their instrument's color. Anything
+ * else replaces both — one color the person chose, with the instrument
  * surviving as its icon and the avatar gradient.
  */
 export const ACCENTS: Record<Exclude<AccentName, 'instrument' | 'theme'>, {
@@ -87,7 +87,7 @@ export const PREFS_VERSION = 1
  *
  * `theme` is ignored unless the profile has been through the Appearance
  * screen. Signup has always written `theme: 'dark'` into every account
- * while nothing read it, so honouring that stored value would have turned
+ * while nothing read it, so honoring that stored value would have turned
  * the whole user base dark the day this shipped — which is a thing that
  * happened in testing, not a thing that was guessed at.
  */
@@ -119,7 +119,7 @@ export function cachePrefs(p: Prefs): void {
 }
 
 /**
- * The instrument colours the rest of the app reads through `getTheme`.
+ * The instrument colors the rest of the app reads through `getTheme`.
  *
  * A module-level override rather than an extra argument on `getTheme`:
  * every caller already goes through that one function, and threading a
@@ -131,7 +131,7 @@ export function accentThemeOverride() { return themeOverride }
 
 /**
  * Whether the app is currently dark — by choice or by the system setting.
- * Read at render time by anything that has to pick a colour in JS rather
+ * Read at render time by anything that has to pick a color in JS rather
  * than in CSS, which is only the instrument tints.
  */
 export function isDarkTheme(): boolean {
@@ -142,7 +142,7 @@ export function isDarkTheme(): boolean {
   return !!window.matchMedia?.('(prefers-color-scheme: dark)').matches
 }
 
-/** Mixes two hex colours. `t` of 0 returns `a`, 1 returns `b`. */
+/** Mixes two hex colors. `t` of 0 returns `a`, 1 returns `b`. */
 function mix(a: string, b: string, t: number): string {
   const parse = (h: string) => {
     const m = /^#?([0-9a-f]{6})$/i.exec(h.trim())
@@ -158,7 +158,7 @@ const DARK_GROUND = '#000000'
 /** Puts a set of preferences into effect. Safe to call repeatedly. */
 export function applyPrefs(p: Prefs): void {
   if (typeof document === 'undefined') return
-  // Colour themes are gone: always the app's own colour.
+  // Color themes are gone: always the app's own color.
   p = { ...p, accent: 'theme' }
   const root = document.documentElement
 
@@ -177,7 +177,7 @@ export function applyPrefs(p: Prefs): void {
   if (meta) meta.setAttribute('content', isDarkTheme() ? '#000000' : '#FFFFFF')
 
   if (p.accent === 'instrument' || p.accent === 'theme') {
-    // 'theme' points the instrument colours at the accent itself, so the
+    // 'theme' points the instrument colors at the accent itself, so the
     // rings and bars follow whatever the stylesheet says, in either mode.
     themeOverride = p.accent === 'theme' ? { primary: 'var(--clay-accent)', secondary: 'var(--clay-accent-hover)' } : null
     for (const v of ['--clay-accent', '--clay-accent-hover', '--clay-accent-soft', '--clay-accent-ink', '--clay-on-accent', '--clay-accent-shadow']) {
@@ -190,7 +190,7 @@ export function applyPrefs(p: Prefs): void {
 
     // The stored soft and ink are chosen for a light ground. After dark
     // they have to swap roles: the tint sinks toward the background and
-    // the text colour rises, or a chosen accent leaves pale chips glowing
+    // the text color rises, or a chosen accent leaves pale chips glowing
     // in a dark app while every untouched one behaves.
     root.style.setProperty('--clay-accent', a.accent)
     root.style.setProperty('--clay-accent-hover', a.hover)

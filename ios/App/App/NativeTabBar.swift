@@ -33,7 +33,7 @@ class MutifViewController: CAPBridgeViewController {
         view.backgroundColor = blue
         webView?.isOpaque = false
         webView?.backgroundColor = blue
-        // Femata, centred where the page's own launch screen draws it, behind
+        // Femata, centered where the page's own launch screen draws it, behind
         // the page: there from the first frame instead of after the page has
         // loaded. The page covers it once it paints; launchDone removes it.
         if let web = webView {
@@ -81,7 +81,7 @@ enum KeyboardBar {
 ///
 /// Apple's guidance for Liquid Glass ("Adopting Liquid Glass") is to use the
 /// standard system components: a UIKit tab bar picks up the material and its
-/// behaviour by itself — the glass that lenses what scrolls beneath, the
+/// behavior by itself — the glass that lenses what scrolls beneath, the
 /// selection that morphs and magnifies as a finger drags across the items —
 /// none of which a web page can reproduce. So inside the iPhone app the web
 /// tab bar steps aside and this one is shown instead. The web app decides
@@ -346,7 +346,7 @@ public class NativeGlassPlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async { [weak self] in
             guard let self else { call.resolve(); return }
             // Apple's segmented control on its own: no glass bar around it,
-            // just its grey track and white thumb.
+            // just its gray track and white thumb.
             let bar: UIVisualEffectView
             let seg: UISegmentedControl
             if let existing = self.views[id] as? UIVisualEffectView, let s = existing.contentView.subviews.first as? UISegmentedControl {
@@ -938,7 +938,7 @@ public class FemataMetronomePlugin: CAPPlugin, CAPBridgedPlugin {
 
 
 /// The tuner, natively: the microphone through the app's own audio session
-/// (src/lib/audio/nativeTuner.ts). Detection is the same normalised
+/// (src/lib/audio/nativeTuner.ts). Detection is the same normalized
 /// autocorrelation as src/lib/audio/pitch.ts, over the same 4096-sample
 /// window; only the frequency (or 0 for none) goes to the page.
 public class FemataTunerPlugin: CAPPlugin, CAPBridgedPlugin {

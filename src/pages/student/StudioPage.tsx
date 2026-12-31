@@ -23,7 +23,7 @@ import { AnnouncementCard, NextLessonCard, LastLessonNotes } from '@/components/
  *
  * The conversation shows its last few messages as a little chat, and
  * tapping it (or the box under it) opens the whole thing full-screen.
- * Assignments show the three most pressing; the full, organised list is
+ * Assignments show the three most pressing; the full, organized list is
  * one tap away. Leaving the studio lives in Settings → Your studio, not
  * here: nobody needs to see it every day.
  *

@@ -129,7 +129,7 @@ export function useStudentData(userId: string | undefined) {
       subscribeNextPlan(userId, guarded((plan) => usePlanStore.getState().set(plan))),
     ]
     return () => {
-      // Cancelled, not saved: this also runs on signing out, and a write
+      // Canceled, not saved: this also runs on signing out, and a write
       // landing after sign-out cleared the copy would leave it behind.
       clearTimeout(saveTimer)
       active = false

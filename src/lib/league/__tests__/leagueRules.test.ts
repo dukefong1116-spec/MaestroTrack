@@ -169,7 +169,7 @@ describe('what others see', () => {
     expect(publicName('  ')).toBe('Musician')
     expect(publicName(undefined)).toBe('Musician')
   })
-  it('gives each player a stable colour', () => {
+  it('gives each player a stable color', () => {
     expect(colourFor('abc')).toBe(colourFor('abc'))
     expect(colourFor('abc')).toBeGreaterThanOrEqual(0)
     expect(colourFor('abc')).toBeLessThan(6)

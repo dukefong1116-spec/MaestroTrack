@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils/cn'
  * Started life in settings/ and now carries Today, Progress, Library and
  * Practice too, which is why it lives in ui/.
  *
- * Everything here is token-only — no literal colours — so the dark-mode
+ * Everything here is token-only — no literal colors — so the dark-mode
  * pass has one surface to check rather than one per screen.
  */
 

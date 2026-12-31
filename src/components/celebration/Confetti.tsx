@@ -12,7 +12,7 @@ function prefersReducedMotion(): boolean {
  * Two cannons fire from the bottom corners the moment the card lands, and
  * a moment later a lighter shower drifts down from the top. Pieces rise
  * fast, then flutter down slowly, flipping like paper: ribbons, dots and
- * little stars in Femata's colours. With `origin`, instead, one burst
+ * little stars in Femata's colors. With `origin`, instead, one burst
  * flies out from that point (tap-to-commit).
  *
  * Portalled to <body>: drawn inside a moment it sat behind the card (or
@@ -25,7 +25,7 @@ function prefersReducedMotion(): boolean {
  */
 
 interface ConfettiProps {
-  /** Extra colours mixed into Femata's palette. */
+  /** Extra colors mixed into Femata's palette. */
   colors?: string[]
   count?: number
   /** Seconds before the cannons fire, to land with the card. */

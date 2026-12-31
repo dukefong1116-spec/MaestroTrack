@@ -86,7 +86,7 @@ describe('the student’s week of reminders', () => {
     expect(new Date(items.find((i) => i.kind === 'lesson-tomorrow')!.at).getDate()).toBe(5)
   })
 
-  it('reminders keep their words between rebuilds, and neighbouring days differ', () => {
+  it('reminders keep their words between rebuilds, and neighboring days differ', () => {
     const a = planStudent(student()).filter((i) => i.kind === 'streak-daily')
     const b = planStudent(student()).filter((i) => i.kind === 'streak-daily')
     expect(a.map((i) => i.title)).toEqual(b.map((i) => i.title))

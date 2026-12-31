@@ -7,7 +7,7 @@ import { isStaleChunk, reloadForUpdate, freshReload } from '@/lib/utils/reloadFo
  * Every page is loaded on demand, under a file name that changes with each
  * deploy. A tab opened before a deploy still asks for the old names, which
  * no longer exist — and React, with nothing to catch the failed load,
- * unmounted the whole app and left only the background colour. A reload
+ * unmounted the whole app and left only the background color. A reload
  * fetches the new names and is all it ever needed, so that case reloads
  * by itself, once. Anything else shows a way out rather than nothing.
  */

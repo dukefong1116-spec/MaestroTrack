@@ -193,7 +193,7 @@ function Legend({ dot, label, minutes }: { dot: string; label: string; minutes: 
   )
 }
 
-/** Minutes a day, Monday to Sunday: theirs in the accent, yours behind in grey. */
+/** Minutes a day, Monday to Sunday: theirs in the accent, yours behind in gray. */
 function WeekChart({ theirs, yours }: { theirs: number[]; yours: number[] | null }) {
   const W = 320
   const H = 150

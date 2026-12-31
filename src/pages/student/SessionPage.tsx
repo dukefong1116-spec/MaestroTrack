@@ -120,7 +120,7 @@ export default function SessionPage() {
 
   /**
    * The first-run tour is walking them through this session: no leaving
-   * it half-way — Minimise and Discard are hidden — and saving it moves
+   * it half-way — Minimize and Discard are hidden — and saving it moves
    * the tour on. See lib/utils/tour.
    */
   const inTour = profile?.onboarding?.tour === 'start'
@@ -319,7 +319,7 @@ export default function SessionPage() {
   /**
    * A fresh session begins on the prep page — free or timed, and the plan —
    * and the clock starts from there. A session already under way (back
-   * from Minimise, or a reload) goes straight to the clock. The first-run
+   * from Minimize, or a reload) goes straight to the clock. The first-run
    * tour skips it: its steps expect the clock already running.
    */
   const freshRef = useRef(!timerRunning && !timerStartedAt && timerAccumulatedSec === 0)
@@ -1226,8 +1226,8 @@ export default function SessionPage() {
             onClick={() => navigate('/student/practice')}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90"
             style={{ ...surface, borderRadius: 999 }}
-            aria-label="Minimise session — the timer keeps running"
-            title="Minimise — timer keeps running"
+            aria-label="Minimize session — the timer keeps running"
+            title="Minimize — timer keeps running"
           >
             <Minus size={18} />
           </button>
@@ -1263,7 +1263,7 @@ export default function SessionPage() {
 
         <div className="lg:col-start-1"><PlanList steps={sp.steps} folded={!wide && big >= 2} onToggle={sp.toggleStep} onEdit={sp.editSteps} /></div>
 
-        {/* the clock, and below it what you're playing; centred while no tool is open */}
+        {/* the clock, and below it what you're playing; centered while no tool is open */}
         <div className={`${clockBig === 0 ? 'flex flex-1 flex-col justify-center pb-6' : 'mt-3'} lg:col-start-1 lg:row-start-3`}>
           <SessionClock
             elapsedSec={elapsedSec} mode={sp.mode} goalMin={sp.goalMin} running={timerRunning}

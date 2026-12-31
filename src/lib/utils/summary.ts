@@ -15,7 +15,7 @@ import { minutesByCategory } from '@/lib/utils/categories'
  * document arrived in the teacher's browser, thoughts pad included. The
  * notes were hidden by the interface and present in the data.
  *
- * Summarising fixes that and the performance problem together: a teacher
+ * Summarizing fixes that and the performance problem together: a teacher
  * with twenty students was downloading every session all of them had ever
  * logged, one student at a time, on every dashboard open.
  */

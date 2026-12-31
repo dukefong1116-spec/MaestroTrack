@@ -20,8 +20,8 @@ import { useStudio } from '@/hooks/useStudio'
  */
 function TabIcon({ icon, active, raised }: { icon: NavItem['icon']; active: boolean; raised?: boolean }) {
   if (typeof icon === 'string') {
-    // On the selected raised tab the ground is coloured itself, so the
-    // sticker's accent tone would be colour on colour.
+    // On the selected raised tab the ground is colored itself, so the
+    // sticker's accent tone would be color on color.
     return <Sticker name={icon} size={raised ? 24 : 21} tone={raised && active ? 'onAccent' : active ? 'accent' : 'ink'} className="shrink-0" />
   }
   const Icon = icon
@@ -40,7 +40,7 @@ export default function BottomTabs() {
    * Home sits in the middle, raised.
    *
    * navFor lists it first, which is right for the sidebar — a vertical
-   * list reads top down. A thumb does not: the centre of the bar is the
+   * list reads top down. A thumb does not: the center of the bar is the
    * easiest place on the screen to reach, and the one screen you return
    * to between everything else belongs there rather than in the corner.
    *
@@ -100,7 +100,7 @@ export default function BottomTabs() {
                     background: isActive ? 'var(--clay-accent)' : 'var(--clay-bg-deep)',
                     color: isActive ? 'var(--clay-on-accent)' : 'var(--clay-dim)',
                     // A bright rim instead of a cut-out ring: on glass there
-                    // is no solid bar for a ring of page colour to cut into.
+                    // is no solid bar for a ring of page color to cut into.
                     border: '3px solid var(--glass-rim)',
                     boxShadow: 'var(--glass-shadow)',
                   }}

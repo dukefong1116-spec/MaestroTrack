@@ -87,7 +87,7 @@ export function subscribePracticeSessions(
    * student with two years of practice saw "No sessions yet" and nothing
    * anywhere said why. The data was never in danger; it was unreachable.
    *
-   * So the index is an optimisation, not a requirement. Without it this
+   * So the index is an optimization, not a requirement. Without it this
    * falls back to the unordered query, which needs no composite index,
    * and trims client-side — more bandwidth, but a working app beats a
    * fast empty one.

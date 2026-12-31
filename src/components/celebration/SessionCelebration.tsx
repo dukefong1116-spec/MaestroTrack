@@ -19,7 +19,7 @@ import { INSTRUMENT_THEMES } from '@/lib/utils/instruments'
 interface SessionCelebrationProps {
   reward: SessionReward | null
   instrument?: InstrumentType
-  /** Instrument theme colours, mixed into the confetti. */
+  /** Instrument theme colors, mixed into the confetti. */
   accent?: { primary: string; secondary: string }
   onDismiss: () => void
   /**

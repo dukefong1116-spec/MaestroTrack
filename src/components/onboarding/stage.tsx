@@ -8,7 +8,7 @@ import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 
 /**
  * The first-run screens' own world: a navy stage with blue stave lines
- * glowing behind Femata ("Night stave"). Fixed colours on purpose — these
+ * glowing behind Femata ("Night stave"). Fixed colors on purpose — these
  * screens look the same whatever theme the app is later set to.
  */
 export const STAGE = {
@@ -210,7 +210,7 @@ export function TapToCommit({ onBurst, onDone, size = 150 }: { onBurst: (at: { x
     }, 170)
   }
 
-  /** `at`: where the finger landed, in this box's own pixels (Femata's centre for a key press). */
+  /** `at`: where the finger landed, in this box's own pixels (Femata's center for a key press). */
   function hit(at = { x: size / 2, y: size / 2 }) {
     const s = st.current
     if (s.done) return
@@ -247,11 +247,11 @@ export function TapToCommit({ onBurst, onDone, size = 150 }: { onBurst: (at: { x
           onContextMenu={(e) => e.preventDefault()}
           onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); hit() } }}
         >
-          {/* Her round head is low and left, so nudge her for her body to look centred. */}
+          {/* Her round head is low and left, so nudge her for her body to look centered. */}
           <div style={{ transform: 'translate(4%, -2%)' }}><Femata mood={mood} tone={tone} onDark size={size * BIG} /></div>
         </div>
         <div ref={sparks} aria-hidden className="pointer-events-none absolute left-0 top-0" />
-        {/* Out of the flow, so the box is just Femata and the page can centre her exactly. */}
+        {/* Out of the flow, so the box is just Femata and the page can center her exactly. */}
         <p aria-live="polite" className="absolute left-1/2 top-full mt-16 -translate-x-1/2 whitespace-nowrap text-[16px] font-extrabold" style={{ color: STAGE.sky }}>{FILL_HINTS[hint]}</p>
       {/* On <body>: inside the sliding step, "fixed" would only cover the step. */}
       {flash && createPortal(

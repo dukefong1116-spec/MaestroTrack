@@ -9,7 +9,7 @@ import ImageCropper from './ImageCropper'
 
 /**
  * Choosing the strip behind your profile photo: a picture of your own, or
- * any plain colour from the system colour picker. Shown here and on your
+ * any plain color from the system color picker. Shown here and on your
  * league profile.
  */
 export default function BannerSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -32,7 +32,7 @@ export default function BannerSheet({ open, onClose }: { open: boolean; onClose:
     // The picker reports every step of a drag: save once it settles.
     if (timer.current) clearTimeout(timer.current)
     timer.current = setTimeout(() => {
-      setBannerColor(c).then(resync).catch(() => setError('Couldn’t save that colour. Try again.'))
+      setBannerColor(c).then(resync).catch(() => setError('Couldn’t save that color. Try again.'))
     }, 600)
   }
 
@@ -91,10 +91,10 @@ export default function BannerSheet({ open, onClose }: { open: boolean; onClose:
       </label>
       <label className={row} style={{ color: 'var(--clay-ink)', borderTop: '1px solid var(--clay-line)' }}>
         <span className="h-9 w-9 rounded-[10px]" style={{ background: colour, border: '1px solid var(--clay-line)' }} aria-hidden="true" />
-        <span className="flex-1">Plain colour</span>
+        <span className="flex-1">Plain color</span>
         <input
           type="color"
-          aria-label="Background colour"
+          aria-label="Background color"
           value={colour}
           onChange={(e) => pickColour(e.target.value)}
           className="h-9 w-12 cursor-pointer rounded-[8px] border-0 bg-transparent p-0"

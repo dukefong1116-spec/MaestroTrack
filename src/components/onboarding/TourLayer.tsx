@@ -40,9 +40,9 @@ interface Box { top: number; left: number; width: number; height: number }
 
 const PAD = 6
 /** Tab-bar and side-menu items sit side by side: a tight hole and a small
- *  ripple, so the light stays on the one item and off its neighbours. */
+ *  ripple, so the light stays on the one item and off its neighbors. */
 const isNav = (target?: string) => !!target && (target.startsWith('tab-') || target.startsWith('rail-'))
-/** Everything but the lit element fades back into the page's own colour —
+/** Everything but the lit element fades back into the page's own color —
  *  enough to set it apart, not so much the page goes dark. */
 const FADE = 'color-mix(in srgb, var(--clay-page) 62%, transparent)'
 const MISSING_GRACE_MS = 4000
@@ -298,7 +298,7 @@ export default function TourLayer() {
   const vw = window.innerWidth
   const vh = window.innerHeight
   const width = Math.min(vw * 0.92, show.big ? 420 : 380)
-  // Centred under what it points at, kept on screen — on a desktop the
+  // Centered under what it points at, kept on screen — on a desktop the
   // sidebar is far from the middle, and the arrow has to reach it.
   const left = box
     ? Math.max(12, Math.min(vw - width - 12, box.left + box.width / 2 - width / 2))
@@ -329,7 +329,7 @@ export default function TourLayer() {
         <div className="pointer-events-auto fixed inset-0" />
       ))}
 
-      {/* The fade: one enormous spread shadow in the page's own colour,
+      {/* The fade: one enormous spread shadow in the page's own color,
           round a hole over the lit element (or a hole of nothing, mid-
           screen, when nothing is lit). One element for every step, so
           from one step to the next it never goes away and comes back —

@@ -9,7 +9,7 @@
  *  - Safari caps a page at around four concurrent AudioContexts, and
  *    `new AudioContext()` *throws* at the ceiling rather than returning
  *    anything you can check.
- *  - Safari only honours `resume()` when it runs synchronously inside a
+ *  - Safari only honors `resume()` when it runs synchronously inside a
  *    user gesture. Chrome resumes on "sticky activation" long after the
  *    click, which is why this bug was invisible in testing: Chrome
  *    silently repairs the exact mistake Safari punishes.

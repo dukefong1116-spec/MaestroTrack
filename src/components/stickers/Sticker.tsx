@@ -6,7 +6,7 @@
  *
  * Each sticker is one geometry drawn with a soft tinted fill and a
  * rounded outline, so it sits correctly against Clay's puffy surfaces.
- * `tone` flips the treatment for placement on a coloured button.
+ * `tone` flips the treatment for placement on a colored button.
  */
 
 export type StickerName =
@@ -41,7 +41,7 @@ export type StickerName =
 interface StickerProps {
   name: StickerName
   size?: number
-  /** 'ink' on light surfaces, 'onAccent' on top of a coloured button. */
+  /** 'ink' on light surfaces, 'onAccent' on top of a colored button. */
   tone?: 'ink' | 'onAccent' | 'accent'
   className?: string
 }

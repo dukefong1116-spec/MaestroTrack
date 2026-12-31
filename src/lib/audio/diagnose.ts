@@ -4,7 +4,7 @@ import { unlock, audioState, type AudioState } from './engine'
  * Does audio actually work on *this* device?
  *
  * Every previous attempt to fix the sound was verified in a Chromium
- * browser, where `resume()` is honoured long after the click that earned
+ * browser, where `resume()` is honored long after the click that earned
  * it. Safari refuses that, so the one browser the app is used in was the
  * one never tested — and "it works" was said twice about a bug that was
  * still there.

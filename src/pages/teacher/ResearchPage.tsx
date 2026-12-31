@@ -85,7 +85,7 @@ export default function ResearchPage() {
           <div className="space-y-3">
             {byInstrument.map(([inst, data]) => {
               const avgMin = data.count > 0 ? Math.round(data.totalMinutes / data.count) : 0
-              // One bar per instrument: the colour has to stay the
+              // One bar per instrument: the color has to stay the
               // instrument’s, or the chart says nothing.
               const theme = getInstrumentTheme(inst.toLowerCase() as InstrumentType)
               return (

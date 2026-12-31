@@ -31,7 +31,7 @@ export default function Report({ m, sessions, studio }: { m: Member; sessions: P
   const first = m.name.split(' ')[0]
 
   const r = useMemo(() => {
-    // A lesson the teacher cancelled was never the student's to attend.
+    // A lesson the teacher canceled was never the student's to attend.
     const held = items.filter((i) => i.attendance[m.id] && i.attendance[m.id] !== 'teacher_cancel')
     const present = held.filter((i) => i.attendance[m.id] === 'present').length
     const mins = sessions.filter((s) => s.date.slice(0, 10) >= from).reduce((a, s) => a + s.durationMinutes, 0) + added.reduce((a, e) => a + e.minutes, 0)

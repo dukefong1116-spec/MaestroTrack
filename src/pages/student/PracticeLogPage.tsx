@@ -512,8 +512,8 @@ export default function PracticeLogPage() {
                       // column reads as empty rather than as missing.
                       height: d.minutes > 0 ? `${Math.max(6, (d.minutes / weekPeak) * 72)}px` : '3px',
                       borderRadius: '5px 5px 0 0',
-                      // One series, today emphasised — a dimmed accent
-                      // rather than a second colour. --clay-bg-deep was
+                      // One series, today emphasized — a dimmed accent
+                      // rather than a second color. --clay-bg-deep was
                       // within a few points of the panel on dark, so the
                       // bars were there and invisible.
                       background: d.minutes > 0 ? 'var(--clay-accent)' : 'var(--clay-line)',
@@ -703,7 +703,7 @@ export default function PracticeLogPage() {
         {/* noValidate: the browser's own check on max= fired first and
             showed its native bubble — different in every browser, often
             missing entirely on iOS — so the app's message never ran. The
-            schema does all of it; max= stays only to grey out the picker. */}
+            schema does all of it; max= stays only to gray out the picker. */}
         <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {saveError && (
             <div className="rounded-xl px-4 py-3 text-sm" style={{ background: 'var(--clay-accent-soft)', border: 'none', color: 'var(--clay-danger)' }}>

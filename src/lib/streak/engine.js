@@ -179,7 +179,7 @@ function walk({ sessions = [], rules = [], frozen = [], repaired = [], today, bo
     } else if (streak > 0 && repairedSet.has(d)) {
       status = 'repaired'
     } else if (streak > 0 && frozenSet.has(d)) {
-      // Honoured even with none held — a freeze spent under the old rules
+      // Honored even with none held — a freeze spent under the old rules
       // was a promise kept, and taking it back now would break a streak.
       status = 'frozen'
       if (held > 0) held--

@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { motion } from 'framer-motion'
 
-/** One colour per hour-long lap of free practice. */
+/** One color per hour-long lap of free practice. */
 const LAPS = ['var(--clay-accent)', '#7F9CF5', 'var(--clay-mint)', '#F5A15B', '#E98BC1']
 
 function clock(sec: number): string {
@@ -34,7 +34,7 @@ export function clockFace(elapsedSec: number, mode: 'free' | 'timed', goalMin: n
 
 /**
  * A thin circle around the time, with the time done glowing softly just
- * outside it. The glow is a blurred arc under a disc the colour of the
+ * outside it. The glow is a blurred arc under a disc the color of the
  * page, so only the outside shows. Progress is rounded so the (blurred)
  * arc is only redrawn when it has visibly moved.
  */

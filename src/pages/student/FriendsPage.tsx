@@ -99,7 +99,7 @@ export default function FriendsPage() {
     </div>
   )
 
-  // Each duet its own coloured card; friends without one, plain.
+  // Each duet its own colored card; friends without one, plain.
   const TINTS = [
     { bg: 'linear-gradient(150deg,#DDF0FF,#BFE2FB)', ink: '#0F3F69', soft: '#3E6C93' },
     { bg: 'linear-gradient(150deg,#E6F7EF,#C3EBD7)', ink: '#0E5A3A', soft: '#3C7A5C' },

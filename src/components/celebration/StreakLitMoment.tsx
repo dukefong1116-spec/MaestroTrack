@@ -8,7 +8,7 @@ import { playSubmitChime } from '@/lib/utils/sound'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 
 /**
- * Full screen, after a session that lit today: the grey flame catches,
+ * Full screen, after a session that lit today: the gray flame catches,
  * flares, throws off sparks, and the day count ticks over to the new one.
  */
 const SPARKS = 14

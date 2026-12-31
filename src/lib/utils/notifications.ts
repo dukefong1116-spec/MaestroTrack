@@ -148,7 +148,7 @@ export function nextOccurrence(slot: LessonSlot, now: Date): Date {
   }
   // Today, but already gone: the next one is next week.
   if (when.getTime() <= now.getTime()) when = addDays(when, 7)
-  // A week it was moved away from, or cancelled: the one after.
+  // A week it was moved away from, or canceled: the one after.
   const skip = slot.skipDates
   if (skip?.length) {
     for (let i = 0; i < 52 && skip.includes(dayKey(when)); i++) when = addDays(when, 7)

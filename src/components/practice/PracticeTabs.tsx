@@ -28,7 +28,7 @@ export default function PracticeTabs() {
   }, (i) => { haptic('select'); navigate(TABS[i].to, { replace: true }) })
 
   return (
-    // A grey track, the chosen tab a raised white pill in it (as Apple's own).
+    // A gray track, the chosen tab a raised white pill in it (as Apple's own).
     <div
       ref={ref}
       className="mb-5 flex p-1"

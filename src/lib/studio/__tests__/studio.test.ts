@@ -104,7 +104,7 @@ describe('credits and invoices', () => {
     O({ id: 'L1_2026-11-11', lessonId: 'L1', originalDate: '2026-11-11', date: '2026-11-11', attendance: { r1: 'present' } }),
     O({ id: 'L1_2026-11-18', lessonId: 'L1', originalDate: '2026-11-18', date: '2026-11-18', attendance: { r1: 'missed' } }),
   ])
-  it('a cancelled lesson earns a credit; booking a make-up uses it', () => {
+  it('a canceled lesson earns a credit; booking a make-up uses it', () => {
     expect(creditsFor('r1', items, S, 0, '2026-11-20')).toBe(1)
     const withMakeup = [...items, ...expandRange('2026-11-01', '2026-11-30', [], [O({ id: 'm', date: '2026-11-13', makeupFor: 'r1', tagId: 'makeup' })])]
     expect(creditsFor('r1', withMakeup, S, 0, '2026-11-20')).toBe(0)
@@ -143,19 +143,19 @@ describe('monthly billing, per student', () => {
     expect(d.noRate).toBe(false)
   })
 
-  it('leaves out a lesson already cancelled, and make-ups', () => {
+  it('leaves out a lesson already canceled, and make-ups', () => {
     const items = [...dec([{ id: 'L1_2026-12-09', lessonId: 'L1', originalDate: '2026-12-09', date: '2026-12-09', cancelled: true }]),
       ...expandRange('2026-12-01', '2026-12-31', [], [O({ id: 'm', date: '2026-12-11', makeupFor: 'r1', tagId: 'makeup' })])]
     expect(draftMonthly(r, '2026-12', items, [], undefined, S).totalCents).toBe(4 * 3500)
   })
 
-  it('settles last month: a credit for a charged lesson that was cancelled', () => {
+  it('settles last month: a credit for a charged lesson that was canceled', () => {
     const charged = nov()
     const prev = inv({ lines: [{ rosterId: 'r1', kind: 'lessons', keys: charged.map((i) => i.key), text: '', amountCents: 14000 }], totalCents: 14000 })
     const after = nov([{ id: 'L1_2026-11-18', lessonId: 'L1', originalDate: '2026-11-18', date: '2026-11-18', attendance: { r1: 'teacher_cancel' } }])
     const d = draftMonthly(r, '2026-12', dec(), after, prev, S)
     const credit = d.lines.find((l) => l.kind === 'credit')!
-    expect(credit.text).toBe('Ana · 1 cancelled lesson in November (credit)')
+    expect(credit.text).toBe('Ana · 1 canceled lesson in November (credit)')
     expect(credit.amountCents).toBe(-3500)
     expect(d.totalCents).toBe(17500 - 3500)
   })

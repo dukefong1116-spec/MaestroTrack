@@ -7,7 +7,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 /**
  * A month the way a calendar app shows one: each day lists its lessons, a
- * short bar in the tag's colour beside each, three at most and then
+ * short bar in the tag's color beside each, three at most and then
  * "+N more". Picking a day opens it.
  */
 export default function MonthGrid({

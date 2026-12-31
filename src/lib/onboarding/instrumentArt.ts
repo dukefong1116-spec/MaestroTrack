@@ -1,5 +1,5 @@
 /**
- * The picture for each instrument in the setup picker, by its catalogue id
+ * The picture for each instrument in the setup picker, by its catalog id
  * (lib/onboarding/catalog.ts): Femata's blue, with the same dark edge and
  * light rim, and gold and white details.
  *
@@ -352,7 +352,7 @@ const path = (d: string, w: number, c: string) => w
 
 /**
  * A shaded piece, as three layers: the dark edge, the light rim shifted
- * towards the light over it, and the base colour inside both. Only clips and
+ * towards the light over it, and the base color inside both. Only clips and
  * plain shapes: WebKit draws masks at low resolution, which left jagged
  * edges on an iPhone.
  */

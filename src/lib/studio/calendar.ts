@@ -6,7 +6,7 @@ import { addDays, fromMinutes, parseDay, toMinutes, weekday } from './dates'
  *
  * A weekly lesson is one document. A particular date only gets its own
  * document (an occurrence) once something happens to it — it is moved,
- * resized, cancelled, attended or written about — or when it is a
+ * resized, canceled, attended or written about — or when it is a
  * one-off. So a week is the weekly lessons laid onto its dates, with any
  * occurrence taking that date's place.
  */

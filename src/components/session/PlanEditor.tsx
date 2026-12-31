@@ -32,7 +32,7 @@ export default function PlanEditor({
     add(linkStep(stepId(), text.slice(0, 120), names))
     setDraft('')
   }
-  // Google Docs-style: the rest of the name, grey, after what's typed. Tab, → or a tap takes it.
+  // Google Docs-style: the rest of the name, gray, after what's typed. Tab, → or a tap takes it.
   const hit = completeName(draft, names)
   const ghost = hit?.rest ?? ''
   // Taken with the name's own capitals: "hu" becomes "Humoresque".

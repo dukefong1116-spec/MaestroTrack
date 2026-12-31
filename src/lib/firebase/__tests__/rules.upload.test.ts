@@ -14,7 +14,7 @@ import type { FirebaseStorage } from 'firebase/storage'
  * `file.type` decide, and Safari describes an audio-only recording as
  * video/mp4, because mp4 is the container whether or not there is a
  * picture in it. The rules match `audio/.*`, so the take came back
- * `storage/unauthorized`: a permissions error for a labelling problem.
+ * `storage/unauthorized`: a permissions error for a labeling problem.
  *
  * So nothing here writes a content type. It builds the File the way the
  * app does, hands it to the real function, and lets that function decide
@@ -103,7 +103,7 @@ describe('uploadRecording, with what the recorder really produces', () => {
   })
 
   it('a caller naming the wrong owner still uploads as whoever is signed in', async () => {
-    // Documented behaviour, not an oversight: the profile uid can be
+    // Documented behavior, not an oversight: the profile uid can be
     // rebuilt from a stale cache, and the rules compare against the token.
     // Trusting the argument would mean uploading to a path the rules then
     // refuse, with nothing to say why.

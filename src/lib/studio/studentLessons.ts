@@ -7,7 +7,7 @@ import { addDays, dayKey, weekday } from './dates'
  * and the dashboard work for both without knowing the difference.
  *
  * A weekly lesson becomes a weekly slot that skips the dates it was moved
- * from or cancelled on; a moved lesson or a one-off becomes a slot on its
+ * from or canceled on; a moved lesson or a one-off becomes a slot on its
  * date. Only lessons from the student's current teacher — a document
  * naming them from anyone else is ignored.
  */

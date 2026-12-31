@@ -13,7 +13,7 @@ const THEMES: { id: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { id: 'system', label: 'System', icon: Monitor },
 ]
 
-// Fixed colours on purpose: each card shows that theme, whatever the app is in now.
+// Fixed colors on purpose: each card shows that theme, whatever the app is in now.
 const PREVIEW: Record<ThemeChoice, { bg: string; ink: string; card: string }> = {
   light: { bg: '#F2F6FA', ink: '#000', card: '#fff' },
   dark: { bg: '#000', ink: '#F0ECF8', card: '#212124' },

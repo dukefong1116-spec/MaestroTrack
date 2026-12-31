@@ -48,7 +48,7 @@ function Paused() {
 }
 
 /**
- * The shape of Today in grey, while the very first sign-in check runs.
+ * The shape of Today in gray, while the very first sign-in check runs.
  * Shown only when nothing is saved on the device yet — every later open
  * starts from the saved copy (see useAuth) — and it reads as the app
  * arriving rather than as a wait.

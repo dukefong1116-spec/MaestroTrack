@@ -139,7 +139,7 @@ export function Btn({
   kind = 'soft', children, className, ...rest
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: BtnKind }) {
   const style: React.CSSProperties =
-    // Text in the page's own colour: white on the deep blue in light mode,
+    // Text in the page's own color: white on the deep blue in light mode,
     // black on the pale blue in dark mode (white on it was unreadable).
     kind === 'primary' ? { background: 'var(--clay-accent-ink)', color: 'var(--clay-page)' }
       : kind === 'soft' ? { background: 'var(--clay-bg)', color: 'var(--clay-ink)' }
@@ -160,7 +160,7 @@ export function Btn({
 /** A dark bar of actions for whatever is selected. */
 /**
  * What to do with the rows ticked: a floating pill above the tab bar (on a
- * computer, centred at the bottom) rather than a dark band across the
+ * computer, centered at the bottom) rather than a dark band across the
  * panel. The count, then a round button per action, then close. Pages
  * end their list with <BulkSpacer /> so the last rows can scroll clear of it.
  */
@@ -197,7 +197,7 @@ export function BulkSpacer() {
   return <div aria-hidden="true" className="h-24 lg:h-16" />
 }
 
-/** One action in the pill: a round, coloured icon; its words are its label. */
+/** One action in the pill: a round, colored icon; its words are its label. */
 export function BulkButton({ children, icon, tone = 'neutral', primary, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
   icon?: ReactNode
   tone?: Tone
@@ -249,7 +249,7 @@ export function Field({ label, children, className }: { label: string; children:
  */
 export function Empty({ children, mood, title, fill }: {
   children?: ReactNode; mood?: FemataMood; title?: string
-  /** The whole page is empty: centre it on the screen. A number is how
+  /** The whole page is empty: center it on the screen. A number is how
    *  much of the screen is taken above and below it (default 300px). */
   fill?: boolean | number
 }) {
@@ -268,7 +268,7 @@ export function Empty({ children, mood, title, fill }: {
   )
 }
 
-/** A student's profile photo when they have set one; their initials on a colour when not. */
+/** A student's profile photo when they have set one; their initials on a color when not. */
 export function Avatar({ name, color, size = 34, src }: { name: string; color?: string; size?: number; src?: string | null }) {
   if (src) {
     return <img src={src} alt="" aria-hidden="true" loading="lazy" decoding="async" className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />

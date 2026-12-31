@@ -120,7 +120,7 @@ function sparkle(n: number, peak: number): Ev[] {
 
 // On unless switched off. Set from the preferences (lib/utils/prefs), and
 // read from the copy saved on this phone at once, so a moment at launch
-// (the launch screen's hop) already honours the switch.
+// (the launch screen's hop) already honors the switch.
 let enabled = (() => {
   try { return (JSON.parse(localStorage.getItem('maestro_prefs') ?? 'null') as { haptics?: boolean } | null)?.haptics !== false } catch { return true }
 })()

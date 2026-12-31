@@ -88,7 +88,7 @@ export async function syncLeague(uid, { tzOffset = 0, nowMs = Date.now() } = {})
   }
 
   // 2. The week that counts: the open room's while it lasts — so a room
-  // that mixes neighbouring time zones keeps everyone in the same week —
+  // that mixes neighboring time zones keeps everyone in the same week —
   // otherwise this one, in your own time zone.
   const week = room ? { id: room.week, start: room.weekStart } : weekOf(nowMs, offset)
   const today = localDay(nowMs, offset)
@@ -272,7 +272,7 @@ async function updateXp(roomId, uid, xp, nowMs) {
 /**
  * Into a room for this week: the one filling in your tier and time-zone
  * band, or — only if your band has none at all yet — one filling in a
- * neighbouring band, rather than sit alone. Otherwise a new room.
+ * neighboring band, rather than sit alone. Otherwise a new room.
  */
 async function placeInRoom(uid, week, band, tier, member, nowMs) {
   const store = db()

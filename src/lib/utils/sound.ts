@@ -3,7 +3,7 @@ import type { InstrumentType } from '@/types'
 import { haptic, type HapticName } from '@/lib/haptics'
 
 /**
- * Reward chime, synthesised live with the Web Audio API.
+ * Reward chime, synthesized live with the Web Audio API.
  *
  * No audio files: every note is an oscillator with an ADSR envelope. The
  * chord grows with the length of the session, so a longer practice is
@@ -86,7 +86,7 @@ function getContext(): AudioContext | null {
 
 /**
  * Open or resume audio. Call as the first line of a click handler, before
- * any `await` — Safari only honours resume() synchronously inside the
+ * any `await` — Safari only honors resume() synchronously inside the
  * gesture's own call stack, unlike Chrome, which resumes long afterwards
  * and thereby hides this whole class of bug during testing.
  */
@@ -164,7 +164,7 @@ export function playSessionChime(instrument: InstrumentType | undefined, minutes
 
 /* ── Celebration sounds ──────────────────────────────────────────────
  *
- * Two more synthesised cues, deliberately opposite in character to each
+ * Two more synthesized cues, deliberately opposite in character to each
  * other and to the warm session chime: the badge fanfare is bright and
  * rising, the freeze is cold and falling.
  */
@@ -595,7 +595,7 @@ export function playBadgeCharge(feel: HapticName = 'charge'): void {
  * faster. Each tap makes the chord flare and adds a soft pluck. The
  * finale is a rush, a deep boom and the chord blooming open with
  * sparkles, long enough (≈4 s, with an echo) to carry over the welcome
- * screen. All synthesised, no files.
+ * screen. All synthesized, no files.
  */
 
 const PENTA = [0, 2, 4, 7, 9]

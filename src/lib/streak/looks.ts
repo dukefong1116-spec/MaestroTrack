@@ -1,6 +1,6 @@
 /**
- * The flame's looks — Spark, Blaze, Gold, Blue, Violet — by streak length — it changes colour at milestones,
- * not just size, so a long streak is recognisable at a glance.
+ * The flame's looks — Spark, Blaze, Gold, Blue, Violet — by streak length — it changes color at milestones,
+ * not just size, so a long streak is recognizable at a glance.
  */
 export interface FlameLook {
   id: 'spark' | 'blaze' | 'gold' | 'blue' | 'violet'

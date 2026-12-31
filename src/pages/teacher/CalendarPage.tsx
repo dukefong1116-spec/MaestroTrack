@@ -249,7 +249,7 @@ export default function CalendarPage() {
       <NewLessonSheet open={adding} onClose={() => { setAdding(false); setHeld(null) }} date={held?.date ?? anchor} time={held?.startTime} />
 
       {toast && (
-        // Ink on the page colour, swapped: dark with light text in light
+        // Ink on the page color, swapped: dark with light text in light
         // mode, light with dark text in dark mode (white on white before).
         // A set width, so the text is not squeezed into a narrow column.
         <div role="status" className="fixed bottom-28 left-1/2 z-50 flex w-[min(92vw,440px)] -translate-x-1/2 items-center gap-3 rounded-xl py-2.5 pl-4 pr-2.5 text-[14px] lg:bottom-8" style={{ background: 'var(--clay-ink)', color: 'var(--clay-page)', boxShadow: '0 14px 30px -10px rgba(30,40,70,.45)' }}>

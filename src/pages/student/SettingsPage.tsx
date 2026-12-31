@@ -107,7 +107,7 @@ export default function SettingsPage() {
           <NavRow icon={<ShieldCheck size={19} />} label="Privacy & Security" to="/student/settings/privacy" />
           {FRIENDS_ON && !profile?.child && <NavRow icon={<Users size={19} />} label="Friends" to="/student/settings/friends" />}
 
-          {/* Studio. A row like its neighbours either way — being in one
+          {/* Studio. A row like its neighbors either way — being in one
               is a fact, joining one is a screen. The form that used to sit
               here read as a stray box in the middle of a list of rows. */}
           {linked ? (

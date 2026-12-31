@@ -15,22 +15,22 @@ export interface BadgeAward {
  * Badge unlock, full screen. Each unlock picks one of three reveals at
  * random, so earning a run of badges does not play the same film twice:
  *
- *   flip    — the grey badge spins like a coin and lands face up in colour
- *   shatter — a grey shell cracks, shakes and breaks into flying shards
- *   charge  — a ring fills round the grey badge, flashes, and colour pops in
+ *   flip    — the gray badge spins like a coin and lands face up in color
+ *   shatter — a gray shell cracks, shakes and breaks into flying shards
+ *   charge  — a ring fills round the gray badge, flashes, and color pops in
  *
  * All three end the same way: a glow, a burst of sparks in the badge's own
- * colours, and the name rising in underneath.
+ * colors, and the name rising in underneath.
  */
 type Style = 'flip' | 'shatter' | 'charge'
 const STYLES: Style[] = ['flip', 'shatter', 'charge']
-/** When the colour arrives, per style (ms): the sparks, sound and words follow it. */
+/** When the color arrives, per style (ms): the sparks, sound and words follow it. */
 const REVEAL: Record<Style, number> = { flip: 1350, shatter: 1050, charge: 1480 }
 const SIZE = 170
 /** Each reveal's own sound, timed to it from the moment it opens. */
 const SOUND: Record<Style, () => void> = { flip: playBadgeFlip, shatter: playBadgeShatter, charge: playBadgeCharge }
 
-/** The grey shell's pieces, as polygons over the badge (percent). */
+/** The gray shell's pieces, as polygons over the badge (percent). */
 const SHARDS = [
   '0% 0%,50% 0%,40% 45%,0% 55%',
   '50% 0%,100% 0%,100% 40%,60% 35%,40% 45%',
@@ -74,7 +74,7 @@ export default function BadgeMoment({
     <Moment open={open} onDismiss={onDismiss} scrim="rgba(10,8,18,.94)" autoDismissMs={onShare ? 7000 : 4300}>
       <div className="flex flex-col items-center text-center text-white">
         <div className="relative" style={{ width: SIZE, height: SIZE, perspective: 700 }}>
-          {/* Glow, once it is in colour. */}
+          {/* Glow, once it is in color. */}
           <motion.div
             className="pointer-events-none absolute rounded-full"
             style={{ inset: -50, background: `radial-gradient(circle, ${p.b}99 0%, ${p.b}00 65%)` }}
@@ -142,7 +142,7 @@ export default function BadgeMoment({
   )
 }
 
-/** Grey face up, spun once and a half, landing on the colour face. */
+/** Gray face up, spun once and a half, landing on the color face. */
 function Flip({ id }: { id: BadgeArtName }) {
   const face = { position: 'absolute' as const, inset: 0, backfaceVisibility: 'hidden' as const, WebkitBackfaceVisibility: 'hidden' as const }
   return (
@@ -159,7 +159,7 @@ function Flip({ id }: { id: BadgeArtName }) {
   )
 }
 
-/** The colour badge under a grey shell that cracks, shakes, then flies apart. */
+/** The color badge under a gray shell that cracks, shakes, then flies apart. */
 function Shatter({ id, phase }: { id: BadgeArtName; phase: 'in' | 'crack' | 'shown' }) {
   const broken = phase === 'shown'
   // Timed to playBadgeShatter: the cracks spread with its ticks (0.55s on),
@@ -180,7 +180,7 @@ function Shatter({ id, phase }: { id: BadgeArtName; phase: 'in' | 'crack' | 'sho
       >
         <BadgeArt name={id} size={SIZE} />
       </motion.div>
-      {/* The grey shell, whole until the break, shivering harder as it cracks. */}
+      {/* The gray shell, whole until the break, shivering harder as it cracks. */}
       {!broken && (
         <motion.div
           className="absolute inset-0"
@@ -239,7 +239,7 @@ const CRACKS = [
   'M40 45 50 0', 'M40 45 0 55', 'M40 45 60 35 100 40', 'M40 45 45 100', 'M60 35 70 70 100 100', 'M70 70 45 100',
 ]
 
-/** A ring fills round the grey badge; at full it flashes and the colour is there. */
+/** A ring fills round the gray badge; at full it flashes and the color is there. */
 function Charge({ id, ring, shown }: { id: BadgeArtName; ring: string; shown: boolean }) {
   const R = 104
   const C = 2 * Math.PI * R

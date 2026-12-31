@@ -4,7 +4,7 @@ import type { InstrumentType } from '@/types'
 import { haptic } from '@/lib/haptics'
 
 /**
- * The league's sounds, synthesised live like the session chime — no
+ * The league's sounds, synthesized live like the session chime — no
  * files, nothing to download — on the app's one audio context, silenced
  * by the same mute switch, and pitched to your instrument like the chime.
  *

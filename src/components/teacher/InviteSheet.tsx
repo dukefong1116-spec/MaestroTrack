@@ -82,7 +82,7 @@ export default function InviteSheet({
         url: invite.url,
       })
     } catch {
-      // A cancelled share sheet throws, and is not a failure.
+      // A canceled share sheet throws, and is not a failure.
     }
   }
 

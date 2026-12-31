@@ -25,7 +25,7 @@ const COL = 'recordings'
  * produced as video/mp4, because mp4 is the container either way. The
  * Storage rules match `audio/.*`, so such a take is refused as
  * `storage/unauthorized` — which reads as a rules problem and is really a
- * labelling one.
+ * labeling one.
  *
  * So the container is kept and only the leading type corrected. Rewriting
  * everything to audio/webm would pass the rule just as well, but would
@@ -76,7 +76,7 @@ export async function uploadRecording(
   // accept `audio/*`, so a blob that arrives with an empty type — or with
   // a container type like video/webm, which some browsers report for an
   // audio-only MediaRecorder — is rejected as `storage/unauthorized`:
-  // a permissions error for what is really a labelling problem, with
+  // a permissions error for what is really a labeling problem, with
   // nothing on screen to say so. Verified against the emulator: an empty
   // content type is refused, every audio/* one is accepted.
   const contentType = audioContentType(file.type)

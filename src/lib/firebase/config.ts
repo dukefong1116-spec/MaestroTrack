@@ -52,7 +52,7 @@ function makeAuth(): Auth {
   try {
     return initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
   } catch {
-    return getAuth(app) // already initialised (hot reload)
+    return getAuth(app) // already initialized (hot reload)
   }
 }
 

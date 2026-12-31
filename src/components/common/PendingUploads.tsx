@@ -67,7 +67,7 @@ export default function PendingUploads() {
     'storage/unauthenticated': 'You appear to be signed out. Sign in and try again.',
     'storage/quota-exceeded': 'The Storage bucket is out of space.',
     'storage/retry-limit-exceeded': 'The connection kept failing. It will retry later.',
-    'storage/canceled': 'The upload was cancelled.',
+    'storage/canceled': 'The upload was canceled.',
   }
 
   const detail =

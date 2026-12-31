@@ -69,7 +69,7 @@ export default function SubmitSheet({
 
   async function handSubmit() {
     if (!assignment) return
-    // First line of the handler, before any await: Safari only honours
+    // First line of the handler, before any await: Safari only honors
     // resume() synchronously inside the gesture, and the chime below plays
     // after a network round trip when that window is long gone.
     primeAudioContext()

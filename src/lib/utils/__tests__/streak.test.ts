@@ -25,7 +25,7 @@ const S = (date: string): PracticeSession => ({
   createdAt: date,
 })
 
-describe('computeStreak — existing behaviour', () => {
+describe('computeStreak — existing behavior', () => {
   it('returns zero for no sessions', () => {
     expect(computeStreak([])).toEqual({ current: 0, longest: 0 })
   })

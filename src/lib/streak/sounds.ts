@@ -3,7 +3,7 @@ import { isSoundMuted } from '@/lib/utils/sound'
 import { haptic } from '@/lib/haptics'
 
 /**
- * The streak's ice sounds, synthesised live like every other sound in the
+ * The streak's ice sounds, synthesized live like every other sound in the
  * app — on the one shared audio context, silenced by the same mute switch,
  * and safe to call at any time (muted, no Web Audio, or audio not yet
  * unlocked by a tap: they simply do nothing).

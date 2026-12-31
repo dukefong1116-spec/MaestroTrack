@@ -7,7 +7,7 @@ export const ink = 'var(--clay-ink)'
 export const dim = 'var(--clay-dim)'
 export const accent = 'var(--clay-accent)'
 export const accentInk = 'var(--clay-accent-ink)'
-/** The friend's colour beside yours, on a duet's week. */
+/** The friend's color beside yours, on a duet's week. */
 export const FRIEND_DOT = '#E07A9B'
 
 export function Face({ p, size = 44 }: { p?: FriendPerson; size?: number }) {

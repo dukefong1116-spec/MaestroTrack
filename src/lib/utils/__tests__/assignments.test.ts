@@ -37,7 +37,7 @@ describe('normaliseStatus — old documents keep working', () => {
     expect(normaliseStatus('cancelled')).toBe('cancelled')
   })
 
-  it('treats anything unrecognised as still assigned, never as done', () => {
+  it('treats anything unrecognized as still assigned, never as done', () => {
     // Failing open would quietly mark work complete; failing closed only
     // means someone sees a task they have already finished.
     expect(normaliseStatus(undefined)).toBe('assigned')
@@ -60,7 +60,7 @@ describe('who owes what', () => {
     expect(awaitingStudent(a({ status: 'returned' }))).toBe(true)
   })
 
-  it('approved and cancelled are closed', () => {
+  it('approved and canceled are closed', () => {
     expect(isOpen(a({ status: 'approved' }))).toBe(false)
     expect(isOpen(a({ status: 'completed' }))).toBe(false)   // legacy
     expect(isOpen(a({ status: 'cancelled' }))).toBe(false)

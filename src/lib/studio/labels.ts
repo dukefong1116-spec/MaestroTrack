@@ -3,8 +3,8 @@ import type { Tone } from '@/components/teacher/studio/tokens'
 
 export const ATTENDANCE: { value: AttendanceMark; label: string; tone: Tone }[] = [
   { value: 'present', label: 'Present', tone: 'success' },
-  { value: 'student_cancel', label: 'Student cancelled', tone: 'warning' },
-  { value: 'teacher_cancel', label: 'Teacher cancelled', tone: 'info' },
+  { value: 'student_cancel', label: 'Student canceled', tone: 'warning' },
+  { value: 'teacher_cancel', label: 'Teacher canceled', tone: 'info' },
   { value: 'missed', label: 'Missed', tone: 'danger' },
 ]
 

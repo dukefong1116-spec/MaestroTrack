@@ -49,7 +49,7 @@ export async function changeEmail(currentPassword: string, nextEmail: string): P
 }
 
 /**
- * Firebase's codes, in words. Anything unrecognised falls through to the
+ * Firebase's codes, in words. Anything unrecognized falls through to the
  * raw message rather than a shrug — an unmapped failure that says
  * "something went wrong" is worse than one that says too much.
  */

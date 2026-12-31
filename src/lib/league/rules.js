@@ -41,7 +41,7 @@ export const STREAK_DAYS = 7
 export const STREAK_LOOKBACK = 13
 /** Time zones are grouped into bands this many hours wide. */
 export const BAND_HOURS = 3
-/** How far a room may reach into neighbouring bands when its own has none open. */
+/** How far a room may reach into neighboring bands when its own has none open. */
 export const MAX_BAND_REACH = 2
 /** Top three in the top tier finish as Maestro. */
 export const MAESTRO_PLACES = 3
@@ -200,7 +200,7 @@ export function publicName(displayName) {
   return parts.length > 1 ? `${first} ${parts[parts.length - 1][0].toUpperCase()}.` : first
 }
 
-/** A stable avatar colour per player, 0–5. */
+/** A stable avatar color per player, 0–5. */
 export function colourFor(uid) {
   let h = 0
   for (const c of String(uid)) h = (h * 31 + c.charCodeAt(0)) >>> 0

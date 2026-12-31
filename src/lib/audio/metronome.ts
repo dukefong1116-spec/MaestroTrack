@@ -50,7 +50,7 @@ export class Metronome {
   }
 
   /**
-   * Must be called from inside a user gesture (Safari only authorises
+   * Must be called from inside a user gesture (Safari only authorizes
    * resume() synchronously within the gesture's call stack).
    *
    * This used to build its own AudioContext, unguarded — so at Safari's

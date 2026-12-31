@@ -172,7 +172,7 @@ export default function GoalsPanel() {
         )}
 
         {/* A grid, not a flex row: columns keep a long label from pushing
-            its neighbour off the edge, and min-w-0 lets it wrap inside its
+            its neighbor off the edge, and min-w-0 lets it wrap inside its
             own column instead. The middle column sizes to its ring — at an
             equal third the 96px ring was 3px wider than the 91px column it
             had to live in. */}
@@ -233,7 +233,7 @@ export default function GoalsPanel() {
                 className="flex flex-col items-center text-center transition-transform active:scale-[.97]"
               >
                 {/* Art-forward: the badge IS the tile. Locked state is drawn,
-                    not filtered, so unlocking reads as colour arriving. */}
+                    not filtered, so unlocking reads as color arriving. */}
                 <BadgeArt name={fam.display.id} size={68} locked={!got} />
                 <p
                   className="mt-2 text-sm font-semibold"

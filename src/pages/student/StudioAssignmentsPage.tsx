@@ -10,7 +10,7 @@ import { organise, tabOf, GROUP_LABEL, type AssignmentTab, type DueGroup } from 
 import type { Assignment } from '@/types'
 
 /**
- * Every assignment, full-screen and organised: To do · Handed in · Done,
+ * Every assignment, full-screen and organized: To do · Handed in · Done,
  * with To do grouped by when it is due. Tapping one opens it to hand in.
  * A link here can name one (?open=…) — from the bell, or the Studio page —
  * and it opens on the right tab.

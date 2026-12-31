@@ -58,7 +58,7 @@ export function suggestSteps(input: {
 export type PlanName = { text: string; source: PlanItem['source']; ref?: string }
 
 /**
- * The name being typed at the end of a step, for the grey completion after
+ * The name being typed at the end of a step, for the gray completion after
  * the cursor: "Work on ch" → Chopin Ballade No 3, completing from "ch".
  * The longest fragment that starts a word and starts a name wins, so
  * words before the name are left alone.

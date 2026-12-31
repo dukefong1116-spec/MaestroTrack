@@ -55,7 +55,7 @@ export function useNotifications(): {
    * The watermark lives on the profile, which arrives through an auth
    * subscription that does not refresh on every write — so clicking the
    * bell and watching the badge stay lit would be the honest-but-useless
-   * behaviour. The local copy wins until the profile catches up.
+   * behavior. The local copy wins until the profile catches up.
    */
   const [localReadAt, setLocalReadAt] = useState<string | undefined>()
   const readAt = useMemo(() => {

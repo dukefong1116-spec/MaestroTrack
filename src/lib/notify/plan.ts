@@ -79,7 +79,7 @@ function finish(drafts: Draft[], input: { now: Date; on: Partial<Record<NotifyCa
   for (const d of drafts) {
     if (d.at <= now || d.at > now + HORIZON_DAYS * DAY) continue
     const id = `${d.kind}.${dayKey(d.at)}${d.key ? `.${d.key}` : ''}`
-    // The same kind on neighbouring days never reads the same.
+    // The same kind on neighboring days never reads the same.
     const c = compose(d.kind, d.vars, [], seedOf(d.kind) + Math.floor(d.at / DAY))
     if (!c || input.on[c.cat] === false) continue
     const quiet = isQuiet(new Date(d.at).getHours())

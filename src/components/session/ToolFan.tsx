@@ -33,7 +33,7 @@ export function fanShape(cx: number, cy: number, w: number, h: number): { a0: nu
   return { a0: 180, a1: 360, r: 118 }
 }
 
-// The buttons' size in px, never rem: they are placed by their centre, and a
+// The buttons' size in px, never rem: they are placed by their center, and a
 // browser set to larger text would grow them off the bar.
 const BTN = 44
 

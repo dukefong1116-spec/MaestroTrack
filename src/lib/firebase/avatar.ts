@@ -97,7 +97,7 @@ export async function uploadAvatar(file: File): Promise<string> {
   const body = await shrink(file, AVATAR_MAX)
   // Stated rather than inferred: the rule matches on contentType, so a blob
   // that arrives with an empty type is refused as a permissions error for
-  // what is really a labelling problem.
+  // what is really a labeling problem.
   await uploadBytes(objectRef, body, { contentType: body.type || file.type })
   const url = await getDownloadURL(objectRef)
 
@@ -134,7 +134,7 @@ export async function removeAvatar(): Promise<void> {
 
 /**
  * The banner behind the profile photo. A picture lives beside the photo
- * (same folder, same Storage rule); a plain colour is just a field.
+ * (same folder, same Storage rule); a plain color is just a field.
  * Choosing one clears the other, so the profile never holds both.
  */
 export async function uploadBanner(file: File): Promise<string> {
@@ -156,7 +156,7 @@ export async function setBannerColor(color: string): Promise<void> {
   await auth.authStateReady()
   const uid = auth.currentUser?.uid
   if (!uid) throw new Error('You are not signed in.')
-  if (!/^#[0-9a-fA-F]{6}$/.test(color)) throw new Error('Not a colour.')
+  if (!/^#[0-9a-fA-F]{6}$/.test(color)) throw new Error('Not a color.')
   await removeBannerImage(uid)
   await setDoc(doc(db, 'users', uid), { bannerColor: color, bannerImage: '', updatedAt: new Date().toISOString() }, { merge: true })
 }

@@ -30,7 +30,7 @@ const VARIANTS: Record<NonNullable<ButtonProps['variant']>, CSSProperties> = {
   danger: {
     background: 'var(--clay-danger)',
     color: '#FFFFFF',
-    // The glow takes the button's own colour (it was a fixed pink from when danger was red).
+    // The glow takes the button's own color (it was a fixed pink from when danger was red).
     boxShadow: '0 10px 22px -6px color-mix(in srgb, var(--clay-danger) 45%, transparent), inset 0 2px 0 rgba(255,255,255,.4)',
   },
   outline: {
@@ -59,7 +59,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={disabled || loading}
         style={{
           ...VARIANTS[variant],
-          // @ts-expect-error -- CSS custom property for the focus ring colour
+          // @ts-expect-error -- CSS custom property for the focus ring color
           '--tw-ring-color': 'var(--clay-accent)',
           '--tw-ring-offset-color': 'var(--clay-page)',
           ...style,

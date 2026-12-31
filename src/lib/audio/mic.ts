@@ -4,7 +4,7 @@ import { MIC_CONSTRAINTS } from './recorderFormat'
  * Opening the microphone, and making sure it is actually open.
  *
  * Two things went wrong at the start of a take, and they look the same
- * from the outside: the first seconds come out soft, or oddly coloured,
+ * from the outside: the first seconds come out soft, or oddly colored,
  * and then it settles.
  *
  * The first is that `getUserMedia` resolves when the track exists, not
@@ -71,7 +71,7 @@ export function micProcessingWarning(stream: MediaStream | null): string | null 
   const on = activeProcessing(track)
   if (on.length === 0) return null
   return `Your browser is applying ${listPhrase(on)} to the microphone and would not turn it off. `
-    + `Quiet notes may be boosted or trimmed. On a Mac, check the mic mode in Control Centre.`
+    + `Quiet notes may be boosted or trimmed. On a Mac, check the mic mode in Control Center.`
 }
 
 function isLive(stream: MediaStream | null): stream is MediaStream {
@@ -87,7 +87,7 @@ function isLive(stream: MediaStream | null): stream is MediaStream {
  * capture, and a restarting device emits exact zeros — so takes came back
  * with seconds of true silence at the front rather than merely quiet
  * audio. The constraints are requested at open time, which is the only
- * moment they can be honoured without disturbing anything; when they are
+ * moment they can be honored without disturbing anything; when they are
  * refused, the warning above says so and the person can fix it where it
  * actually lives.
  */

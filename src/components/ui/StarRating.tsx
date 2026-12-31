@@ -5,7 +5,7 @@ import { Star } from 'lucide-react'
  *
  * Difficulty was a slider in the form and stars everywhere it was shown,
  * so you chose it in one language and read it back in another. The stars
- * here are the same glyph and colour the piece list draws.
+ * here are the same glyph and color the piece list draws.
  *
  * Tapping the star that is already the value does nothing rather than
  * clearing it: a piece always has a difficulty, and an accidental second

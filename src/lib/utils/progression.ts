@@ -173,7 +173,7 @@ function legacyShortfall(sessions: PracticeSession[], dailyGoalMinutes: number):
 /**
  * Days spent on a piece already practiced on an earlier day. Coming back to
  * something after a night's sleep is how it actually gets learned, so it is
- * the one behaviour here worth paying a bonus for.
+ * the one behavior here worth paying a bonus for.
  */
 function returnDays(sessions: PracticeSession[]): number {
   const firstDay = new Map<string, string>()

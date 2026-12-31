@@ -88,7 +88,7 @@ export function useTeacherData(teacherId: string | undefined) {
     ]
     return () => {
       unsubStudio.forEach((u) => u())
-      // Cancelled, not saved — see useStudentData.
+      // Canceled, not saved — see useStudentData.
       clearTimeout(saveTimer)
       active = false
       stopSaving()

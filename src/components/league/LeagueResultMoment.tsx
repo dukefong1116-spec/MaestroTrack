@@ -23,7 +23,7 @@ import type { InstrumentType, LeagueResult } from '@/types'
  * finished: "Week complete", then — on a tap, which is also what lets a
  * phone play the sound — the reveal.
  *
- *   Moved up   the old trophy sinks away, the next tier's colours and
+ *   Moved up   the old trophy sinks away, the next tier's colors and
  *              drawing wash in, the new trophy rises with a gold ring and
  *              a burst of notes, and a fanfare that grows with the tier.
  *   Maestro    top three in Fortissimo: the cup stays, with gold confetti.

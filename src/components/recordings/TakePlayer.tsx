@@ -10,7 +10,7 @@ import { enterKey } from '@/lib/utils/typing'
 /**
  * A practice take.
  *
- * The native <audio controls> element was a dark grey slab dropped into a
+ * The native <audio controls> element was a dark gray slab dropped into a
  * soft lilac sheet — and with preload="none" it showed --:-- for a
  * duration the app already knows, having recorded it. This draws the
  * controls in the app's own language and trusts the stored length until
@@ -285,7 +285,7 @@ export default function TakePlayer({
           ) : playing ? (
             <Pause size={15} fill="currentColor" />
           ) : (
-            // Nudged right so the triangle reads as centred in the circle.
+            // Nudged right so the triangle reads as centered in the circle.
             <Play size={15} fill="currentColor" style={{ marginLeft: 2 }} />
           )}
         </motion.button>

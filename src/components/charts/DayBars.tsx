@@ -15,7 +15,7 @@ export function lastDays(entries: { date: string; minutes: number }[], n: number
 
 /**
  * Minutes a day as bars, with the goal as a dashed line. Bars that reach
- * the goal are solid; the rest are the soft tint. Colours come from the
+ * the goal are solid; the rest are the soft tint. Colors come from the
  * theme, so dark mode follows.
  */
 export default function DayBars({ days, goal, height = 120 }: { days: DayBar[]; goal: number; height?: number }) {

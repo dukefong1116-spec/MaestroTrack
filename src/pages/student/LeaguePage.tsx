@@ -16,7 +16,7 @@ import {
 import type { InstrumentType } from '@/types'
 
 /**
- * The weekly league: your tier's trophy and colours, the countdown, your
+ * The weekly league: your tier's trophy and colors, the countdown, your
  * streak, and your room — with the climb, if you moved since you last saw
  * it.
  *
@@ -81,7 +81,7 @@ export default function LeaguePage({ embedded = false }: { embedded?: boolean })
   const pill = theme.dark ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.6)'
 
   return (
-    // Edge to edge, like a phone screen: the tier's colours and trophy fill
+    // Edge to edge, like a phone screen: the tier's colors and trophy fill
     // the whole top, from under the page's own padding, and the room sits
     // right below.
     <div className={embedded ? 'lg:grid lg:grid-cols-2 lg:items-start lg:gap-6' : '-mx-6 -mt-8 pb-6'}>

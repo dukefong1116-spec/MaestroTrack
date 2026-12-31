@@ -86,7 +86,7 @@ const STUDENT: Topic[] = [
     body: <>
       <P><B>Practice › Sessions</B> is your history. Tap a session to see its notes and recordings, share it or delete it.</P>
       <P><B>Practice › Progress</B> shows your goals for the day, week and month, your patterns, and your badges.</P>
-      <P>Badges are won as you go: streaks, minutes, variety, early mornings… Pin your favourites next to your name on Today.</P>
+      <P>Badges are won as you go: streaks, minutes, variety, early mornings… Pin your favorites next to your name on Today.</P>
     </>,
   },
   {
@@ -121,7 +121,7 @@ const STUDENT: Topic[] = [
     id: 'settings', mood: 'sleepy', title: 'Notifications, look and feel', lead: 'Make it yours.',
     body: <>
       <P><B>Notifications</B>: choose what the bell tells you about, and set a daily practice reminder.</P>
-      <P><B>Appearance</B>: light or dark, an accent colour, text size, reduce motion, and <B>Haptics</B> (the little taps you feel on streaks, finishes and Femata).</P>
+      <P><B>Appearance</B>: light or dark, an accent color, text size, reduce motion, and <B>Haptics</B> (the little taps you feel on streaks, finishes and Femata).</P>
       <P>And Femata? Tap it for a pat. Drag it anywhere on the screen; it stays where you leave it.</P>
     </>,
   },
@@ -148,7 +148,7 @@ const TEACHER: Topic[] = [
     id: 'calendar', mood: 'thinking', title: 'Calendar', lead: 'Lessons and events.',
     body: <>
       <P>Switch between week and month. The <B>+</B> adds a lesson or an event; tap any lesson to move it, cancel one date or the whole series.</P>
-      <P>Colour lessons with <B>tags</B> (beginners, exam prep…) from the panel beside the calendar.</P>
+      <P>Color lessons with <B>tags</B> (beginners, exam prep…) from the panel beside the calendar.</P>
     </>,
   },
   {
@@ -179,7 +179,7 @@ const TEACHER: Topic[] = [
   },
   {
     id: 'settings', mood: 'sleepy', title: 'Notifications, look and feel', lead: 'Make it yours.',
-    body: <P><B>Notifications</B> decides what the bell tells you about. <B>Appearance</B> has light and dark, colours, text size, reduce motion and <B>Haptics</B>.</P>,
+    body: <P><B>Notifications</B> decides what the bell tells you about. <B>Appearance</B> has light and dark, colors, text size, reduce motion and <B>Haptics</B>.</P>,
   },
 ]
 

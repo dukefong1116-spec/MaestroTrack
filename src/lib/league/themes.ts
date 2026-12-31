@@ -1,6 +1,6 @@
 /**
- * Each league tier's look — its colours and trophy name — and the avatar
- * colours players are drawn in. The drawings themselves are in
+ * Each league tier's look — its colors and trophy name — and the avatar
+ * colors players are drawn in. The drawings themselves are in
  * components/league/TierArt.
  */
 

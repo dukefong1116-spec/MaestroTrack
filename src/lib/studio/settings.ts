@@ -10,10 +10,10 @@ export const DEFAULT_TAGS: CalendarTag[] = [
   { id: 'private', name: 'Private lesson', color: '#2A8EB3' },
   { id: 'group', name: 'Group class', color: '#7A5AC4' },
   { id: 'event', name: 'Recital or event', color: '#3B7DD8' },
-  { id: 'cancelled', name: 'Cancelled', color: '#8B82A3' },
+  { id: 'cancelled', name: 'Canceled', color: '#8B82A3' },
 ]
 
-/** Eight colours, each at least 3:1 against white so a bar or dot reads. */
+/** Eight colors, each at least 3:1 against white so a bar or dot reads. */
 export const TAG_SWATCHES: { color: string; name: string }[] = [
   { color: '#2A8EB3', name: 'Sky' },
   { color: '#FF7A5C', name: 'Coral' },

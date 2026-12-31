@@ -182,7 +182,7 @@ export interface UserProfile {
    *  means every preference below is a default the app wrote, not a
    *  choice the person made — see prefs.ts. */
   prefsVersion?: number
-  /** Which colour the app wears. 'theme' (the default) is the app's own accent everywhere; 'instrument' gives the person's own screens their instrument's colour. */
+  /** Which color the app wears. 'theme' (the default) is the app's own accent everywhere; 'instrument' gives the person's own screens their instrument's color. */
   accent?: AccentName
   /** Percent; 100 is the app's own sizing. */
   displayScale?: number
@@ -254,7 +254,7 @@ export interface UserProfile {
   birthMonthDay?: string
   /** When each friend chat (by pair) was last opened, for the bell. */
   friendChatsReadAt?: Record<string, string>
-  /** The strip behind the profile photo: an uploaded picture, else a plain colour (#rrggbb). */
+  /** The strip behind the profile photo: an uploaded picture, else a plain color (#rrggbb). */
   bannerImage?: string
   bannerColor?: string
   /** Teacher: per student, messages up to here have been read. */
@@ -492,7 +492,7 @@ export interface LessonSlot {
    * Set only on lessons made from the teacher's studio calendar (see
    * lib/studio/studentLessons): a one-off on this date instead of every
    * week, and the dates a weekly lesson does not happen because it was
-   * moved or cancelled. Absent on every slot made the old way.
+   * moved or canceled. Absent on every slot made the old way.
    */
   date?: string
   skipDates?: string[]
@@ -806,7 +806,7 @@ export type AttendanceMark = 'present' | 'student_cancel' | 'teacher_cancel' | '
 
 /**
  * One dated lesson: a weekly lesson on a particular date that something
- * happened to (moved, resized, attended, cancelled), or a one-off.
+ * happened to (moved, resized, attended, canceled), or a one-off.
  * A weekly lesson's is keyed `${lessonId}_${originalDate}`.
  */
 export interface LessonOccurrence {

@@ -8,7 +8,7 @@ import type { CalendarTag } from '@/types'
 import { enterKey } from '@/lib/utils/typing'
 
 /**
- * The calendar's tags: what colour a lesson is drawn in. Rename one,
+ * The calendar's tags: what color a lesson is drawn in. Rename one,
  * recolour it, add your own; a tag nothing uses can be deleted.
  */
 export default function TagsPanel({ counts }: { counts: Record<string, number> }) {
@@ -73,7 +73,7 @@ export default function TagsPanel({ counts }: { counts: Record<string, number> }
                     onKeyDown={(e) => { if (enterKey(e)) { commitName(t.id); setEditing(null) } }}
                   />
                 </label>
-                <div role="group" aria-label="Tag colour" className="flex flex-wrap gap-1.5">
+                <div role="group" aria-label="Tag color" className="flex flex-wrap gap-1.5">
                   {TAG_SWATCHES.map((s) => {
                     const on = s.color.toLowerCase() === t.color.toLowerCase()
                     return (

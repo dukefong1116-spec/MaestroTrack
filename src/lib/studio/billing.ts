@@ -5,11 +5,11 @@ import { lessonPriceCents } from './settings'
 
 /**
  * Make-up credits, worked out from the calendar rather than counted up
- * and down — so marking a lesson cancelled and then changing your mind
+ * and down — so marking a lesson canceled and then changing your mind
  * can never leave a credit behind.
  *
- * Earned: a lesson this student did not have because you cancelled, or
- * they cancelled with notice — as far as your policy gives credit for
+ * Earned: a lesson this student did not have because you canceled, or
+ * they canceled with notice — as far as your policy gives credit for
  * those. Used: a make-up booked for them. Plus any correction you made by
  * hand.
  */
@@ -114,7 +114,7 @@ export function toCsv(rows: (string | number)[][]): string {
  * Each student gets one invoice a month, made at the start of it from the
  * lessons on the calendar: that month's lessons at their price. Whatever
  * changed in the month before is settled on it too: a lesson charged but
- * then cancelled comes back as a credit (unless a make-up was given for
+ * then canceled comes back as a credit (unless a make-up was given for
  * it), and a lesson that happened without being charged is added.
  */
 
@@ -195,14 +195,14 @@ export function draftMonthly(
     const last = periodName(prev.period)
     const billed = new Set(prev.lines.filter((l) => l.kind === 'lessons' || l.kind === 'group').flatMap((l) => l.keys ?? []))
     const byKey = new Map(prevItems.map((i) => [i.key, i]))
-    // Charged but did not happen (cancelled, excused, or taken off the calendar).
+    // Charged but did not happen (canceled, excused, or taken off the calendar).
     const gone = [...billed].filter((k) => { const i = byKey.get(k); return !i || excused(i, r.id, settings) })
     // A make-up given in its place already made up for one.
     const makeups = prevItems.filter((i) => i.makeupFor === r.id && !i.cancelled).length
     const owed = gone.slice(makeups)
     if (owed.length) {
       const amount = owed.reduce((a, k) => { const i = byKey.get(k); return a + (i ? priceOf(i) : price) }, 0)
-      lines.push({ rosterId: r.id, kind: 'credit', keys: owed, text: `${first} · ${plural(owed.length, 'cancelled lesson')} in ${last} (credit)`, amountCents: -amount })
+      lines.push({ rosterId: r.id, kind: 'credit', keys: owed, text: `${first} · ${plural(owed.length, 'canceled lesson')} in ${last} (credit)`, amountCents: -amount })
     }
     // Happened but was not charged (added after the invoice was made).
     const extra = chargeable(r, prevItems).filter((i) => !billed.has(i.key) && (i.attendance[r.id] === 'present' || i.attendance[r.id] === 'missed'))

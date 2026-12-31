@@ -32,7 +32,7 @@ export default function MasteryMoment({
     if (open && candidate) playMasteryCadence()
   }, [open, candidate])
 
-  // The curve, normalised into the drawing box. Confidence is 1-10.
+  // The curve, normalized into the drawing box. Confidence is 1-10.
   const path = useMemo(() => {
     if (!candidate) return ''
     const pts = candidate.confidenceHistory.slice(-24)

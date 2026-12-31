@@ -2,11 +2,11 @@
  * Badge artwork.
  *
  * Deliberately NOT part of the Sticker set. Stickers are UI furniture —
- * one colour, lucide-weight, drawn to sit beside nav icons. A badge is
+ * one color, lucide-weight, drawn to sit beside nav icons. A badge is
  * something you earned, so each gets its own palette and fills its tile.
  *
- * Locked badges render the identical shapes in flat grey, so unlocking
- * reads as colour arriving rather than a filter being removed.
+ * Locked badges render the identical shapes in flat gray, so unlocking
+ * reads as color arriving rather than a filter being removed.
  */
 
 import type { BadgeId } from '@/lib/utils/progression'
@@ -270,8 +270,8 @@ function Art({ name, p }: { name: BadgeArtName; p: Palette }) {
   }
 }
 
-/** A badge's own colours, for whatever surrounds it — the unlock's glow and sparks. */
-// oxlint-disable-next-line react/only-export-components -- a lookup beside the art it colours
+/** A badge's own colors, for whatever surrounds it — the unlock's glow and sparks. */
+// oxlint-disable-next-line react/only-export-components -- a lookup beside the art it colors
 export function badgePalette(name: BadgeArtName): Palette {
   return PALETTES[name]
 }

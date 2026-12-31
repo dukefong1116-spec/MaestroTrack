@@ -1,4 +1,4 @@
-/** Colours and input styling shared by the studio pages. */
+/** Colors and input styling shared by the studio pages. */
 
 export type Tone = 'success' | 'warning' | 'danger' | 'purple' | 'info' | 'neutral' | 'accent'
 export const TONES: Record<Tone, [string, string]> = {
@@ -21,7 +21,7 @@ export const inputCls = 'block w-full min-h-[40px] rounded-[10px] border-0 px-3 
 export const inputStyle: React.CSSProperties = { background: 'var(--clay-bg)', color: 'var(--clay-ink)', border: '1px solid var(--clay-line)' }
 
 const PALETTE = ['#E05539', '#C98A12', '#3B7DD8', '#2E8B62', '#7A5AC4', '#D64257', '#1F8A96', '#7D7495']
-/** A steady colour per person, for avatars without a photo. */
+/** A steady color per person, for avatars without a photo. */
 export function colorFor(id: string): string {
   let h = 0
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0

@@ -239,11 +239,11 @@ export default function TeacherSetupPage() {
               }} />
           )}
 
-          {step === 'photo' && <PhotoStep ask="Add a photo so your students recognise you 📸" initial={studioWord(a.name)} onDone={next} />}
+          {step === 'photo' && <PhotoStep ask="Add a photo so your students recognize you 📸" initial={studioWord(a.name)} onDone={next} />}
 
           {step === 'commit' && (
             <div className="flex flex-1 flex-col items-center text-center">
-              {/* Femata dead centre; the words sit above her, the hint below. */}
+              {/* Femata dead center; the words sit above her, the hint below. */}
               <div className="flex flex-1 flex-col items-center justify-end pb-20">
               <h2 className="text-[26px] font-black">{studio}</h2>
               <p className="mt-2 max-w-[300px] text-[16px] font-bold leading-snug" style={{ color: STAGE.muted }}>
@@ -251,7 +251,7 @@ export default function TeacherSetupPage() {
               </p>
               </div>
               <TapToCommit onBurst={setBurstAt} onDone={() => go('welcome')} />
-              {/* Same padding as above, so the two halves match and she's exactly centred. */}
+              {/* Same padding as above, so the two halves match and she's exactly centered. */}
               <div className="flex-1 pt-20" />
             </div>
           )}
@@ -321,7 +321,7 @@ function InviteStep({ studio, name, onDone, profileReady }: { studio: string; na
       } else {
         await navigator.clipboard.writeText(invite.url)
       }
-    } catch { /* a cancelled share is not a failure */ }
+    } catch { /* a canceled share is not a failure */ }
   }
 
   return (

@@ -64,7 +64,7 @@ async function run<T>(mode: IDBTransactionMode, make: (store: IDBObjectStore) =>
 
 /**
  * Every call is best-effort. Private browsing, a full disk or a browser
- * with storage disabled must degrade to the old in-memory behaviour rather
+ * with storage disabled must degrade to the old in-memory behavior rather
  * than break recording itself — losing durability is bad, losing the
  * ability to record is worse.
  */

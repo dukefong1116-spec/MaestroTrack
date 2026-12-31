@@ -19,15 +19,15 @@
    Purely additive: nothing outside the Practice + Session pages
    references these yet, so the rest of the app is untouched.
    When the app-wide rollout happens, this block is the only
-   place colours need to change.
+   place colors need to change.
    ───────────────────────────────────────────────────────────── */
 :root {
   /* ground */
   /* The page itself. White, and in light mode the panels are white too:
-     their edges are the hairlines (--clay-line), not a change of colour. */
+     their edges are the hairlines (--clay-line), not a change of color. */
   --clay-page: #FFFFFF;
   /* The fill for things set into a panel — text boxes, switches, plain
-     buttons, chips, hover rows. It used to be the page colour, which
+     buttons, chips, hover rows. It used to be the page color, which
      worked while panels were tinted; on a white panel it has to be its
      own faint tint or those controls vanish. */
   --clay-bg: #F2F6FA;
@@ -84,7 +84,7 @@
   --clay-tint-mint: #E7F7EF;
   --clay-tint-butter: #FFF6D9;
   --clay-tint-sky: #E8F0FD;
-  /* How much of a chosen banner colour shows; after dark it is mixed toward black so it does not glare. */
+  /* How much of a chosen banner color shows; after dark it is mixed toward black so it does not glare. */
   --clay-banner-mix: 100%;
 
   /* type */
@@ -283,7 +283,7 @@ select option {
 /* Drop-downs are drawn by the app, not the browser. Safari's own select
    keeps a fixed, short height whatever min-height asks for, so a select
    sat noticeably thinner than the text boxes beside it. The arrow is a
-   background image, and !important because most selects set their colour
+   background image, and !important because most selects set their color
    with an inline `background`, which would otherwise wipe it out. */
 select:not([multiple]) {
   -webkit-appearance: none;
@@ -296,10 +296,10 @@ select:not([multiple]) {
 }
 
 /* Safari lays a date or time box out as an inline flexbox with its text
-   centred; `display: block` (which most boxes here carry) undoes that and
+   centered; `display: block` (which most boxes here carry) undoes that and
    leaves the text stuck to the top. Flex keeps it a full-width block and
    puts the text back in the middle. Safari only (only Safari knows the
-   -apple-system-body font): Chrome centres the text already, and as a flex
+   -apple-system-body font): Chrome centers the text already, and as a flex
    box it would pull its calendar button in from the right-hand edge. */
 @supports (font: -apple-system-body) {
   input:is([type="date"], [type="time"]) {
@@ -356,7 +356,7 @@ input[type="range"] {
   to   { box-shadow: 0 0 0 16px color-mix(in srgb, var(--clay-accent) 0%, transparent); }
 }
 .tour-ripple { animation: tour-ripple 1.4s ease-out infinite; }
-/* A tab or side-menu item: the pulse stays close, off its neighbours. */
+/* A tab or side-menu item: the pulse stays close, off its neighbors. */
 @keyframes tour-ripple-sm {
   from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--clay-accent) 55%, transparent); }
   to   { box-shadow: 0 0 0 5px color-mix(in srgb, var(--clay-accent) 0%, transparent); }
@@ -391,7 +391,7 @@ input[type="range"] {
 
    What makes it read as glass rather than frosted plastic:
      - see-through, with what passes behind blurred and lifted in
-       saturation (the "lensing" of colour through it);
+       saturation (the "lensing" of color through it);
      - a bright rim and a specular sheen from the top-left, like light
        catching a curved edge;
      - a soft shadow underneath, so it floats.
@@ -422,7 +422,7 @@ input[type="range"] {
 }
 
 /* In the components layer, so a utility on the same element (fixed,
-   absolute, a colour) still wins over these defaults. */
+   absolute, a color) still wins over these defaults. */
 @layer components {
 .glass {
   position: relative;
@@ -464,7 +464,7 @@ input[type="range"] {
 
 /* The display-size slider (Settings → Appearance, iPad and Mac): filled in
    the accent up to the knob, the rest a soft track — not the browser's
-   own dark grey. --p is the filled share, set inline. */
+   own dark gray. --p is the filled share, set inline. */
 .clay-range {
   -webkit-appearance: none;
   appearance: none;

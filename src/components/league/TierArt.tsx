@@ -2,11 +2,11 @@ import { useId, type CSSProperties } from 'react'
 import { themeFor } from '@/lib/league/themes'
 
 /**
- * The look of each league tier: its trophy, its colours, and the drawing
+ * The look of each league tier: its trophy, its colors, and the drawing
  * behind it. All drawn here as SVG — no image files, crisp at any size,
  * and loaded only with the League page.
  *
- * Tier colours are the tier's own, in light and dark mode alike: a ruby
+ * Tier colors are the tier's own, in light and dark mode alike: a ruby
  * metronome is ruby either way.
  */
 
@@ -153,7 +153,7 @@ export function TierBackdrop({ tier }: { tier: number }) {
   )
 }
 
-/** A tier's ground: its colours with its drawing, for any block of content. */
+/** A tier's ground: its colors with its drawing, for any block of content. */
 export function TierGround({ tier, className, style, children }: {
   tier: number
   className?: string

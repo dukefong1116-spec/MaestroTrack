@@ -184,7 +184,7 @@ describe('studioRequests — raising one', () => {
     ))
   })
 
-  it('cannot be raised on another student’s behalf, however the id is spelt', async () => {
+  it('cannot be raised on another student’s behalf, however the id is spelled', async () => {
     // Ana signing, Ben's name on it.
     await assertFails(setDoc(
       doc(as(ANA), 'studioRequests', reqId(BEN, TEACHER)),

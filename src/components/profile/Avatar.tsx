@@ -49,8 +49,8 @@ export default function Avatar({ src, name, instrument, size = 60, className }: 
     )
   }
 
-  // The instrument keeps its own colour here even when an accent is
-  // chosen — a face is whose it is, not what colour the app is wearing.
+  // The instrument keeps its own color here even when an accent is
+  // chosen — a face is whose it is, not what color the app is wearing.
   const theme = getInstrumentTheme(instrument)
   return (
     <span

@@ -46,7 +46,7 @@
 		<string>audio</string>
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Femata listens while you practise: the tuner, the metronome check, recording your takes, and videos you film for friends.</string>
+	<string>Femata listens while you practice: the tuner, the metronome check, recording your takes, and videos you film for friends.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save share cards to your photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

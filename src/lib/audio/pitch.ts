@@ -1,5 +1,5 @@
 /**
- * Monophonic pitch detection by normalised autocorrelation.
+ * Monophonic pitch detection by normalized autocorrelation.
  *
  * FFT peak-picking is unreliable for instruments with a strong overtone
  * series (a violin's second harmonic is often louder than its fundamental,

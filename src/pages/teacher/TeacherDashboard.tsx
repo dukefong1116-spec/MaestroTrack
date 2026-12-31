@@ -112,7 +112,7 @@ export default function TeacherDashboard() {
     }
   }
 
-  // Each figure with its own icon on a solid tile of its colour.
+  // Each figure with its own icon on a solid tile of its color.
   const stat = (icon: React.ReactNode, color: string, value: string, label: string, go?: () => void) => (
     <button type="button" onClick={go} className="flex items-center gap-3.5 px-5 py-4 text-left sm:px-6" style={{ boxShadow: '-1px 0 0 var(--clay-line), 0 -1px 0 var(--clay-line)' }}>
       <span
