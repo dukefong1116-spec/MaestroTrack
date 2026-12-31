@@ -25,7 +25,7 @@ A plan, not built. Chosen 2026-12-28 from the ideas for the chat's + menu. In [F
 | Both invite each other | The second invite counts as Join |
 | Not now | The card says "Ben can't right now". No push is sent about it |
 | Pausing or stopping | Only affects your own timer, never your friend's |
-| What counts | Each person's own minutes, checked by the server as today. Streak, league, duet and quests work as they do now, with no extra XP |
+| What counts | Each person's own minutes, checked by the server as today. Streak, league and duet work as they do now, with no extra XP |
 | Under 13 | Not available, because under-13s have no friends |
 | More than two people | Not in the first version |
 
@@ -107,4 +107,4 @@ Sound: iPhones only allow sound after a tap, so Invite and Join both have to unl
 - **To decide:**
   - Which minutes to offer (suggested: 15, 25, 45, no goal)
   - Whether to add a button on the duet page too (suggested: yes, once the chat one works)
-  - Whether it becomes a friend quest, "Practise together twice this week" (suggested: later)
+  - Whether it becomes a friend quest, "Practise together twice this week" (suggested: later; friend quests are parked in FFI since 2026-12-30)

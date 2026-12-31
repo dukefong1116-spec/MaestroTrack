@@ -48,7 +48,7 @@ Please email **help@femataus.com** with a description of the issue, what you wer
 export const FRIENDS_NOTICE = `Friends and chats are for people 13 and over. You become friends only when one of you accepts the other's request or opens the other's invite link.
 ## What friends see
 - Your first name and last initial, picture and instrument. Someone who sends a request with your Femata ID sees these too.
-- Your practice days, duet streak and progress in quests you do together.
+- Your practice days and duet streak.
 - When you nudge them, and your quiet hours and time zone.
 Friends can't see your notes, or any recording you haven't sent them.
 ## Chats
@@ -65,7 +65,7 @@ A message or reaction can appear in a friend's notifications, including part of 
 Reporting a friend sends us your reason and the last 20 messages. We keep these, and the photos and videos in that chat, even if the chat is deleted, for as long as we need them to look into it and keep people safe.
 We don't sell any of this or use it for ads.`
 
-export const PRIVACY = `Effective date: December 28, 2026
+export const PRIVACY = `Effective date: December 30, 2026
 At Femata, we believe your music journey should belong to you. We want you to understand what information is collected when you use our platform, how it is used, and what choices you have.
 This Privacy Policy explains how Femata ("we," "us," or "our") handles information when you use the Femata website, application, and related services.
 # 1. Information we collect
@@ -88,7 +88,7 @@ To provide practice tracking and progress features, Femata may store:
 If you use recording features, Femata may store audio recordings and related information, such as recording names, timestamps, and associated practice details.
 Recordings may be stored using Firebase Storage. Their access depends on the relevant account and sharing permissions.
 ## Friends and chats
-If you use friends, we store your Femata ID, friends and requests, duets and quests, and what you send in chats: messages, stickers, reactions, recordings, photos and videos. If someone sends a report, we store that too.
+If you use friends, we store your Femata ID, friends and requests, duets, and what you send in chats: messages, stickers, reactions, recordings, photos and videos. If someone sends a report, we store that too.
 ## Teacher and studio information
 If you use Femata as a teacher or connect with a teacher, we may process information related to:
 - Teacher-student connections
@@ -106,7 +106,7 @@ We use information to:
 - Support teacher-student communication and collaboration.
 - Store and retrieve recordings.
 - Operate sharing and studio features.
-- Run friends, duets, quests and chats, and look into reports.
+- Run friends, duets and chats, and look into reports.
 - Maintain platform security and prevent misuse.
 - Diagnose technical problems and improve Femata.
 - Respond to support requests and user feedback.
