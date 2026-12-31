@@ -36,12 +36,15 @@ const TOUR_MOOD: Partial<Record<ShowId, FemataMood>> = {
  * a Continue button appears after a few seconds.
  */
 
-interface Box { top: number; left: number; width: number; height: number }
+interface Box { top: number; left: number; width: number; height: number; r?: number }
 
 const PAD = 6
 /** Tab-bar and side-menu items sit side by side: a tight hole and a small
  *  ripple, so the light stays on the one item and off its neighbors. */
 const isNav = (target?: string) => !!target && (target.startsWith('tab-') || target.startsWith('rail-'))
+/** The Friends tab's targets: a pill, a round +, a full-width card. The
+ *  ring hugs each one in its own shape and keeps its pulse close. */
+const isFriend = (target?: string) => !!target && target.startsWith('friends-')
 /** Everything but the lit element fades back into the page's own color —
  *  enough to set it apart, not so much the page goes dark. */
 const FADE = 'color-mix(in srgb, var(--clay-page) 62%, transparent)'
@@ -57,11 +60,16 @@ const DRIFT = { duration: 0.55, ease: EASE_OUT, delay: 0.26 } as const
 /** The first matching element that is actually on screen — the sidebar
  *  and the bottom tabs carry the same names, and only one is visible. */
 function measure(target: string): Box | null {
-  const pad = isNav(target) ? 1 : PAD
-  for (const el of document.querySelectorAll<HTMLElement>(`[data-coach="${target}"]`)) {
+  const friend = isFriend(target)
+  const pad = isNav(target) ? 1 : friend ? 4 : PAD
+  for (const found of document.querySelectorAll<HTMLElement>(`[data-coach="${target}"]`)) {
+    // The + is wrapped: its shape is the button's, not the wrapper's.
+    const el = target === 'friends-add' ? found.querySelector<HTMLElement>('button') ?? found : found
     const r = el.getBoundingClientRect()
     if (r.width === 0 && r.height === 0) continue
-    return { top: r.top - pad, left: r.left - pad, width: r.width + pad * 2, height: r.height + pad * 2 }
+    const box: Box = { top: r.top - pad, left: r.left - pad, width: r.width + pad * 2, height: r.height + pad * 2 }
+    if (friend) box.r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, r.height / 2) + pad
+    return box
   }
   return null
 }
@@ -205,7 +213,7 @@ export default function TourLayer() {
       if (!target) return
       const b = measure(target)
       setBox((prev) => (prev && b && prev.top === b.top && prev.left === b.left
-        && prev.width === b.width && prev.height === b.height ? prev : b))
+        && prev.width === b.width && prev.height === b.height && prev.r === b.r ? prev : b))
       // Checked on every tick, not once: a target that goes away later
       // (a page change, a sheet over it) still gets the way on.
       setMissing(!b && Date.now() - since >= grace)
@@ -283,10 +291,38 @@ export default function TourLayer() {
     return () => document.removeEventListener('pointerdown', onDown, true)
   }, [show?.id, setSub])
 
-  // Apple's glass controls step aside while the guide is up.
-  useHoldCover(!!show && !waiting)
+  // The Friends tab's steps: tapping what's lit does that step. The guide
+  // steps aside at once, stays away while what the tap opened (the + menu,
+  // a sheet) is open, and comes back on the next step once it's closed.
+  const [away, setAway] = useState(false)
+  useEffect(() => {
+    if (!show?.id.startsWith('f-') || !show.target) return
+    const id = show.id
+    const target = show.target
+    const onClick = (e: MouseEvent) => {
+      const el = e.target as Element | null
+      if (!el?.closest(`[data-coach="${target}"]`) || !el.closest('button, a, [role="button"]')) return
+      setAway(true)
+      advance.current(id)
+    }
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
+  }, [show?.id, show?.target])
+  useEffect(() => {
+    if (!away) return
+    const since = Date.now()
+    const timer = window.setInterval(() => {
+      const open = useSheetStore.getState().open > 0
+        || !!document.querySelector('[data-coach^="friends-"] [aria-expanded="true"]')
+      if (!open && Date.now() - since > 500) setAway(false)
+    }, 150)
+    return () => window.clearInterval(timer)
+  }, [away])
 
-  if (!show || waiting || aside) return null
+  // Apple's glass controls step aside while the guide is up.
+  useHoldCover(!!show && !waiting && !away)
+
+  if (!show || waiting || aside || away) return null
 
   const mandatoryPhase = teacher ? teacherTour !== 'done' : onboarding?.tour !== 'done'
   const canSkip = mandatoryPhase && (teacher ? teacherOnboarding?.teacherReplay : onboarding?.replay)
@@ -303,6 +339,7 @@ export default function TourLayer() {
   const left = box
     ? Math.max(12, Math.min(vw - width - 12, box.left + box.width / 2 - width / 2))
     : (vw - width) / 2
+  const hole = box ? { top: box.top, left: box.left, width: box.width, height: box.height } : { top: vh / 2, left: vw / 2, width: 0, height: 0 }
   let place: { top: number; arrow: 'up' | 'down'; arrowX: number } | null = null
   if (box) {
     const below = box.top + box.height + GAP
@@ -337,18 +374,18 @@ export default function TourLayer() {
           screen usable, and back in after. */}
       <motion.div
         className="fixed"
-        initial={{ opacity: 0, ...(box ?? { top: vh / 2, left: vw / 2, width: 0, height: 0 }) }}
-        animate={{ opacity: show.block ? 1 : 0, ...(box ?? { top: vh / 2, left: vw / 2, width: 0, height: 0 }) }}
+        initial={{ opacity: 0, ...hole }}
+        animate={{ opacity: show.block ? 1 : 0, ...hole }}
         transition={{ default: { type: 'spring', stiffness: 260, damping: 32 }, opacity: FADE_IN }}
-        style={{ borderRadius: 'var(--clay-r-md)', boxShadow: `0 0 0 9999px ${FADE}` }}
+        style={{ borderRadius: box?.r ?? 'var(--clay-r-md)', boxShadow: `0 0 0 9999px ${FADE}` }}
       />
 
       {box && (
         <>
           {/* And a ripple, so the eye finds it. */}
           <div
-            className={`${isNav(show.target) ? 'tour-ripple-sm' : 'tour-ripple'} fixed`}
-            style={{ top: box.top, left: box.left, width: box.width, height: box.height, borderRadius: 'var(--clay-r-md)' }}
+            className={`${isNav(show.target) || isFriend(show.target) ? 'tour-ripple-sm' : 'tour-ripple'} fixed`}
+            style={{ top: box.top, left: box.left, width: box.width, height: box.height, borderRadius: box.r ?? 'var(--clay-r-md)' }}
           />
         </>
       )}
