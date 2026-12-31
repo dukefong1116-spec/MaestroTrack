@@ -115,13 +115,15 @@ export default function CalendarPage() {
     else setAnchor(addDays(anchor, n * (wide && !oneDay ? 7 : 1)))
   }
   const title = view === 'month'
-    ? a.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    // "Dec 2026" on a phone: "December 2026" was cut off beside the buttons.
+    ? a.toLocaleDateString('en-US', { month: wide ? 'long' : 'short', year: 'numeric' })
     : oneDay
       ? a.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
     : wide
       ? weekTitle(monday)
-      // Short on a phone ("Fri, Nov 20"): the long form was cut off beside the buttons.
-      : a.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+      // Short on a phone ("Nov 20"): longer forms were cut off beside the
+      // buttons, and the week strip below already shows the weekday.
+      : a.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
   const nowMinutes = now.getHours() * 60 + now.getMinutes()
 
   const dayItems = items.filter((i) => i.date === anchor)

@@ -23,6 +23,7 @@ import FemataBuddy from '@/components/femata/FemataBuddy'
 import { announce, firstLook, teacherTalk, type Speech } from '@/lib/femata/talk'
 import { useNotifications } from '@/hooks/useNotifications'
 import { lessonsNeedingNotes } from '@/lib/studio/notesDue'
+import { teacherCallName } from '@/lib/utils/names'
 
 /** "Ms Harper" stays whole; "Laura Harper" is Laura. */
 function callName(name: string) {
@@ -40,7 +41,7 @@ export default function TeacherDashboard() {
   // Femata's words: studio news once by itself, and something on every tap.
   const { items: tItems } = useNotifications()
   const tNews = useMemo(() => tItems.filter((n) => Date.now() - Date.parse(n.at) < 2 * 86_400_000), [tItems])
-  const tVars = { name: (profile?.displayName ?? '').trim().split(/\s+/)[0] || undefined }
+  const tVars = { name: teacherCallName(profile?.displayName) }
   const [tAnnounce, setTAnnounce] = useState<Speech | null>(null)
   useEffect(() => {
     const s = announce(tNews, tVars, true) ?? (firstLook() ? teacherTalk({ vars: tVars, news: [] }, 1) : null)
@@ -128,7 +129,9 @@ export default function TeacherDashboard() {
 
   return (
     <StudioPage
-      title={`${greeting(now)}${profile?.displayName ? `, ${callName(profile.displayName)}` : ''}`}
+      // The page title truncates on one line; this greeting may wrap instead
+      // so a full name like "Ms. Rivera" isn't cut off on small phones.
+      title={<span className="whitespace-normal">{`${greeting(now)}${profile?.displayName ? `, ${callName(profile.displayName)}` : ''}`}</span>}
       subtitle={`${format(now, 'EEEE, MMMM d')} · ${todays.length} lesson${todays.length === 1 ? '' : 's'} today`}
       actions={
         <div className="flex items-center gap-2 lg:hidden">

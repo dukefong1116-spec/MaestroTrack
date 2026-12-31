@@ -8,6 +8,7 @@ import Avatar from '@/components/profile/Avatar'
 import { lastLogin, forgetLogin } from '@/lib/lastLogin'
 import { forgetAdultAge } from '@/lib/family/family'
 import type { InstrumentType } from '@/types'
+import { teacherCallName } from '@/lib/utils/names'
 
 /** The front door for someone signed out: Femata, the name, and two ways in. */
 export default function StartPage() {
@@ -47,7 +48,7 @@ export default function StartPage() {
           </div>
           <div className="mt-3 flex gap-2">
             <button type="button" onClick={() => navigate('/login')} className="flex-1 rounded-full py-2.5 text-[14px] font-bold" style={{ background: STAGE.sky, color: STAGE.ink }}>
-              Continue as {(last.name || last.email).split(' ')[0]}
+              Continue as {teacherCallName(last.name) || last.email}
             </button>
             <button type="button" onClick={() => { forgetLogin(); setLast(null) }} className="rounded-full px-4 py-2.5 text-[14px] font-bold" style={{ color: STAGE.muted }}>
               Not you

@@ -11,6 +11,7 @@ import { whatToShowTeacher, TEACHER_TAB_STEPS, TEACHER_FALLBACK_TO, TEACHER_INTR
 import Femata, { type FemataMood } from '@/components/femata/Femata'
 import { isNativeApp } from '@/lib/native'
 import { haptic } from '@/lib/haptics'
+import { teacherCallName } from '@/lib/utils/names'
 
 /** Femata's face on each step of the tour. */
 const TOUR_MOOD: Partial<Record<ShowId, FemataMood>> = {
@@ -112,7 +113,7 @@ export default function TourLayer() {
     sub,
     hasPieces: pieces.some((p) => !p.status || p.status === 'active'),
     prepping,
-    firstName: (profile?.displayName ?? '').trim().split(/\s+/)[0] || 'there',
+    firstName: teacherCallName(profile?.displayName) || 'there',
     inStudio: profile?.role === 'student' && !!profile.teacherId,
     studioName: profile?.studioName,
     teacherName: profile?.teacherName,

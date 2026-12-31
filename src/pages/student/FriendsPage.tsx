@@ -147,7 +147,8 @@ export default function FriendsPage() {
   }
 
   return (
-    <div>
+    // A phone: the list reaches down to the tab bar, no bare page below it.
+    <div className="flex min-h-[calc(100dvh-8.5rem)] flex-col lg:block lg:min-h-0">
       <PageHeader
         title="Friends"
         actions={
@@ -174,7 +175,7 @@ export default function FriendsPage() {
       )}
 
       {tab === 'duets' ? (
-        <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+        <div className="flex flex-1 flex-col space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
           <div className="space-y-4">
             <div data-coach="friends-invite" className="flex items-center gap-3 overflow-hidden rounded-[var(--clay-r-md)] p-4" style={{ background: 'radial-gradient(120% 120% at 20% 0%, #1D3B6B 0%, #0E2347 70%)', color: '#F5F1E6' }}>
               <Femata mood="excited" tone="glow" onDark size={64} />
@@ -184,9 +185,9 @@ export default function FriendsPage() {
               <Chip kind="solid" onClick={() => setInviting(true)}>Invite</Chip>
             </div>
           </div>
-          <div className="space-y-4">
+          <div className="flex flex-1 flex-col space-y-4 lg:block">
             {loaded && !friendships.length && (
-              <Panel>
+              <Panel className="flex flex-1 flex-col justify-center lg:block">
                 <div className="flex flex-col items-center px-6 py-8 text-center">
                   <Femata mood="happy" size={92} />
                   <p className="mt-2 text-[16px] font-medium" style={{ color: ink }}>No friends here yet</p>
@@ -200,6 +201,17 @@ export default function FriendsPage() {
                 <Legend title={`Friends · ${rest.length}`} />
                 {rest.map((v, i) => row(v, i))}
               </div>
+            )}
+            {/* A phone: the rest of the screen asks for one more friend. */}
+            {loaded && friendships.length > 0 && (
+              <Panel className="flex flex-1 flex-col justify-center lg:hidden">
+                <div className="flex flex-col items-center px-6 py-6 text-center">
+                  <Femata mood="happy" size={64} />
+                  <p className="mt-2 text-[15px] font-medium" style={{ color: ink }}>Know someone on Femata?</p>
+                  <p className="mt-1 max-w-xs text-[13.5px]" style={{ color: dim }}>Add them by their Femata ID and start a duet.</p>
+                  <div className="mt-3"><Chip onClick={() => setSheet('id')}>Add by ID</Chip></div>
+                </div>
+              </Panel>
             )}
           </div>
         </div>

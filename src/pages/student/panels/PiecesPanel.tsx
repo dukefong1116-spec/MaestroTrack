@@ -31,11 +31,14 @@ const schema = z.object({
 })
 type FormData = z.infer<typeof schema>
 
-export default function PiecesPanel() {
+/** `adding`/`onAdding`: the Add sheet, when the page's own + opens it. */
+export default function PiecesPanel({ adding, onAdding }: { adding?: boolean; onAdding?: (v: boolean) => void } = {}) {
   const { profile, user } = useAuth()
   const { pieces, sessions, addPiece: addPieceToStore } = usePracticeStore()
   const theme = getTheme(profile?.instrument as InstrumentType | undefined)
-  const [open, setOpen] = useState(false)
+  const [ownOpen, setOwnOpen] = useState(false)
+  const open = adding ?? ownOpen
+  const setOpen = onAdding ?? setOwnOpen
   const [filter, setFilter] = useState<'active' | 'archived' | 'mastered'>('active')
   // iPad and Mac: a search box beside the filters.
   const [query, setQuery] = useState('')
@@ -98,8 +101,8 @@ export default function PiecesPanel() {
     <div>
       {/* Filter + add, as the panel's own toolbar rather than a floating row */}
       <Block first>
-        {/* One row on a phone, not three: the filters scroll sideways if
-            they have to, and Add stays put. The pills were 32px tall,
+        {/* One row on a phone, not three: the filters share it (Add is up
+            by the title there) and scroll sideways only if they must. The pills were 32px tall,
             which is below any reasonable thumb. */}
         <div className="flex items-center gap-2">
           <label className="hidden h-10 w-[260px] shrink-0 items-center gap-2 rounded-[12px] px-3 lg:flex xl:w-[320px]" style={{ background: 'var(--clay-bg)' }}>
@@ -112,16 +115,17 @@ export default function PiecesPanel() {
               <button
                 key={f}
                 onClick={() => setFilter(f)}
-                className="min-h-[40px] shrink-0 rounded-full px-3.5 text-sm font-medium capitalize transition-all"
+                className="min-h-[40px] flex-1 shrink-0 whitespace-nowrap rounded-full px-2 text-[13px] font-medium capitalize transition-all sm:flex-none sm:px-3.5 sm:text-sm"
                 style={filter === f
                   ? { backgroundColor: theme.primary, color: 'var(--clay-on-accent)' }
                   : { color: 'var(--clay-dim)' }}
               >
-                {f} ({pieces.filter((p) => p.status === f).length})
+                {/* A count only when there is one: three filters fit across a small phone. */}
+                {(() => { const n = pieces.filter((p) => p.status === f).length; return n ? `${f} (${n})` : f })()}
               </button>
             ))}
           </div>
-          <Button className="shrink-0" data-coach="add-piece" onClick={() => setOpen(true)}>
+          <Button className="hidden shrink-0 lg:inline-flex" data-coach="add-piece" onClick={() => setOpen(true)}>
             <Plus size={16} />
             <span className="hidden sm:inline">Add piece</span>
             <span className="sr-only sm:hidden">Add piece</span>
@@ -159,7 +163,7 @@ export default function PiecesPanel() {
                     {piece.composer && <p className="text-xs" style={{ color: 'var(--clay-dim)' }}>{piece.composer}</p>}
                     {piece.addedBy === 'teacher' && (
                       <p className="mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: 'var(--clay-accent-soft)', color: 'var(--clay-accent-ink)' }}>
-                        <GraduationCap size={12} /> From {piece.addedByName?.trim().split(/\s+/)[0] || 'your teacher'}
+                        <GraduationCap size={12} /> From {teacherCallName(piece.addedByName) || 'your teacher'}
                       </p>
                     )}
                   </div>
