@@ -53,7 +53,7 @@ export default function LeagueSessionPanel({ result, climb, uid, instrument, del
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
-      className="mt-5 overflow-hidden text-left"
+      className="mt-4 overflow-hidden text-left"
       style={{ background: 'var(--clay-bg)', borderRadius: 18 }}
     >
       <div className="flex items-center gap-2.5 px-3 pt-3">
@@ -78,8 +78,8 @@ export default function LeagueSessionPanel({ result, climb, uid, instrument, del
           </motion.span>
         )}
       </div>
-      <div ref={box} className="no-scrollbar max-h-[156px] overflow-y-auto overscroll-contain px-1.5 pb-2 pt-2"
-        style={{ maskImage: 'linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 16px), transparent 100%)', WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 16px), transparent 100%)' }}>
+      <div ref={box} className="no-scrollbar max-h-[164px] overflow-y-auto overscroll-contain px-1.5 pb-2 pt-4"
+        style={{ maskImage: 'linear-gradient(to bottom, #000 calc(100% - 16px), transparent 100%)', WebkitMaskImage: 'linear-gradient(to bottom, #000 calc(100% - 16px), transparent 100%)' }}>
         {room && (
           <LeagueBoard key={climb ? 'climb' : 'still'} room={room} me={uid} climb={climb} compact instrument={instrument} startMs={delay * 1000 + 300} />
         )}

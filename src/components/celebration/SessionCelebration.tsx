@@ -130,7 +130,7 @@ export default function SessionCelebration({
         )}
 
         <motion.div
-          className="relative max-h-full w-full max-w-sm overflow-y-auto rounded-3xl px-8 py-9 text-center lg:max-w-md"
+          className="relative max-h-full w-full max-w-sm overflow-y-auto rounded-3xl px-6 py-6 text-center lg:max-w-md"
           style={{
             background: 'var(--clay-surface)',
             boxShadow: 'var(--clay-deep)',
@@ -175,7 +175,7 @@ export default function SessionCelebration({
               transition={{ type: 'spring', stiffness: 380, damping: 14, delay: 0.18 }}
               aria-hidden
             >
-              <Femata mood={reward.isFirstEver ? 'excited' : 'celebrate'} tone="sunrise" size={150} />
+              <Femata mood={reward.isFirstEver ? 'excited' : 'celebrate'} tone="sunrise" size={116} />
             </motion.div>
           )}
           {!muted_ && speech && (
@@ -212,7 +212,7 @@ export default function SessionCelebration({
 
           {/* minutes */}
           <motion.div
-            className="mt-6 flex items-baseline justify-center gap-1.5"
+            className="mt-4 flex items-baseline justify-center gap-1.5"
             initial={reduced ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.66 }}
@@ -220,7 +220,7 @@ export default function SessionCelebration({
             <CountUp
               to={reward.minutes}
               delay={0.66}
-              className="text-5xl font-bold leading-none"
+              className="text-[40px] font-bold leading-none"
               style={{ color: 'var(--clay-accent)' }}
             />
             <span className="text-base font-semibold" style={{ color: 'var(--clay-faint)' }}>
@@ -231,7 +231,7 @@ export default function SessionCelebration({
           {/* streak row */}
           {showStreak && (
             <motion.div
-              className="mt-6 flex items-center justify-center gap-2.5 rounded-2xl py-3"
+              className="mt-4 flex items-center justify-center gap-2.5 rounded-2xl py-2.5"
               style={{ background: reward.thawed || reward.stillFrozen ? 'rgba(120,180,240,.16)' : 'var(--clay-bg)' }}
               initial={reduced ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -325,7 +325,7 @@ export default function SessionCelebration({
 
           {onShare && (
             <motion.div
-              className="mt-6 flex w-full flex-col items-center gap-2"
+              className="mt-5 flex w-full flex-col items-center gap-2"
               initial={reduced ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               // After the number has finished counting. Offering it while
