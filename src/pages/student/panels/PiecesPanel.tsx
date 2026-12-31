@@ -20,6 +20,7 @@ import StarRating from '@/components/ui/StarRating'
 import EmptyState from '@/components/common/EmptyState'
 import Femata from '@/components/femata/Femata'
 import type { InstrumentType, Piece } from '@/types'
+import { teacherCallName } from '@/lib/utils/names'
 
 const schema = z.object({
   title: z.string().min(1, 'Title required'),
@@ -40,7 +41,7 @@ export default function PiecesPanel() {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Piece | null>(null)
   // In a studio, a new piece is shared with the teacher unless switched off.
-  const teacher = profile?.teacherId ? (profile.teacherName?.trim().split(/\s+/)[0] || 'your teacher') : null
+  const teacher = profile?.teacherId ? (teacherCallName(profile.teacherName) || 'your teacher') : null
   const [share, setShare] = useState(true)
 
   const { register, handleSubmit, reset, setValue, watch, formState: { errors, isSubmitting } } = useForm<FormData>({

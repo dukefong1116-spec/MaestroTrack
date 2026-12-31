@@ -7,6 +7,7 @@ import { acceptStudioRequest, declineStudioRequest } from '@/lib/firebase/reques
 import { Btn } from '@/components/teacher/studio/ui'
 import { inputStyle } from '@/components/teacher/studio/tokens'
 import type { StudioRequest } from '@/types'
+import { instrumentLabel } from '@/lib/utils/instruments'
 
 /**
  * Everyone waiting to be let in — the same Accept and Decline as before.
@@ -52,7 +53,7 @@ export default function WaitingToJoin() {
             <div className="min-w-[150px] flex-1 text-[13.5px]">
               <strong style={{ color: 'var(--clay-ink)' }}>{r.studentName || 'Someone'}</strong>
               <span style={{ color: 'var(--clay-dim)' }}>
-                {r.instrument ? ` · ${r.instrument}` : ''} · {r.createdAt ? `asked ${formatDistanceToNow(parseISO(r.createdAt), { addSuffix: true })}` : 'asked to join'}
+                {r.instrument ? ` · ${instrumentLabel(r.instrument)}` : ''} · {r.createdAt ? `asked ${formatDistanceToNow(parseISO(r.createdAt), { addSuffix: true })}` : 'asked to join'}
               </span>
             </div>
             {offline.length > 0 && (

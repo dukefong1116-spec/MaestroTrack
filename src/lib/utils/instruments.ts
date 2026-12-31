@@ -208,3 +208,12 @@ export function getTheme(instrument?: InstrumentType): InstrumentTheme {
   const picked = override ? { ...base, primary: override.primary, secondary: override.secondary } : base
   return isDarkTheme() ? forDark(picked) : picked
 }
+
+/**
+ * An instrument's name for a line of text: the name someone typed for their
+ * own ("Erhu"), else the list's label ("Violin"), else what was stored as-is.
+ * Profiles store the list's id ("violin"); a teacher's own records store a name.
+ */
+export function instrumentLabel(instrument?: string | null, typed?: string | null): string | undefined {
+  return typed?.trim() || (instrument ? INSTRUMENT_THEMES[instrument as InstrumentType]?.label ?? instrument : undefined)
+}

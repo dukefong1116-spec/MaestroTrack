@@ -14,6 +14,7 @@ import { nextOccurrence } from '@/lib/utils/notifications'
 import { planStudent, planTeacher } from '@/lib/notify/plan'
 import { GRANTED, notifyPermission, registerDevice, scheduleReminders, type LocalItem } from '@/lib/notify/push'
 import type { PracticeSession } from '@/types'
+import { teacherCallName } from '@/lib/utils/names'
 
 /**
  * Keeps the phone's scheduled reminders in step with the data: a fresh
@@ -124,7 +125,7 @@ export function useStudentReminders(enabled: boolean) {
       on: prefs.notify,
       name: (profile.displayName ?? '').trim().split(/\s+/)[0] || 'there',
       instrument: profile.instrument,
-      teacherName: profile.teacherName?.trim().split(/\s+/)[0],
+      teacherName: teacherCallName(profile.teacherName),
       reminderTime: prefs.reminderEnabled ? prefs.reminderTime : undefined,
       usualHour: usualHour(sessions, today),
       streak: live.current,

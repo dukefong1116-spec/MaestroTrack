@@ -4,6 +4,7 @@ import { db } from '@/lib/firebase/config'
 import { useTeacherStore } from '@/stores/teacherStore'
 import { useAuth } from '@/hooks/useAuth'
 import { withDefaults, lessonMinutes } from '@/lib/studio/settings'
+import { instrumentLabel } from '@/lib/utils/instruments'
 import { addDays } from '@/lib/studio/dates'
 import { expandRange, lessonFromSlot, occurrenceId, type CalendarItem } from '@/lib/studio/calendar'
 import { createRosterStudent, rosterIdFor, updateStudioLesson, updateRosterStudent, convertLegacySlot, saveOccurrence } from '@/lib/firebase/studio'
@@ -49,7 +50,7 @@ export function useMembers(): Member[] {
         const p = byUid.get(r.uid)
         if (!p || seen.has(r.uid)) continue
         seen.add(r.uid)
-        out.push({ id: r.id, roster: r, profile: p, uid: r.uid, name: p.displayName || r.name, instrument: p.instrument ?? r.instrument, onApp: true })
+        out.push({ id: r.id, roster: r, profile: p, uid: r.uid, name: p.displayName || r.name, instrument: instrumentLabel(p.instrument, p.instrumentName) ?? r.instrument, onApp: true })
       } else {
         out.push({ id: r.id, roster: r, uid: null, name: r.name, instrument: r.instrument, onApp: false })
       }
@@ -58,7 +59,7 @@ export function useMembers(): Member[] {
       if (seen.has(p.uid)) continue
       const id = rosterIdFor(teacherId, p.uid)
       const r: RosterStudent = { id, teacherId, uid: p.uid, name: p.displayName, instrument: p.instrument, status: 'active', createdAt: '', updatedAt: '' }
-      out.push({ id, roster: r, profile: p, uid: p.uid, name: p.displayName, instrument: p.instrument, onApp: true })
+      out.push({ id, roster: r, profile: p, uid: p.uid, name: p.displayName, instrument: instrumentLabel(p.instrument, p.instrumentName), onApp: true })
     }
     return out.sort((a, b) => a.name.localeCompare(b.name))
   }, [profile?.uid, students, roster])

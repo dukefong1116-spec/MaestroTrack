@@ -4,6 +4,7 @@ import { CHAT_REACTIONS } from '@/lib/friends/flag'
 import { mask } from '@/lib/friends/kind'
 import { moveCounts, rankMembers, zoneOf, TIERS } from '@/lib/league/rules'
 import type { StickerName } from '@/components/stickers/Sticker'
+import { teacherCallName } from '@/lib/utils/names'
 
 /**
  * Notifications, derived rather than stored.
@@ -232,7 +233,7 @@ export function buildStudentNotifications(input: {
 
   for (const p of input.pieces ?? []) {
     if (p.addedBy !== 'teacher' || !withinHorizon(p.startedAt, now, sinceDays)) continue
-    const from = p.addedByName?.trim().split(/\s+/)[0] || teacherName || 'Your teacher'
+    const from = teacherCallName(p.addedByName) || teacherName || 'Your teacher'
     out.push({
       id: `piece:${p.id}:new`,
       kind: 'piece-from-teacher',

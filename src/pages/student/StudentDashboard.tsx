@@ -38,6 +38,7 @@ import TodayLeagueCard from '@/components/league/TodayLeagueCard'
 import type { InstrumentType, Assignment, LessonSlot } from '@/types'
 import DuetRow from '@/components/friends/DuetRow'
 import { FRIENDS_ON } from '@/lib/friends/flag'
+import { teacherCallName } from '@/lib/utils/names'
 
 function Snowflake({ size = 11 }: { size?: number }) {
   return (
@@ -174,7 +175,7 @@ export default function StudentDashboard() {
   const talkVars = {
     name: firstName === 'there' ? undefined : firstName,
     instrument: (profile?.instrumentName || (profile?.instrument ? INSTRUMENT_THEMES[profile.instrument]?.label : '') || '').toLowerCase() || undefined,
-    teacher: profile?.teacherName?.trim().split(/\s+/)[0] || undefined,
+    teacher: teacherCallName(profile?.teacherName),
   }
   const [femataNews, setFemataNews] = useState<Speech | null>(null)
   useEffect(() => {

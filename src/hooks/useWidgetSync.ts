@@ -10,6 +10,7 @@ import { isNativeApp } from '@/lib/native'
 import type { LessonSlot } from '@/types'
 import { updateWidgets } from '@/lib/nativeWidgets'
 import { nextOccurrence } from '@/lib/utils/notifications'
+import { teacherCallName } from '@/lib/utils/names'
 
 /** Monday of the week `day` is in, and which weekday it is (0 = Monday). */
 function weekOf(day: string): { monday: string; index: number } {
@@ -25,7 +26,7 @@ const AGENDA = 6
 function lessonsAhead(lessons: LessonSlot[], teacherName: string | undefined) {
   const now = new Date()
   const horizon = now.getTime() + 14 * 86_400_000
-  const title = teacherName ? `Lesson with ${teacherName.trim().split(/\s+/)[0]}` : 'Lesson'
+  const title = teacherName ? `Lesson with ${teacherCallName(teacherName)}` : 'Lesson'
   const agenda = lessons
     .flatMap((l) => {
       // A weekly slot comes round twice in two weeks.
