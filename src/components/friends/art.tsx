@@ -2,8 +2,7 @@ import { useId, type CSSProperties } from 'react'
 import StreakFlame from '@/components/icons/StreakFlame'
 
 /**
- * The friends pages' drawings: the duet's split flame, the quest's chest
- * and ring, flat stat icons, and the texture behind them (a fine grain and
+ * The friends pages' drawings: the duet's split flame, flat stat icons, and the texture behind them (a fine grain and
  * a stave of notes). Blue is you, pink is your friend, everywhere.
  */
 
@@ -64,47 +63,6 @@ export function Pips({ left, of = 2, color = YOU }: { left: number; of?: number;
     </span>
   )
 }
-
-/** A quest's chest: shut while you work toward it, open with gold once it's done. */
-export function Chest({ open, size = 120 }: { open?: boolean; size?: number }) {
-  const id = useId().replace(/:/g, '')
-  const g = (n: string) => `url(#${n}${id})`
-  return (
-    <svg width={size} height={size} viewBox="0 0 120 120" fill="none" aria-hidden>
-      <defs>
-        <linearGradient id={`wood${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#C77B3B" /><stop offset="1" stopColor="#8E4E1E" /></linearGradient>
-        <linearGradient id={`lid${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#DB9050" /><stop offset="1" stopColor="#A65E26" /></linearGradient>
-        <linearGradient id={`gold${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFE08A" /><stop offset="1" stopColor="#E9A92E" /></linearGradient>
-        <linearGradient id={`beam${id}`} x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#FFE9A8" /><stop offset="1" stopColor="#FFE9A8" stopOpacity="0" /></linearGradient>
-      </defs>
-      <ellipse cx="60" cy="108" rx="44" ry="7" fill="rgba(90,50,10,.18)" />
-      {open && <path d="M28 52 L60 6 L92 52Z" fill={g('beam')} opacity=".9" />}
-      <rect x="18" y="56" width="84" height="48" rx="8" fill={g('wood')} />
-      {open
-        ? <><path d="M18 56 C 18 36, 102 36, 102 56Z" fill="#6E3A14" /><path d="M22 30 C 24 12, 96 12, 98 30 L 98 40 L 22 40Z" fill={g('lid')} transform="rotate(-8 60 40)" /><circle cx="44" cy="52" r="6" fill={g('gold')} /><circle cx="58" cy="48" r="7" fill={g('gold')} /><circle cx="74" cy="52" r="6" fill={g('gold')} /></>
-        : <path d="M18 56 C 18 30, 102 30, 102 56Z" fill={g('lid')} />}
-      <rect x="18" y="56" width="84" height="7" fill={g('gold')} />
-      <rect x="34" y="40" width="7" height="64" fill={g('gold')} opacity=".95" /><rect x="79" y="40" width="7" height="64" fill={g('gold')} opacity=".95" />
-      {!open && <><rect x="51" y="60" width="18" height="20" rx="4" fill={g('gold')} /><circle cx="60" cy="68" r="3" fill="#8E4E1E" /><rect x="59" y="69" width="2" height="6" fill="#8E4E1E" /></>}
-    </svg>
-  )
-}
-
-/** A quest as one ring: your part in blue, theirs in pink after it (each 0 to 1 of the whole). */
-export function QuestRing({ mine, theirs, size = 150 }: { mine: number; theirs: number; size?: number }) {
-  const r = 62, c = 2 * Math.PI * r
-  const a = Math.max(0, Math.min(1, mine)) * c
-  const b = Math.max(0, Math.min(1 - mine, theirs)) * c
-  return (
-    <svg width={size} height={size} viewBox="0 0 150 150" aria-hidden>
-      <circle cx="75" cy="75" r={r} stroke="var(--clay-line)" strokeWidth="14" fill="none" />
-      {a > 0 && <circle cx="75" cy="75" r={r} stroke={YOU} strokeWidth="14" fill="none" strokeLinecap="round" strokeDasharray={`${a} ${c}`} transform="rotate(-90 75 75)" />}
-      {b > 0 && <circle cx="75" cy="75" r={r} stroke={THEM} strokeWidth="14" fill="none" strokeLinecap="round" strokeDasharray={`${b} ${c}`} transform={`rotate(${-90 + (a / c) * 360} 75 75)`} />}
-    </svg>
-  )
-}
-
-/* ── flat stat icons: filled shapes in the app's colours, no outlines ── */
 
 export function Stopwatch({ size = 38 }: { size?: number }) {
   return (

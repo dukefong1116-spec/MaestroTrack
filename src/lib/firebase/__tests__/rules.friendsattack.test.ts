@@ -162,11 +162,10 @@ describe('already held, kept held', () => {
     await expect(F.accept('mia', 'ana')).rejects.toThrow(/gone/)
     await expect(F.accept('mia', '../users/ana')).rejects.toThrow(/Who/)
   })
-  it('a non-friend cannot nudge, quest, duet or mark', async () => {
+  it('a non-friend cannot nudge or duet', async () => {
     await user('ana'); await user('mia')
-    for (const f of [F.nudge, F.questOptions, F.markQuest]) await expect(f('ana', 'mia')).rejects.toThrow(/not friends/)
+    await expect(F.nudge('ana', 'mia')).rejects.toThrow(/not friends/)
     await expect(F.setDuet('ana', 'mia', true)).rejects.toThrow(/not friends/)
-    await expect(F.startQuest('ana', 'mia', 'together')).rejects.toThrow(/not friends/)
   })
   it('an under-13 cannot make themselves older', async () => {
     await user('kid', { birthYear: 2017 })

@@ -5,22 +5,20 @@ import StreakFlame from '@/components/icons/StreakFlame'
 import { useAuthStore } from '@/stores/authStore'
 import { useFriendsStore } from '@/stores/friendsStore'
 import { useStreak } from '@/hooks/useStreak'
-import { QUESTS, questOf } from '@/lib/friends/quests'
-import { Chest, FreezeArt, Grain, TrophyArt, YOU } from './art'
+import { Grain, YOU } from './art'
 import { Face, duetView, firstOf } from './bits'
 
 const KEY = 'femata_duet_seen'
 const NUDGE_KEY = 'femata_nudge_seen'
-const QUEST_KEY = 'femata_quest_seen'
 function read<T>(key: string): Record<string, T> { try { return JSON.parse(localStorage.getItem(key) || '{}') } catch { return {} } }
 function write(key: string, id: string, v: unknown) { try { localStorage.setItem(key, JSON.stringify({ ...read(key), [id]: v })) } catch { /* private mode */ } }
 const seen = () => read<number>(KEY)
 
-type Show = { kind: 'duet'; pair: string; n: number } | { kind: 'nudge'; pair: string; at: string } | { kind: 'quest'; pair: string; start: string }
+type Show = { kind: 'duet'; pair: string; n: number } | { kind: 'nudge'; pair: string; at: string }
 
 /**
  * A friend's big moments, from any page, one at a time and each once: a
- * duet reaching 7, 30 or 100 days, a quest you two finished, and a friend
+ * duet reaching 7, 30 or 100 days, and a friend
  * nudging you on a day you haven't played yet.
  */
 export default function DuetMoment() {
@@ -36,9 +34,6 @@ export default function DuetMoment() {
     const s = seen()
     const m = friendships.find((x) => x.duet?.on && (x.duet.milestone ?? 0) > (s[x.id] ?? 0))
     if (m) { setShow({ kind: 'duet', pair: m.id, n: m.duet.milestone! }); return }
-    const qs = read<string>(QUEST_KEY)
-    const q = friendships.find((x) => { const quest = questOf(x); return quest?.done && quest.start !== qs[x.id] && streak.today <= quest.end })
-    if (q) { setShow({ kind: 'quest', pair: q.id, start: questOf(q)!.start }); return }
     const ns = read<string>(NUDGE_KEY)
     const n = friendships.find((x) => {
       const friend = x.members.find((u) => u !== uid) ?? ''
@@ -78,7 +73,7 @@ export default function DuetMoment() {
   )
 }
 
-/** "Ana nudged you", or the chest of a finished quest. */
+/** "Ana nudged you". */
 function FriendMoment({ show, onClose }: { show: Exclude<Show, { kind: 'duet' }>; onClose: () => void }) {
   const profile = useAuthStore((s) => s.profile)
   const f = useFriendsStore((s) => s.friendships.find((x) => x.id === show.pair))
@@ -88,8 +83,7 @@ function FriendMoment({ show, onClose }: { show: Exclude<Show, { kind: 'duet' }>
   const person = f?.people?.[friend]
   const name = firstOf(person)
   const close = (to?: string) => {
-    if (show.kind === 'nudge') write(NUDGE_KEY, show.pair, show.at)
-    else write(QUEST_KEY, show.pair, show.start)
+    write(NUDGE_KEY, show.pair, show.at)
     onClose()
     if (to) navigate(to)
   }
@@ -126,26 +120,5 @@ function FriendMoment({ show, onClose }: { show: Exclude<Show, { kind: 'duet' }>
       </div>
     )
   }
-
-  const q = questOf(f)
-  const trust = q ? QUESTS[q.type]?.trust : false
-  const freezes = trust ? 0 : q?.level === 'hard' ? 2 : 1
-  const badge = trust || q?.level !== 'easy'
-  return (
-    <div className={shell} style={{ ...pad, background: 'radial-gradient(120% 70% at 50% 34%, #1D3B6B 0%, #0E2347 70%)', color: '#F5F1E6' }}>
-      <Grain o={0.14} blend="overlay" />
-      <div aria-hidden className="pointer-events-none absolute left-1/2 top-[22%] h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2" style={{ background: 'repeating-conic-gradient(from 0deg, rgba(154,211,255,.16) 0deg 9deg, transparent 9deg 22deg)', maskImage: 'radial-gradient(circle, #000 18%, transparent 62%)', WebkitMaskImage: 'radial-gradient(circle, #000 18%, transparent 62%)' }} />
-      <p className="relative text-[13px] font-semibold tracking-[.22em]" style={{ color: '#FFD36B' }}>QUEST COMPLETE</p>
-      <div className="relative mt-2"><Chest open size={190} /></div>
-      <p className="relative text-[32px] font-semibold leading-tight">You and {name} did it</p>
-      <div className="relative mt-6 grid w-full max-w-sm gap-3" style={{ gridTemplateColumns: freezes && badge ? '1fr 1fr' : '1fr' }}>
-        {freezes > 0 && <div className="flex flex-col items-center rounded-[22px] px-3 py-4" style={{ background: 'rgba(255,255,255,.07)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.12)' }}><FreezeArt size={36} /><p className="mt-2 text-[16px] font-semibold">+{freezes} freeze{freezes > 1 ? 's' : ''}</p><p className="text-[12.5px]" style={{ color: '#A9BCE0' }}>each</p></div>}
-        {badge && <div className="flex flex-col items-center rounded-[22px] px-3 py-4" style={{ background: 'rgba(255,255,255,.07)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.12)' }}><TrophyArt size={36} /><p className="mt-2 text-[16px] font-semibold">{q?.level === 'hard' && !trust ? 'Gold badge' : 'Quest badge'}</p><p className="text-[12.5px]" style={{ color: '#A9BCE0' }}>for both of you</p></div>}
-      </div>
-      <div className="relative mt-auto w-full max-w-sm space-y-2.5" style={bottom}>
-        <button type="button" onClick={() => close(`/student/friends/${friend}`)} className={primary} style={{ background: YOU, color: '#0E2347' }}>Pick the next quest</button>
-        <button type="button" onClick={() => close()} className="w-full py-2 text-[14px] font-medium" style={{ color: '#9FB3D6' }}>Close</button>
-      </div>
-    </div>
-  )
+  return null
 }

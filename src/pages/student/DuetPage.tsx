@@ -3,7 +3,6 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Bell, Check, ChevronLeft, MessageCircle, MoreHorizontal } from 'lucide-react'
 import StreakFlame from '@/components/icons/StreakFlame'
 import ConfirmSheet from '@/components/ui/ConfirmSheet'
-import QuestCard from '@/components/friends/QuestCard'
 import Modal from '@/components/ui/Modal'
 import { BigButton, Chip, Face, alreadyNudged, dim, duetView, firstOf, ink, nudgeAgain, nudgeLeft } from '@/components/friends/bits'
 import { FreezeArt, Grain, Pips, SplitFlame, Staff, Stopwatch, TrophyArt, WASH, card } from '@/components/friends/art'
@@ -158,7 +157,6 @@ export default function DuetPage() {
         ))}
       </div>
 
-      <div className="relative mt-3"><QuestCard f={f} friend={friend} /></div>
 
       {said && <p className="relative mt-3 text-center text-[13px]" style={{ color: dim }}>{said}</p>}
       {nudge.sheet}

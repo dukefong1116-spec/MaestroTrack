@@ -391,7 +391,6 @@ function AppRoutes() {
         {FRIENDS_ON && <>
           <Route path="friends" element={<FriendsPage />} />
           <Route path="friends/:friend" element={<DuetPage />} />
-          <Route path="friends/:friend/quest" element={<Navigate to=".." relative="path" replace />} />
           <Route path="settings/friends" element={<FriendsSettingsPage />} />
         </>}
         <Route path="streak" element={<StreakPage />} />

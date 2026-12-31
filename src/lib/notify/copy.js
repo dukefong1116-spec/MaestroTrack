@@ -169,10 +169,6 @@ export const COPY = {
     ['A nudge from {friend} 👋', 'Practise today and start a duet streak.'],
     ['{friend} wants to practise with you', '10 minutes today makes day 1.'],
   ] },
-  'friend-quest': { cat: 'friends', mood: 'Excited', to: '/student/friends', exempt: true, lines: [
-    ['{friend} started a quest with you 🎯', '{quest}.'],
-    ['New quest with {friend}', '{quest}. You have 7 days.'],
-  ] },
   'duet-milestone': { cat: 'friends', mood: 'Celebrate', to: '/student/friends', lines: [
     ['{count} days with {friend}! 🔥', 'Your duet streak just hit {count}.'],
     ['Duet milestone: {count} days', 'You and {friend} kept it going 🎉'],

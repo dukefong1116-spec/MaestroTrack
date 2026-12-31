@@ -6,10 +6,8 @@ import { useAuthStore } from '@/stores/authStore'
 import { useFriendsStore } from '@/stores/friendsStore'
 import { useStreak } from '@/hooks/useStreak'
 import { nudgeFriend } from '@/lib/firebase/friends'
-import { DUET_MIN, addDays } from '@/lib/friends/duet'
+import { DUET_MIN } from '@/lib/friends/duet'
 import type { FriendPerson } from '@/types'
-import { questOf, questShares } from '@/lib/friends/quests'
-import QuestIcon from './QuestIcon'
 import { BigButton, Face, alreadyNudged, duetView, firstOf, nudgeLeft, nudgeSaid, type DuetView } from './bits'
 
 const SOFT = 'var(--clay-dim)'
@@ -20,7 +18,7 @@ const LINE = 'var(--clay-line)'
 /**
  * After a session, straight after the streak: every friend, your duet
  * flames (one lights up here if this session completed today's pair),
- * this week's quests, and a nudge for whoever hasn't played yet.
+ * and a nudge for whoever hasn't played yet.
  */
 export default function FriendsMoment({ minutesBefore, onDone }: { minutesBefore: number; onDone: () => void }) {
   const profile = useAuthStore((s) => s.profile)
@@ -40,8 +38,6 @@ export default function FriendsMoment({ minutesBefore, onDone }: { minutesBefore
   const unplayed = views.filter((v) => !v.them)
   const isNudged = (v: DuetView) => Boolean(nudged[v.friend]) || alreadyNudged(nudgeLeft(v.f, uid, v.friend))
   const waiting = unplayed.filter((v) => !isNudged(v))
-  const dow = (new Date(`${streak.today}T12:00:00Z`).getUTCDay() + 6) % 7
-  const monday = addDays(streak.today, -dow)
   const me = { name: profile?.displayName ?? 'You', avatar: profile?.avatar, instrument: profile?.instrument }
 
   async function nudgeAll() {
@@ -71,7 +67,7 @@ export default function FriendsMoment({ minutesBefore, onDone }: { minutesBefore
 
         <div className="mt-5 space-y-3">
           {views.map((v, i) => (
-            <Row key={v.friend} v={v} me={me} i={i} reduced={!!reduced} ignite={v.on && v.me && v.them && !wasMine} uid={uid} monday={monday} nudged={isNudged(v)} />
+            <Row key={v.friend} v={v} me={me} i={i} reduced={!!reduced} ignite={v.on && v.me && v.them && !wasMine} nudged={isNudged(v)} />
           ))}
         </div>
 
@@ -91,8 +87,8 @@ export default function FriendsMoment({ minutesBefore, onDone }: { minutesBefore
   )
 }
 
-function Row({ v, me, i, reduced, ignite, uid, monday, nudged }: {
-  v: DuetView; me: FriendPerson; i: number; reduced: boolean; ignite: boolean; uid: string; monday: string; nudged: boolean
+function Row({ v, me, i, reduced, ignite, nudged }: {
+  v: DuetView; me: FriendPerson; i: number; reduced: boolean; ignite: boolean; nudged: boolean
 }) {
   // Igniting: the flame sits unlit, then catches.
   const [lit, setLit] = useState(!ignite && v.me && v.them)
@@ -102,9 +98,6 @@ function Row({ v, me, i, reduced, ignite, uid, monday, nudged }: {
     return () => clearTimeout(t)
   }, [ignite, i, reduced])
   const name = firstOf(v.person)
-  const quest = questOf(v.f)
-  const q = quest && quest.end >= monday ? quest : null
-  const share = q ? questShares(q, uid, v.friend).total : 0
   const status = !v.on ? (v.them ? `${name} practised today` : `${name} hasn’t practised yet`)
     : v.me && v.them ? `${v.count}-day duet` : `${name}’s turn · ${v.count}-day duet`
 
@@ -139,18 +132,6 @@ function Row({ v, me, i, reduced, ignite, uid, monday, nudged }: {
         )}
         {!v.them && nudged && <span className="flex items-center gap-1 text-[12.5px] font-medium" style={{ color: SOFT }}><Check size={13} strokeWidth={3} />Nudged</span>}
       </div>
-      {q && (
-        <div className="relative mt-3">
-          <div className="flex items-center justify-between text-[12px] font-medium" style={{ color: SOFT }}>
-            <span className="flex items-center gap-1"><QuestIcon type={q.type} size={18} />Friend quest</span>
-            <span className="tabular-nums">{q.done ? 'Done! 🎉' : `${Math.round(share * 100)}%`}</span>
-          </div>
-          <div className="mt-1.5 h-2.5 overflow-hidden rounded-full" style={{ background: '#FFE3C2' }}>
-            <motion.div className="h-full rounded-full" style={{ background: 'linear-gradient(90deg,#FFE08A,#FF8A3D)', boxShadow: '0 0 8px rgba(255,170,60,.45)' }}
-              initial={{ x: '-100%' }} animate={{ x: `-${100 - Math.min(100, share * 100)}%` }} transition={{ duration: reduced ? 0 : 1.1, delay: reduced ? 0 : 0.4 + i * 0.12, ease: 'easeOut' }} />
-          </div>
-        </div>
-      )}
     </motion.div>
   )
 }

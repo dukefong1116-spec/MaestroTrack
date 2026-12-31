@@ -10,9 +10,7 @@ import InviteSheet from '@/components/friends/InviteSheet'
 import { AddByIdSheet, AddMenu, RequestsSheet, ScanSheet, type AddWhat } from '@/components/friends/AddFriends'
 import FeedCard from '@/components/friends/FeedCard'
 import { Chip, Face, alreadyNudged, dim, duetView, firstOf, ink, nudgeAgain, nudgeLeft, nudgeSaid, type DuetView } from '@/components/friends/bits'
-import { Grain, Pips, SplitFlame, YOU, THEM, card } from '@/components/friends/art'
-import QuestIcon from '@/components/friends/QuestIcon'
-import { questOf, questShares } from '@/lib/friends/quests'
+import { Grain, Pips, SplitFlame, card } from '@/components/friends/art'
 import LeaguePage from '@/pages/student/LeaguePage'
 import { useAuthStore } from '@/stores/authStore'
 import { useFriendsStore } from '@/stores/friendsStore'
@@ -110,9 +108,6 @@ export default function FriendsPage() {
   const row = (v: DuetView, i: number) => {
     const t = v.on ? TINTS[i % TINTS.length] : null
     const name = firstOf(v.person)
-    const q = questOf(v.f)
-    const quest = q && !q.done && streak.today <= q.end ? q : null
-    const share = quest ? questShares(quest, uid, v.friend) : null
     const nudges = nudgeLeft(v.f, uid, v.friend)
     const nudged = alreadyNudged(nudges)
     const canNudge = v.on && v.me && !v.them
@@ -139,15 +134,6 @@ export default function FriendsPage() {
           {!v.on && (v.invite === 'them' ? <Chip kind="solid" onClick={() => start(v)} disabled={busy === v.friend || duets.length >= DUET_MAX} style={{ height: 32, fontSize: 13 }}>Accept duet</Chip>
             : v.invite !== 'me' && <Chip kind="grey" onClick={() => start(v)} disabled={busy === v.friend || duets.length >= DUET_MAX} style={{ height: 32, fontSize: 13 }}>Start duet</Chip>)}
         </div>
-        {quest && share && (
-          <button type="button" onClick={() => navigate(`/student/friends/${v.friend}`)} aria-label={`Quest with ${name}`} className="relative mt-3 flex w-full items-center gap-2.5 rounded-[16px] px-3 py-2" style={{ background: 'rgba(255,255,255,.55)' }}>
-            <QuestIcon type={quest.type} size={26} />
-            <span className="flex h-2 flex-1 overflow-hidden rounded-full" style={{ background: 'rgba(0,0,0,.08)' }}>
-              <span style={{ width: `${share.mine * 100}%`, background: YOU }} /><span style={{ width: `${share.theirs * 100}%`, background: THEM }} />
-            </span>
-            <span className="text-[12.5px] font-semibold tabular-nums" style={{ color: t?.ink ?? ink }}>{Math.round(share.total * 100)}%</span>
-          </button>
-        )}
         {canNudge && (
           <button type="button" onClick={() => nudge(v)} disabled={busy === v.friend || nudged}
             className="relative mt-3 flex h-[46px] w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold disabled:opacity-60" style={{ background: 'var(--clay-surface)', color: t?.ink ?? ink }}>

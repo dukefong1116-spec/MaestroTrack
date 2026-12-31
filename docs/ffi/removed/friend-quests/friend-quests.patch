@@ -1,0 +1,1421 @@
+diff --git a/api/_lib/friends.js b/api/_lib/friends.js
+index 4617e6a..02086ee 100644
+--- a/api/_lib/friends.js
++++ b/api/_lib/friends.js
+@@ -22,16 +22,11 @@ import { sendToUser, firstName, clip } from './push.js'
+ import { sendMail, HELP_EMAIL } from './mail.js'
+ import { ownPicture } from './league.js'
+ import { bucket } from './family.js'
+-import { creditedSessions } from './ticket.js'
+ import { holdDays } from '../../src/lib/streak/engine.js'
+ import { publicName } from '../../src/lib/league/rules.js'
+ import {
+   pairOf, coveredDays, duetAfter, localDay, addDays, DUET_MAX, FRIENDS_MAX, KEEP_DAYS,
+ } from '../../src/lib/friends/duet.js'
+-import {
+-  QUESTS, REWARD, QUEST_DAYS, QUESTS_MAX, QUEST_FREEZES_PER_MONTH, FRESH_DAYS, SWAP_HOURS,
+-  eligible, weeklyDraw, questGoals, questProgress, questOf, questText, mondayOf,
+-} from '../../src/lib/friends/quests.js'
+ import { cleanId, idProblem } from '../../src/lib/friends/ids.js'
+ 
+ const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
+@@ -465,131 +460,11 @@ export async function nudge(uid, friend, { tzOffset = 0, nowMs = Date.now() } =
+   return { sent: true, left: left - 1, next: left - 1 > 0 ? iso(nowMs + NUDGE_GAP_MS) : undefined }
+ }
+ 
+-/* ── quests ────────────────────────────────────────────────────────── */
+-
+-/** Either friend has a performance in the next 14 days. */
+-async function concertSoon(members, today) {
+-  for (const u of members) {
+-    const snap = await db().collection('performances').where('userId', '==', u).get()
+-    if (snap.docs.some((d) => { const day = String(d.data().date ?? '').slice(0, 10); return day >= today && day <= addDays(today, 14) })) return true
+-  }
+-  return false
+-}
+-
+-/** What the draw and the goals need to know about the two. */
+-async function questCtx(f, today) {
+-  const [a, b] = f.members
+-  const [va, vb] = await Promise.all([data(`verifiedPractice/${a}`), data(`verifiedPractice/${b}`)])
+-  const from = addDays(today, -FRESH_DAYS)
+-  const recent = (f.questLog ?? []).filter((l) => l.start >= from).map((l) => l.type)
+-  const cur = questOf(f)
+-  if (cur) recent.push(cur.type)
+-  return {
+-    today,
+-    members: f.members,
+-    minutes: { [a]: va?.days ?? {}, [b]: vb?.days ?? {} },
+-    since: f.since,
+-    duet: f.duet,
+-    concert: await concertSoon(f.members, today),
+-    recent,
+-  }
+-}
+-
+-/** This week's three quests for the two of you: one easy, one medium, one hard. */
+-export async function questOptions(uid, friend, { tzOffset = 0, nowMs = Date.now() } = {}) {
+-  const { pair, f } = await mustBeFriends(uid, friend)
+-  const today = localDay(nowMs, clampTz(tzOffset))
+-  const ctx = await questCtx(f, today)
+-  const types = weeklyDraw(pair, mondayOf(today), eligible(ctx))
+-  return { options: types.map((type) => ({ type, ...questGoals(type, ctx) })) }
+-}
+-
+-/** How many quests a student is running now, across friends. */
+-async function running(uid, today) {
+-  return (await friendships(uid)).filter((d) => { const q = questOf(d.data()); return q && !q.done && today <= q.end }).length
+-}
+-
+-export async function startQuest(uid, friend, type, { tzOffset = 0, nowMs = Date.now() } = {}) {
+-  const { pair, f } = await mustBeFriends(uid, friend)
+-  const today = localDay(nowMs, clampTz(tzOffset))
+-  const cur = questOf(f)
+-  const active = Boolean(cur && !cur.done && today <= cur.end)
+-  if (active) {
+-    // Swappable for a day after it starts, while nobody has played toward it.
+-    const fresh = cur.at && nowMs - Date.parse(cur.at) < SWAP_HOURS * 3_600_000
+-    const untouched = !Object.values(cur.score ?? {}).some((n) => n > 0)
+-    if (!(fresh && untouched) || cur.type === type) return { quest: cur }
+-  }
+-  const ctx = await questCtx(f, today)
+-  const draw = weeklyDraw(pair, mondayOf(today), eligible(ctx))
+-  if (!draw.includes(type)) throw new HttpError(400, 'That quest isn’t on this week’s list.')
+-  if (!active) {
+-    for (const who of [uid, friend]) {
+-      if ((await running(who, today)) >= QUESTS_MAX) throw new HttpError(400, who === uid ? `You can run ${QUESTS_MAX} quests at once.` : 'They already have all the quests they can run.')
+-    }
+-  }
+-  const quest = {
+-    type, level: QUESTS[type].level, start: today, end: addDays(today, QUEST_DAYS - 1),
+-    members: f.members, by: uid, at: iso(nowMs), ...questGoals(type, ctx), score: {}, done: false,
+-  }
+-  const log = [...(f.questLog ?? []), ...(cur && !active ? [{ type: cur.type, start: cur.start, done: Boolean(cur.done) }] : [])].slice(-6)
+-  await db().doc(`friendships/${pair}`).update({ quest, questLog: log, updatedAt: iso(nowMs) })
+-  const me = await data(`users/${uid}`)
+-  sendToUser(friend, 'friend-quest', { friend: firstName(me?.displayName) ?? 'Your friend', quest: questText(type, quest.goal ?? 0, quest.for === friend ? 'You' : firstName(f.people?.[quest.for]?.name) ?? 'Your friend') }, `quest:${pair}:${today}:${type}`, nowMs).catch(() => {})
+-  await syncDuets(uid, { tzOffset, nowMs })
+-  return { quest }
+-}
+-
+-/** Swap a piece: "I learned it". The app can't check it, so it pays a badge only. */
+-export async function markQuest(uid, friend, { tzOffset = 0, nowMs = Date.now() } = {}) {
+-  const { pair, f } = await mustBeFriends(uid, friend)
+-  const q = questOf(f)
+-  if (!q || !QUESTS[q.type]?.trust) throw new HttpError(400, 'Nothing to mark.')
+-  await db().doc(`friendships/${pair}`).update({ [`quest.marked.${uid}`]: true, updatedAt: iso(nowMs) })
+-  await syncDuets(uid, { tzOffset, nowMs })
+-  return { marked: true }
+-}
+-
+-/** Quests that need each session, not just minutes a day. */
+-const NEEDS_SESSIONS = new Set(['samehour', 'early', 'wheel', 'sight', 'scales', 'improv', 'polish', 'concert', 'deep', 'plan'])
+-
+-/** A friend's checked timer sessions over a quest's days. */
+-async function questSessions(uid, quest) {
+-  const snaps = await db().collection('practiceSessions')
+-    .where('userId', '==', uid)
+-    .where('date', '>=', addDays(quest.start, -1))
+-    .where('date', '<=', addDays(quest.end, 1))
+-    .orderBy('date', 'desc')
+-    .get()
+-  return creditedSessions(uid, snaps.docs.map((d) => ({ ...d.data(), id: d.id, createdMs: d.createTime.toMillis() })))
+-}
+-
+-/** A finished quest: freezes and a badge each, once, with a monthly cap on freezes. */
+-async function rewardQuest(ref, quest, nowMs) {
+-  const month = iso(nowMs).slice(0, 7)
+-  const r = QUESTS[quest.type]?.trust ? { freezes: 0, badge: 'quest' } : REWARD[quest.level] ?? REWARD.easy
+-  await db().runTransaction(async (tx) => {
+-    const fresh = (await tx.get(ref)).data()
+-    if (!fresh?.quest || fresh.quest.rewarded || fresh.quest.start !== quest.start) return
+-    const states = await Promise.all(quest.members.map((u) => tx.get(db().doc(`friendState/${u}`))))
+-    tx.update(ref, { 'quest.rewarded': true })
+-    quest.members.forEach((u, i) => {
+-      const s = states[i].data() ?? {}
+-      const used = s.questMonth === month ? s.questFreezes ?? 0 : 0
+-      const give = Math.max(0, Math.min(r.freezes, QUEST_FREEZES_PER_MONTH - used))
+-      const badges = { ...(s.questBadges ?? {}) }
+-      if (r.badge) badges[r.badge] = (badges[r.badge] ?? 0) + 1
+-      tx.set(db().doc(`friendState/${u}`), { questMonth: month, questFreezes: used + give, questBadges: badges }, { merge: true })
+-      if (give) tx.update(db().doc(`users/${u}`), { bonusFreezes: FieldValue.increment(give) })
+-    })
+-  })
+-}
+-
+ /* ── the recount ───────────────────────────────────────────────────── */
+ 
+ /**
+  * After `uid` practised: every friendship of theirs gets fresh days, a
+- * recounted duet, this week's quest minutes and both people's current
++ * recounted duet and both people's current
+  * names and pictures. Milestones and invite rewards happen here too.
+  */
+ export async function syncDuets(uid, { tzOffset = 0, nowMs = Date.now() } = {}) {
+@@ -612,18 +487,8 @@ export async function syncDuets(uid, { tzOffset = 0, nowMs = Date.now() } = {})
+       people: { [uid]: person(uid, me), [other]: person(other, them) },
+       kid: isKid(me, nowMs) || isKid(them, nowMs),
+     }
+-    const quest = questOf(f)
+-    if (quest && !quest.rewarded && mine.today <= addDays(quest.end, 1)) {
+-      const p = { [uid]: { minutes: mine.minutes, tz }, [other]: { minutes: theirs.minutes, tz: theirTz } }
+-      if (NEEDS_SESSIONS.has(quest.type)) {
+-        const [sa, sb] = await Promise.all([questSessions(uid, quest), questSessions(other, quest)])
+-        p[uid].sessions = sa
+-        p[other].sessions = sb
+-      }
+-      update.quest = questProgress(quest, p)
+-    }
+-    const before = JSON.stringify([f.days, f.tz, f.duet, f.people, f.kid, f.quest])
+-    const after = JSON.stringify([update.days, update.tz, update.duet, update.people, update.kid, update.quest ?? f.quest])
++    const before = JSON.stringify([f.days, f.tz, f.duet, f.people, f.kid])
++    const after = JSON.stringify([update.days, update.tz, update.duet, update.people, update.kid])
+     if (before !== after) await doc.ref.update({ ...update, updatedAt: iso(nowMs) })
+ 
+     const m = update.duet.milestone ?? 0
+@@ -633,7 +498,6 @@ export async function syncDuets(uid, { tzOffset = 0, nowMs = Date.now() } = {})
+       }
+     }
+     if (update.duet.on && update.duet.count >= 1 && !f.rewarded) await reward(doc.ref, f, nowMs)
+-    if (update.quest?.done && !update.quest.rewarded) await rewardQuest(doc.ref, update.quest, nowMs)
+   }
+ }
+ 
+diff --git a/api/friends.js b/api/friends.js
+index 504d7de..5285a37 100644
+--- a/api/friends.js
++++ b/api/friends.js
+@@ -11,9 +11,6 @@
+  *   unblock  { friend }
+  *   duet     { friend, on, tzOffset }  invite to (or accept) a duet streak, or stop one
+  *   nudge    { friend, tzOffset }      a push asking them to practise today (limited)
+- *   quests   { friend, tzOffset }      this week's three quests to pick from
+- *   quest    { friend, type, tzOffset } start one of them
+- *   questMark { friend }        Swap a piece: "I learned it"
+  *   report   { friend, reason } to help@, with the last messages
+  *
+  * GET /f/:code (vercel.json rewrites it here) is the invite link: the
+@@ -37,9 +34,6 @@ const ACTIONS = {
+   unblock: (uid, b) => F.unblock(uid, b.friend),
+   duet: (uid, b) => F.setDuet(uid, b.friend, b.on === true, { tzOffset: Number(b.tzOffset) || 0 }),
+   nudge: (uid, b) => F.nudge(uid, b.friend, { tzOffset: Number(b.tzOffset) || 0 }),
+-  quests: (uid, b) => F.questOptions(uid, b.friend, { tzOffset: Number(b.tzOffset) || 0 }),
+-  quest: (uid, b) => F.startQuest(uid, b.friend, String(b.type ?? ''), { tzOffset: Number(b.tzOffset) || 0 }),
+-  questMark: (uid, b) => F.markQuest(uid, b.friend, { tzOffset: Number(b.tzOffset) || 0 }),
+   report: (uid, b) => F.report(uid, b.friend, b.reason),
+ }
+ 
+diff --git a/src/App.tsx b/src/App.tsx
+index 61bc899..2096d17 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -391,7 +391,6 @@ function AppRoutes() {
+         {FRIENDS_ON && <>
+           <Route path="friends" element={<FriendsPage />} />
+           <Route path="friends/:friend" element={<DuetPage />} />
+-          <Route path="friends/:friend/quest" element={<Navigate to=".." relative="path" replace />} />
+           <Route path="settings/friends" element={<FriendsSettingsPage />} />
+         </>}
+         <Route path="streak" element={<StreakPage />} />
+diff --git a/src/components/friends/DuetMoment.tsx b/src/components/friends/DuetMoment.tsx
+index 6c549dd..08736ff 100644
+--- a/src/components/friends/DuetMoment.tsx
++++ b/src/components/friends/DuetMoment.tsx
+@@ -5,22 +5,20 @@ import StreakFlame from '@/components/icons/StreakFlame'
+ import { useAuthStore } from '@/stores/authStore'
+ import { useFriendsStore } from '@/stores/friendsStore'
+ import { useStreak } from '@/hooks/useStreak'
+-import { QUESTS, questOf } from '@/lib/friends/quests'
+-import { Chest, FreezeArt, Grain, TrophyArt, YOU } from './art'
++import { Grain, YOU } from './art'
+ import { Face, duetView, firstOf } from './bits'
+ 
+ const KEY = 'femata_duet_seen'
+ const NUDGE_KEY = 'femata_nudge_seen'
+-const QUEST_KEY = 'femata_quest_seen'
+ function read<T>(key: string): Record<string, T> { try { return JSON.parse(localStorage.getItem(key) || '{}') } catch { return {} } }
+ function write(key: string, id: string, v: unknown) { try { localStorage.setItem(key, JSON.stringify({ ...read(key), [id]: v })) } catch { /* private mode */ } }
+ const seen = () => read<number>(KEY)
+ 
+-type Show = { kind: 'duet'; pair: string; n: number } | { kind: 'nudge'; pair: string; at: string } | { kind: 'quest'; pair: string; start: string }
++type Show = { kind: 'duet'; pair: string; n: number } | { kind: 'nudge'; pair: string; at: string }
+ 
+ /**
+  * A friend's big moments, from any page, one at a time and each once: a
+- * duet reaching 7, 30 or 100 days, a quest you two finished, and a friend
++ * duet reaching 7, 30 or 100 days, and a friend
+  * nudging you on a day you haven't played yet.
+  */
+ export default function DuetMoment() {
+@@ -36,9 +34,6 @@ export default function DuetMoment() {
+     const s = seen()
+     const m = friendships.find((x) => x.duet?.on && (x.duet.milestone ?? 0) > (s[x.id] ?? 0))
+     if (m) { setShow({ kind: 'duet', pair: m.id, n: m.duet.milestone! }); return }
+-    const qs = read<string>(QUEST_KEY)
+-    const q = friendships.find((x) => { const quest = questOf(x); return quest?.done && quest.start !== qs[x.id] && streak.today <= quest.end })
+-    if (q) { setShow({ kind: 'quest', pair: q.id, start: questOf(q)!.start }); return }
+     const ns = read<string>(NUDGE_KEY)
+     const n = friendships.find((x) => {
+       const friend = x.members.find((u) => u !== uid) ?? ''
+@@ -78,7 +73,7 @@ export default function DuetMoment() {
+   )
+ }
+ 
+-/** "Ana nudged you", or the chest of a finished quest. */
++/** "Ana nudged you". */
+ function FriendMoment({ show, onClose }: { show: Exclude<Show, { kind: 'duet' }>; onClose: () => void }) {
+   const profile = useAuthStore((s) => s.profile)
+   const f = useFriendsStore((s) => s.friendships.find((x) => x.id === show.pair))
+@@ -88,8 +83,7 @@ function FriendMoment({ show, onClose }: { show: Exclude<Show, { kind: 'duet' }>
+   const person = f?.people?.[friend]
+   const name = firstOf(person)
+   const close = (to?: string) => {
+-    if (show.kind === 'nudge') write(NUDGE_KEY, show.pair, show.at)
+-    else write(QUEST_KEY, show.pair, show.start)
++    write(NUDGE_KEY, show.pair, show.at)
+     onClose()
+     if (to) navigate(to)
+   }
+@@ -126,26 +120,5 @@ function FriendMoment({ show, onClose }: { show: Exclude<Show, { kind: 'duet' }>
+       </div>
+     )
+   }
+-
+-  const q = questOf(f)
+-  const trust = q ? QUESTS[q.type]?.trust : false
+-  const freezes = trust ? 0 : q?.level === 'hard' ? 2 : 1
+-  const badge = trust || q?.level !== 'easy'
+-  return (
+-    <div className={shell} style={{ ...pad, background: 'radial-gradient(120% 70% at 50% 34%, #1D3B6B 0%, #0E2347 70%)', color: '#F5F1E6' }}>
+-      <Grain o={0.14} blend="overlay" />
+-      <div aria-hidden className="pointer-events-none absolute left-1/2 top-[22%] h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2" style={{ background: 'repeating-conic-gradient(from 0deg, rgba(154,211,255,.16) 0deg 9deg, transparent 9deg 22deg)', maskImage: 'radial-gradient(circle, #000 18%, transparent 62%)', WebkitMaskImage: 'radial-gradient(circle, #000 18%, transparent 62%)' }} />
+-      <p className="relative text-[13px] font-semibold tracking-[.22em]" style={{ color: '#FFD36B' }}>QUEST COMPLETE</p>
+-      <div className="relative mt-2"><Chest open size={190} /></div>
+-      <p className="relative text-[32px] font-semibold leading-tight">You and {name} did it</p>
+-      <div className="relative mt-6 grid w-full max-w-sm gap-3" style={{ gridTemplateColumns: freezes && badge ? '1fr 1fr' : '1fr' }}>
+-        {freezes > 0 && <div className="flex flex-col items-center rounded-[22px] px-3 py-4" style={{ background: 'rgba(255,255,255,.07)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.12)' }}><FreezeArt size={36} /><p className="mt-2 text-[16px] font-semibold">+{freezes} freeze{freezes > 1 ? 's' : ''}</p><p className="text-[12.5px]" style={{ color: '#A9BCE0' }}>each</p></div>}
+-        {badge && <div className="flex flex-col items-center rounded-[22px] px-3 py-4" style={{ background: 'rgba(255,255,255,.07)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.12)' }}><TrophyArt size={36} /><p className="mt-2 text-[16px] font-semibold">{q?.level === 'hard' && !trust ? 'Gold badge' : 'Quest badge'}</p><p className="text-[12.5px]" style={{ color: '#A9BCE0' }}>for both of you</p></div>}
+-      </div>
+-      <div className="relative mt-auto w-full max-w-sm space-y-2.5" style={bottom}>
+-        <button type="button" onClick={() => close(`/student/friends/${friend}`)} className={primary} style={{ background: YOU, color: '#0E2347' }}>Pick the next quest</button>
+-        <button type="button" onClick={() => close()} className="w-full py-2 text-[14px] font-medium" style={{ color: '#9FB3D6' }}>Close</button>
+-      </div>
+-    </div>
+-  )
++  return null
+ }
+diff --git a/src/components/friends/FriendsMoment.tsx b/src/components/friends/FriendsMoment.tsx
+index 611b8cd..71984a0 100644
+--- a/src/components/friends/FriendsMoment.tsx
++++ b/src/components/friends/FriendsMoment.tsx
+@@ -6,10 +6,8 @@ import { useAuthStore } from '@/stores/authStore'
+ import { useFriendsStore } from '@/stores/friendsStore'
+ import { useStreak } from '@/hooks/useStreak'
+ import { nudgeFriend } from '@/lib/firebase/friends'
+-import { DUET_MIN, addDays } from '@/lib/friends/duet'
++import { DUET_MIN } from '@/lib/friends/duet'
+ import type { FriendPerson } from '@/types'
+-import { questOf, questShares } from '@/lib/friends/quests'
+-import QuestIcon from './QuestIcon'
+ import { BigButton, Face, alreadyNudged, duetView, firstOf, nudgeLeft, nudgeSaid, type DuetView } from './bits'
+ 
+ const SOFT = 'var(--clay-dim)'
+@@ -20,7 +18,7 @@ const LINE = 'var(--clay-line)'
+ /**
+  * After a session, straight after the streak: every friend, your duet
+  * flames (one lights up here if this session completed today's pair),
+- * this week's quests, and a nudge for whoever hasn't played yet.
++ * and a nudge for whoever hasn't played yet.
+  */
+ export default function FriendsMoment({ minutesBefore, onDone }: { minutesBefore: number; onDone: () => void }) {
+   const profile = useAuthStore((s) => s.profile)
+@@ -40,8 +38,6 @@ export default function FriendsMoment({ minutesBefore, onDone }: { minutesBefore
+   const unplayed = views.filter((v) => !v.them)
+   const isNudged = (v: DuetView) => Boolean(nudged[v.friend]) || alreadyNudged(nudgeLeft(v.f, uid, v.friend))
+   const waiting = unplayed.filter((v) => !isNudged(v))
+-  const dow = (new Date(`${streak.today}T12:00:00Z`).getUTCDay() + 6) % 7
+-  const monday = addDays(streak.today, -dow)
+   const me = { name: profile?.displayName ?? 'You', avatar: profile?.avatar, instrument: profile?.instrument }
+ 
+   async function nudgeAll() {
+@@ -71,7 +67,7 @@ export default function FriendsMoment({ minutesBefore, onDone }: { minutesBefore
+ 
+         <div className="mt-5 space-y-3">
+           {views.map((v, i) => (
+-            <Row key={v.friend} v={v} me={me} i={i} reduced={!!reduced} ignite={v.on && v.me && v.them && !wasMine} uid={uid} monday={monday} nudged={isNudged(v)} />
++            <Row key={v.friend} v={v} me={me} i={i} reduced={!!reduced} ignite={v.on && v.me && v.them && !wasMine} nudged={isNudged(v)} />
+           ))}
+         </div>
+ 
+@@ -91,8 +87,8 @@ export default function FriendsMoment({ minutesBefore, onDone }: { minutesBefore
+   )
+ }
+ 
+-function Row({ v, me, i, reduced, ignite, uid, monday, nudged }: {
+-  v: DuetView; me: FriendPerson; i: number; reduced: boolean; ignite: boolean; uid: string; monday: string; nudged: boolean
++function Row({ v, me, i, reduced, ignite, nudged }: {
++  v: DuetView; me: FriendPerson; i: number; reduced: boolean; ignite: boolean; nudged: boolean
+ }) {
+   // Igniting: the flame sits unlit, then catches.
+   const [lit, setLit] = useState(!ignite && v.me && v.them)
+@@ -102,9 +98,6 @@ function Row({ v, me, i, reduced, ignite, uid, monday, nudged }: {
+     return () => clearTimeout(t)
+   }, [ignite, i, reduced])
+   const name = firstOf(v.person)
+-  const quest = questOf(v.f)
+-  const q = quest && quest.end >= monday ? quest : null
+-  const share = q ? questShares(q, uid, v.friend).total : 0
+   const status = !v.on ? (v.them ? `${name} practised today` : `${name} hasn’t practised yet`)
+     : v.me && v.them ? `${v.count}-day duet` : `${name}’s turn · ${v.count}-day duet`
+ 
+@@ -139,18 +132,6 @@ function Row({ v, me, i, reduced, ignite, uid, monday, nudged }: {
+         )}
+         {!v.them && nudged && <span className="flex items-center gap-1 text-[12.5px] font-medium" style={{ color: SOFT }}><Check size={13} strokeWidth={3} />Nudged</span>}
+       </div>
+-      {q && (
+-        <div className="relative mt-3">
+-          <div className="flex items-center justify-between text-[12px] font-medium" style={{ color: SOFT }}>
+-            <span className="flex items-center gap-1"><QuestIcon type={q.type} size={18} />Friend quest</span>
+-            <span className="tabular-nums">{q.done ? 'Done! 🎉' : `${Math.round(share * 100)}%`}</span>
+-          </div>
+-          <div className="mt-1.5 h-2.5 overflow-hidden rounded-full" style={{ background: '#FFE3C2' }}>
+-            <motion.div className="h-full rounded-full" style={{ background: 'linear-gradient(90deg,#FFE08A,#FF8A3D)', boxShadow: '0 0 8px rgba(255,170,60,.45)' }}
+-              initial={{ x: '-100%' }} animate={{ x: `-${100 - Math.min(100, share * 100)}%` }} transition={{ duration: reduced ? 0 : 1.1, delay: reduced ? 0 : 0.4 + i * 0.12, ease: 'easeOut' }} />
+-          </div>
+-        </div>
+-      )}
+     </motion.div>
+   )
+ }
+diff --git a/src/components/friends/QuestCard.tsx b/src/components/friends/QuestCard.tsx
+deleted file mode 100644
+index 0aa8c10..0000000
+--- a/src/components/friends/QuestCard.tsx
++++ /dev/null
+@@ -1,216 +0,0 @@
+-import { useEffect, useState } from 'react'
+-import { Check } from 'lucide-react'
+-import Femata from '@/components/femata/Femata'
+-import { useAuthStore } from '@/stores/authStore'
+-import { useStreak } from '@/hooks/useStreak'
+-import { markQuest, questOptions, startQuest, type QuestOption } from '@/lib/firebase/friends'
+-import { addDays } from '@/lib/friends/duet'
+-import { QUESTS, SWAP_HOURS, goalFor, questOf, questRow, questShares, questText, type Quest, type QuestLevel } from '@/lib/friends/quests'
+-import type { Friendship } from '@/types'
+-import QuestIcon from './QuestIcon'
+-import { Chest, Grain, QuestRing, Staff, THEM, YOU, card } from './art'
+-import { Face, dim, firstOf, ink } from './bits'
+-
+-const LEVEL: Record<QuestLevel, { label: string; color: string; bg: string; ink: string }> = {
+-  easy: { label: 'Easy', color: '#2FA36B', bg: 'linear-gradient(150deg,#E6F7EF,#C3EBD7)', ink: '#0E5A3A' },
+-  medium: { label: 'Medium', color: '#4BB6EC', bg: 'linear-gradient(150deg,#DDF0FF,#BFE2FB)', ink: '#0F3F69' },
+-  hard: { label: 'Hard', color: '#9B7BEA', bg: 'linear-gradient(150deg,#F1EAFF,#DCCDFB)', ink: '#53206E' },
+-}
+-const UNIT: Record<string, string> = { min: 'min', days: 'days', times: 'times', types: 'types', sessions: 'sessions' }
+-const DAY = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+-
+-/**
+- * The friend quest, on a friend's page: the one running (a ring of both
+- * your parts around a chest), the chest opened once it's done, or this
+- * week's three to pick from.
+- */
+-export default function QuestCard({ f, friend }: { f: Friendship; friend: string }) {
+-  const profile = useAuthStore((s) => s.profile)
+-  const uid = profile?.uid ?? ''
+-  const { today } = useStreak()
+-  const q = questOf(f)
+-  const [picking, setPicking] = useState(false)
+-  const running = Boolean(q && today <= q.end)
+-  const fresh = Boolean(q && !q.done && running && q.at && Date.now() - Date.parse(q.at) < SWAP_HOURS * 3_600_000 && !Object.values(q.score ?? {}).some((n) => n > 0))
+-
+-  if (q && running && !picking) {
+-    return q.done ? <Done q={q} f={f} friend={friend} onNext={() => setPicking(true)} /> : <Running q={q} f={f} friend={friend} uid={uid} today={today} onSwap={fresh ? () => setPicking(true) : undefined} />
+-  }
+-  return <Picker f={f} friend={friend} uid={uid} current={running && q ? q.type : undefined} onStarted={() => setPicking(false)} />
+-}
+-
+-function Header({ right, dark }: { right?: string; dark?: boolean }) {
+-  return (
+-    <div className="relative flex items-center justify-between">
+-      <span className="rounded-full px-3 py-1 text-[11.5px] font-semibold tracking-[.12em]" style={dark ? { background: 'rgba(255,255,255,.12)', color: '#9AD3FF' } : { background: 'var(--clay-ink)', color: 'var(--clay-page)' }}>FRIEND QUEST</span>
+-      {right && <span className="text-[13px] font-medium" style={{ color: 'var(--clay-accent-ink)' }}>{right}</span>}
+-    </div>
+-  )
+-}
+-
+-function Running({ q, f, friend, uid, today, onSwap }: { q: Quest; f: Friendship; friend: string; uid: string; today: string; onSwap?: () => void }) {
+-  const profile = useAuthStore((s) => s.profile)
+-  const [busy, setBusy] = useState(false)
+-  const person = f.people?.[friend]
+-  const name = firstOf(person)
+-  const def = QUESTS[q.type]
+-  const share = questShares(q, uid, friend)
+-  const s = q.score ?? {}
+-  const left = Math.max(1, Math.round((Date.parse(`${q.end}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000) + 1)
+-  const me = { name: profile?.displayName ?? 'You', avatar: profile?.avatar, instrument: profile?.instrument }
+-  const unit = UNIT[def.unit] ?? ''
+-  const forName = q.for === uid ? 'You' : name
+-  const title = questText(q.type, q.goal ?? goalFor(q, uid), forName)
+-
+-  // The middle of the ring: the count toward one goal, or how far along.
+-  const centre = def.kind === 'sum' ? { n: (s[uid] ?? 0) + (s[friend] ?? 0), of: `of ${q.goal} ${unit}` }
+-    : def.kind === 'joint' ? { n: s.both ?? 0, of: `of ${q.goal} ${unit}` }
+-    : def.kind === 'for' ? { n: s[q.for ?? ''] ?? 0, of: `of ${q.goal} ${unit}` }
+-    : { n: `${Math.round(share.total * 100)}%`, of: 'of the way' }
+-  const row = (who: string, p: typeof me | typeof person, label: string, color: string) => {
+-    // The row itself fills, in their colour, with how far they are.
+-    const r = questRow(q, who)
+-    const value = !r ? '' : def.trust ? (r.n ? '✓' : '') : def.kind === 'sum' ? `${r.n} ${unit}` : `${Math.min(r.n, r.goal)}/${r.goal}`
+-    return (
+-      <div className="relative flex items-center gap-2.5 overflow-hidden rounded-[18px] px-3 py-2.5" style={{ background: 'color-mix(in srgb, var(--clay-surface) 80%, transparent)' }}>
+-        <span aria-hidden className="absolute inset-0 transition-transform duration-700" style={{ transform: `translateX(-${100 - (r?.fill ?? 0) * 100}%)`, background: `color-mix(in srgb, ${color} 32%, var(--clay-surface))` }} />
+-        <span className="relative inline-flex"><Face p={p} size={32} /></span>
+-        <span className="relative flex-1 truncate text-[15px] font-semibold" style={{ color: ink }}>{label}</span>
+-        <span className="relative text-[16px] font-semibold tabular-nums" style={{ color: ink }}>{value}</span>
+-      </div>
+-    )
+-  }
+-
+-  // The week: who played each day, two halves of one bar.
+-  const days = Array.from({ length: 7 }, (_, i) => addDays(q.start, i))
+-  const played = (who: string, d: string) => (f.days?.[who] ?? []).includes(d)
+-
+-  return (
+-    <div className="relative p-5" style={{ ...card, background: 'linear-gradient(160deg, color-mix(in srgb, var(--clay-accent) 8%, var(--clay-surface)) 0%, color-mix(in srgb, var(--clay-accent) 18%, var(--clay-surface)) 100%)' }}>
+-      <Grain o={0.06} />
+-      <Staff color="#A8DAF5" top={-30} o={0.3} notes={false} />
+-      <Header right={`${left} day${left === 1 ? '' : 's'} left`} />
+-      <p className="relative mt-3 text-[21px] font-semibold leading-tight" style={{ color: ink }}>{title}</p>
+-      <div className="relative mt-3 flex items-center gap-3">
+-        <div className="relative shrink-0">
+-          <QuestRing mine={share.mine} theirs={share.theirs} size={150} />
+-          <div className="absolute inset-0 flex flex-col items-center justify-center">
+-            <QuestIcon type={q.type} size={40} />
+-            <span className="mt-1 text-[22px] font-semibold leading-none tabular-nums" style={{ color: ink }}>{centre.n}</span>
+-            <span className="mt-1 text-[11px] font-medium leading-none" style={{ color: dim }}>{centre.of}</span>
+-          </div>
+-        </div>
+-        <div className="min-w-0 flex-1 space-y-2.5">
+-          {row(uid, me, 'You', YOU)}
+-          {row(friend, person, name, THEM)}
+-        </div>
+-      </div>
+-      <div className="relative mt-4 flex justify-between rounded-[20px] px-3 pb-2.5 pt-3" style={{ background: 'color-mix(in srgb, var(--clay-surface) 70%, transparent)' }}>
+-        {days.map((d) => {
+-          const dow = (new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7
+-          const a = played(uid, d), b = played(friend, d)
+-          return (
+-            <span key={d} className="flex flex-1 flex-col items-center gap-1.5">
+-              <span className="flex h-[52px] w-[14px] flex-col justify-end overflow-hidden rounded-full" style={{ background: 'var(--clay-line)' }}>
+-                {b && <span className="h-1/2 w-full" style={{ background: THEM }} />}
+-                {a && <span className="h-1/2 w-full" style={{ background: YOU }} />}
+-              </span>
+-              <span className="text-[11px] font-medium" style={{ color: d === today ? ink : dim }}>{DAY[dow]}</span>
+-            </span>
+-          )
+-        })}
+-      </div>
+-      {def.trust && !s[uid] && (
+-        <button type="button" disabled={busy} onClick={async () => { setBusy(true); try { await markQuest(friend) } finally { setBusy(false) } }}
+-          className="relative mt-3 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full text-[16px] font-semibold disabled:opacity-50" style={{ background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}>
+-          <Check size={19} strokeWidth={3} />I learned it
+-        </button>
+-      )}
+-      {onSwap && <button type="button" onClick={onSwap} className="relative mt-3 w-full text-center text-[13px] font-medium" style={{ color: 'var(--clay-accent-ink)' }}>Swap quest</button>}
+-    </div>
+-  )
+-}
+-
+-function Done({ q, f, friend, onNext }: { q: Quest; f: Friendship; friend: string; onNext: () => void }) {
+-  const name = firstOf(f.people?.[friend])
+-  const reward = QUESTS[q.type]?.trust ? 'Quest badge' : q.level === 'hard' ? '+2 freezes each · gold badge' : q.level === 'medium' ? '+1 freeze each · Quest badge' : '+1 freeze each'
+-  return (
+-    <div className="relative overflow-hidden px-5 pb-5 pt-5 text-center" style={{ ...card, background: 'radial-gradient(120% 80% at 50% 30%, #1D3B6B 0%, #0E2347 70%)', color: '#F5F1E6' }}>
+-      <Grain o={0.14} blend="overlay" />
+-      <Header dark />
+-      <div className="relative mx-auto mt-1 w-fit"><Chest open size={120} /></div>
+-      <p className="relative text-[24px] font-semibold">You and {name} did it</p>
+-      <p className="relative mt-1 text-[14px] font-medium" style={{ color: '#FFD36B' }}>{reward}</p>
+-      <button type="button" onClick={onNext} className="relative mt-4 flex min-h-[50px] w-full items-center justify-center rounded-full text-[16px] font-semibold" style={{ background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}>Pick the next quest</button>
+-    </div>
+-  )
+-}
+-
+-function Picker({ f, friend, uid, current, onStarted }: { f: Friendship; friend: string; uid: string; current?: string; onStarted: () => void }) {
+-  const name = firstOf(f.people?.[friend])
+-  const [options, setOptions] = useState<QuestOption[] | null>(null)
+-  const [pick, setPick] = useState(0)
+-  const [busy, setBusy] = useState(false)
+-  const [error, setError] = useState('')
+-
+-  useEffect(() => {
+-    let live = true
+-    questOptions(friend).then((o) => { if (live) { setOptions(o); setPick(Math.min(1, o.length - 1)) } }).catch((e) => live && setError((e as Error).message))
+-    return () => { live = false }
+-  }, [friend])
+-
+-  async function begin() {
+-    const o = options?.[pick]
+-    if (!o) return
+-    setBusy(true); setError('')
+-    try { await startQuest(friend, o.type); onStarted() } catch (e) { setError((e as Error).message) }
+-    setBusy(false)
+-  }
+-
+-  return (
+-    <div>
+-      <div className="relative overflow-hidden px-5 pb-5 pt-5" style={{ ...card, background: 'linear-gradient(170deg,#1E3A6B 0%,#13284D 100%)' }}>
+-        <Grain o={0.16} blend="overlay" />
+-        <Staff color="#4F78BC" top={-20} o={0.5} />
+-        <div className="relative flex items-center gap-3">
+-          <div className="flex-1">
+-            <Header dark />
+-            <p className="mt-3 text-[21px] font-semibold leading-tight" style={{ color: '#F5F1E6' }}>Pick a quest<br />with {name}</p>
+-          </div>
+-          <Femata mood="excited" tone="glow" onDark size={88} />
+-        </div>
+-      </div>
+-      <div className="mt-3 space-y-3">
+-        {!options && !error && [0, 1, 2].map((i) => <div key={i} className="h-[100px] animate-pulse rounded-[26px]" style={{ background: 'var(--clay-bg)' }} />)}
+-        {options?.map((o, i) => {
+-          const def = QUESTS[o.type]
+-          const L = LEVEL[def.level]
+-          const on = i === pick
+-          const goal = o.goal ?? o.goals?.[uid] ?? def.goal ?? 0
+-          const forName = o.for === uid ? 'You' : name
+-          return (
+-            <button key={o.type} type="button" onClick={() => setPick(i)} aria-pressed={on} disabled={o.type === current}
+-              className="relative flex w-full items-center gap-3 overflow-hidden p-3.5 text-left disabled:opacity-50"
+-              style={{ ...card, background: L.bg, boxShadow: on ? `0 0 0 3px ${YOU}` : card.boxShadow }}>
+-              <Grain o={0.07} />
+-              <span className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[20px]" style={{ background: 'rgba(255,255,255,.6)' }}><QuestIcon type={o.type} size={54} /></span>
+-              <span className="relative min-w-0 flex-1">
+-                <span className="mb-1 inline-block rounded-full px-2 py-0.5 text-[10.5px] font-semibold tracking-wider text-white" style={{ background: L.color }}>{L.label.toUpperCase()}</span>
+-                <span className="block text-[15.5px] leading-snug" style={{ color: L.ink }}>{questText(o.type, goal, forName)}</span>
+-              </span>
+-              <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full" style={on ? { background: YOU, color: '#fff' } : { boxShadow: `inset 0 0 0 2px ${L.ink}33` }}>{on && <Check size={16} strokeWidth={3.4} />}</span>
+-            </button>
+-          )
+-        })}
+-      </div>
+-      {options && options.length > 0 && (
+-        <button type="button" onClick={begin} disabled={busy || options[pick]?.type === current}
+-          className="mt-4 flex h-[54px] w-full items-center justify-center rounded-full text-[17px] font-semibold disabled:opacity-50"
+-          style={{ background: 'var(--clay-accent)', color: 'var(--clay-on-accent)' }}>
+-          Start quest · {name} joins in
+-        </button>
+-      )}
+-      {error && <p className="mt-2 text-center text-[13px]" style={{ color: 'var(--clay-danger-fg)' }}>{error}</p>}
+-    </div>
+-  )
+-}
+diff --git a/src/components/friends/QuestIcon.tsx b/src/components/friends/QuestIcon.tsx
+deleted file mode 100644
+index c0f6b07..0000000
+--- a/src/components/friends/QuestIcon.tsx
++++ /dev/null
+@@ -1,33 +0,0 @@
+-import type { QuestType } from '@/lib/friends/quests'
+-
+-/**
+- * The friend quests' icons: flat shapes in the app's colours, no outlines.
+- * Blue is you, pink is your friend. Static drawings kept as SVG markup,
+- * from design/friends2/quest-icons.svg.
+- */
+-const ICONS: Record<QuestType, string> = {
+-  together: '<circle cx="20" cy="21" r="16" fill="#E6F2FB"/> <path d="M20 21V5a16 16 0 0 1 13.9 24Z" fill="#4BB6EC"/> <path d="M20 21l13.9 8A16 16 0 0 1 9.4 33Z" fill="#EC7FAE"/> <circle cx="20" cy="21" r="8" fill="#fff"/> <rect x="18.8" y="15" width="2.4" height="7" rx="1.2" fill="#16658F"/> <circle cx="20" cy="21" r="1.8" fill="#16658F"/>',
+-  sameday: '<rect x="5" y="8" width="30" height="27" rx="6" fill="#fff"/> <path d="M5 14a6 6 0 0 1 6-6h18a6 6 0 0 1 6 6v3H5Z" fill="#4BB6EC"/> <rect x="11" y="4" width="4" height="8" rx="2" fill="#16658F"/><rect x="25" y="4" width="4" height="8" rx="2" fill="#16658F"/> <rect x="8.5" y="20" width="23" height="11" rx="3" fill="#E6F2FB"/> <circle cx="16" cy="25.5" r="3.6" fill="#EC7FAE"/><circle cx="24" cy="25.5" r="3.6" fill="#4BB6EC"/>',
+-  samehour: '<circle cx="15" cy="21" r="11.5" fill="#EC7FAE"/><circle cx="15" cy="21" r="8" fill="#fff"/> <circle cx="25" cy="21" r="11.5" fill="#4BB6EC"/><circle cx="25" cy="21" r="8" fill="#fff"/> <rect x="23.8" y="15.5" width="2.4" height="6.5" rx="1.2" fill="#16658F"/> <rect x="23.8" y="19.8" width="2.4" height="5.5" rx="1.2" transform="rotate(-90 25 21)" fill="#16658F"/> <circle cx="25" cy="21" r="1.7" fill="#16658F"/>',
+-  little: '<rect x="4" y="30" width="32" height="5" rx="2.5" fill="#E6F2FB"/> <rect x="5" y="17" width="4" height="12" rx="2" fill="#4BB6EC"/><rect x="10.5" y="14" width="4" height="15" rx="2" fill="#EC7FAE"/> <rect x="16" y="18" width="4" height="11" rx="2" fill="#4BB6EC"/><rect x="21.5" y="15" width="4" height="14" rx="2" fill="#EC7FAE"/> <rect x="27" y="17" width="4" height="12" rx="2" fill="#4BB6EC"/><rect x="32.5" y="19" width="3" height="10" rx="1.5" fill="#EC7FAE"/> <circle cx="20" cy="7" r="3" fill="#FFC93C"/>',
+-  weekend: '<g fill="#FFC93C"><rect x="18.5" y="2" width="3" height="6" rx="1.5"/><rect x="18.5" y="32" width="3" height="6" rx="1.5"/><rect x="2" y="18.5" width="6" height="3" rx="1.5"/><rect x="32" y="18.5" width="6" height="3" rx="1.5"/> <rect x="18.5" y="2" width="3" height="6" rx="1.5" transform="rotate(45 20 20)"/><rect x="18.5" y="2" width="3" height="6" rx="1.5" transform="rotate(135 20 20)"/><rect x="18.5" y="2" width="3" height="6" rx="1.5" transform="rotate(225 20 20)"/><rect x="18.5" y="2" width="3" height="6" rx="1.5" transform="rotate(315 20 20)"/></g> <circle cx="20" cy="20" r="11" fill="#F2B632"/> <ellipse cx="17.5" cy="24.5" rx="3.6" ry="2.8" transform="rotate(-20 17.5 24.5)" fill="#fff"/> <rect x="19.6" y="13" width="2.2" height="11.5" rx="1" fill="#fff"/> <path d="M21.8 13c2.4.8 4 2.2 4 4.6-1-1-2.4-1.4-4-1.4Z" fill="#fff"/>',
+-  early: '<path d="M8 27a12 12 0 0 1 24 0Z" fill="#FFC93C"/> <path d="M20 15a12 12 0 0 1 12 12H20Z" fill="#F2B632"/> <g fill="#FFC93C"><rect x="18.7" y="4" width="2.6" height="6" rx="1.3"/><rect x="18.7" y="4" width="2.6" height="6" rx="1.3" transform="rotate(-50 20 27)"/><rect x="18.7" y="4" width="2.6" height="6" rx="1.3" transform="rotate(50 20 27)"/></g> <rect x="3" y="27" width="34" height="4" rx="2" fill="#4BB6EC"/> <rect x="9" y="33" width="22" height="3" rx="1.5" fill="#C7E9F0"/>',
+-  ownbest: '<rect x="4" y="33" width="32" height="3" rx="1.5" fill="#E6F2FB"/> <rect x="8" y="22" width="9" height="11" rx="2" fill="#EC7FAE"/><path d="M12.5 11l7 8h-14Z" fill="#EC7FAE"/> <rect x="23" y="14" width="9" height="19" rx="2" fill="#4BB6EC"/><path d="M27.5 3l7 8h-14Z" fill="#4BB6EC"/>',
+-  even: '<rect x="18.5" y="8" width="3" height="24" rx="1.5" fill="#16658F"/> <rect x="11" y="31" width="18" height="5" rx="2.5" fill="#16658F"/> <rect x="5" y="10" width="30" height="3" rx="1.5" fill="#3791BE"/> <circle cx="20" cy="8" r="3" fill="#FFC93C"/> <path d="M3 21h12a6 6 0 0 1-12 0Z" fill="#EC7FAE"/><path d="M25 21h12a6 6 0 0 1-12 0Z" fill="#4BB6EC"/> <path d="M9 12.5 4.5 21M9 12.5 13.5 21M31 12.5 26.5 21M31 12.5 35.5 21" stroke="#3791BE" stroke-width="1.6" stroke-linecap="round"/>',
+-  relight: '<rect x="17" y="19" width="5" height="19" rx="2.5" transform="rotate(20 19.5 28)" fill="#E3B27A"/> <circle cx="22.6" cy="18.6" r="4" fill="#C2452D"/> <path d="M23 2c3.5 4.5 8 7 8 12.5a8.5 8.5 0 0 1-17 0c0-3 1.6-5 3.4-6.6.1 2 .8 3.2 2.2 3.8C19 7.8 20.6 4.6 23 2Z" fill="#FF8A3D"/> <path d="M22.8 9.5c1.6 2.2 3.8 3.5 3.8 6a3.8 3.8 0 0 1-7.6 0c0-2.2 2-3.4 3.8-6Z" fill="#FFD45C"/>',
+-  welcome: '<path d="M12 20V10a2.5 2.5 0 0 1 5 0v8V6.5a2.5 2.5 0 0 1 5 0V18V8a2.5 2.5 0 0 1 5 0v12l1.6-3.4a2.5 2.5 0 0 1 4.5 2.2L29 30a9 9 0 0 1-8 5h-1a8 8 0 0 1-8-8Z" fill="#FFC9A8"/> <path d="M12 27a8 8 0 0 0 8 8h1a9 9 0 0 0 8-5l1.2-2.6C26 31 17 31 12 26Z" fill="#F2A57E"/> <path d="M5 9c-1.6 2-1.6 5 0 7M8.5 6.5c-1 1.4-1 3 0 4.5M33 4c1.6 1.4 2.4 3.2 2.4 5" stroke="#4BB6EC" stroke-width="2.4" stroke-linecap="round" fill="none"/>',
+-  wheel: '<g transform="translate(20 20)"> <path d="M0 0V-16A16 16 0 0 1 12.5 -10Z" fill="#4BB6EC"/> <path d="M0 0L12.5 -10A16 16 0 0 1 15.6 3.6Z" fill="#EC7FAE"/> <path d="M0 0L15.6 3.6A16 16 0 0 1 6.9 14.4Z" fill="#FFC93C"/> <path d="M0 0L6.9 14.4A16 16 0 0 1 -6.9 14.4Z" fill="#2FA36B"/> <path d="M0 0L-6.9 14.4A16 16 0 0 1 -15.6 3.6Z" fill="#9B7BEA"/> <path d="M0 0L-15.6 3.6A16 16 0 0 1 -12.5 -10Z" fill="#FF8A3D"/> <path d="M0 0L-12.5 -10A16 16 0 0 1 0 -16Z" fill="#E6F2FB"/> <circle r="5" fill="#fff"/> </g>',
+-  sight: '<path d="M2 20C7 11 13 7.5 20 7.5S33 11 38 20c-5 9-11 12.5-18 12.5S7 29 2 20Z" fill="#fff"/> <path d="M2 20C7 11 13 7.5 20 7.5S33 11 38 20h-4.5C29.5 14 25 11.5 20 11.5S10.5 14 6.5 20Z" fill="#C7E9F0"/> <circle cx="20" cy="20" r="9" fill="#4BB6EC"/> <ellipse cx="18.4" cy="23" rx="3.2" ry="2.5" transform="rotate(-20 18.4 23)" fill="#fff"/> <rect x="20.2" y="14" width="2" height="9.5" rx="1" fill="#fff"/> <path d="M22.2 14c2 .6 3.3 1.8 3.3 3.8-.8-.8-2-1.2-3.3-1.2Z" fill="#fff"/>',
+-  scales: '<rect x="3" y="30" width="7" height="6" rx="1.5" fill="#C7E9F0"/> <rect x="11" y="25" width="7" height="11" rx="1.5" fill="#7CCBF5"/> <rect x="19" y="19" width="7" height="17" rx="1.5" fill="#4BB6EC"/> <rect x="27" y="12" width="7" height="24" rx="1.5" fill="#3791BE"/> <ellipse cx="30.5" cy="7.5" rx="3.4" ry="2.6" transform="rotate(-20 30.5 7.5)" fill="#EC7FAE"/>',
+-  improv: '<path d="M20 3a12 12 0 0 0-7 21.8V28h14v-3.2A12 12 0 0 0 20 3Z" fill="#FFC93C"/> <path d="M20 3a12 12 0 0 1 7 21.8V28h-7Z" fill="#F2B632"/> <rect x="13" y="29.5" width="14" height="3" rx="1.5" fill="#3791BE"/><rect x="15" y="34" width="10" height="3" rx="1.5" fill="#3791BE"/> <ellipse cx="18" cy="19" rx="3" ry="2.3" transform="rotate(-20 18 19)" fill="#fff"/> <rect x="19.7" y="10.5" width="2" height="9" rx="1" fill="#fff"/> <path d="M21.7 10.5c2 .6 3.3 1.8 3.3 3.8-.8-.8-2-1.2-3.3-1.2Z" fill="#fff"/>',
+-  swap: '<rect x="3" y="6" width="15" height="20" rx="3" transform="rotate(-8 10.5 16)" fill="#EC7FAE"/> <g transform="rotate(-8 10.5 16)" fill="#fff"><rect x="6" y="10" width="9" height="1.6" rx=".8"/><rect x="6" y="14" width="9" height="1.6" rx=".8"/><rect x="6" y="18" width="6" height="1.6" rx=".8"/></g> <rect x="22" y="14" width="15" height="20" rx="3" transform="rotate(8 29.5 24)" fill="#4BB6EC"/> <g transform="rotate(8 29.5 24)" fill="#fff"><rect x="25" y="18" width="9" height="1.6" rx=".8"/><rect x="25" y="22" width="9" height="1.6" rx=".8"/><rect x="25" y="26" width="6" height="1.6" rx=".8"/></g> <path d="M21 5.5c5 0 9 2.6 10.6 7" stroke="#16658F" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M34.6 10.6l-2.4 4.4-4-3Z" fill="#16658F"/> <path d="M19 35c-5 0-9-2.6-10.6-7" stroke="#16658F" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M5.4 29.6l2.4-4.4 4 3Z" fill="#16658F"/>',
+-  polish: '<rect x="7" y="5" width="22" height="30" rx="4" fill="#fff"/> <path d="M7 9a4 4 0 0 1 4-4h18v6H7Z" fill="#C7E9F0"/> <g fill="#7CCBF5"><rect x="11" y="15" width="14" height="1.8" rx=".9"/><rect x="11" y="20" width="14" height="1.8" rx=".9"/><rect x="11" y="25" width="9" height="1.8" rx=".9"/></g> <path d="M30 17c.8 4 2.6 5.8 6.6 6.6-4 .8-5.8 2.6-6.6 6.6-.8-4-2.6-5.8-6.6-6.6 4-.8 5.8-2.6 6.6-6.6Z" fill="#FFC93C"/> <path d="M33 3c.4 2 1.3 2.9 3.3 3.3-2 .4-2.9 1.3-3.3 3.3-.4-2-1.3-2.9-3.3-3.3 2-.4 2.9-1.3 3.3-3.3Z" fill="#EC7FAE"/>',
+-  concert: '<rect x="3" y="4" width="34" height="5" rx="2" fill="#D65F93"/> <path d="M3 8h10c-1 8-3 16-6 22H3Z" fill="#EC7FAE"/><path d="M37 8H27c1 8 3 16 6 22h4Z" fill="#EC7FAE"/> <path d="M13 9l14 0-4 0" fill="none"/> <path d="M20 12l3 6.5h-6Z" fill="#FFE9A8" opacity=".9"/> <path d="M14 30l3-11.5h6L26 30Z" fill="#FFF3C4"/> <rect x="2" y="30" width="36" height="6" rx="2" fill="#3791BE"/> <circle cx="20" cy="25" r="2.6" fill="#FFC93C"/>',
+-  deep: '<circle cx="18" cy="22" r="15" fill="#4BB6EC"/><circle cx="18" cy="22" r="10.5" fill="#fff"/> <circle cx="18" cy="22" r="6" fill="#4BB6EC"/><circle cx="18" cy="22" r="2.4" fill="#fff"/> <rect x="17" y="12" width="2.6" height="20" rx="1.3" transform="rotate(45 18 22)" fill="#16658F"/> <path d="M30 4l1 5 5 1-4.5 4.5-5-1-1-5Z" fill="#EC7FAE"/>',
+-  plan: '<rect x="6" y="5" width="28" height="31" rx="5" fill="#fff"/> <rect x="14" y="2.5" width="12" height="6" rx="3" fill="#3791BE"/> <g fill="#2FA36B"><circle cx="13" cy="16" r="3.4"/><circle cx="13" cy="24" r="3.4"/><circle cx="13" cy="32" r="3.4" transform="translate(0 -1)"/></g> <g fill="#C7E9F0"><rect x="19" y="14.8" width="11" height="2.4" rx="1.2"/><rect x="19" y="22.8" width="11" height="2.4" rx="1.2"/><rect x="19" y="29.8" width="8" height="2.4" rx="1.2"/></g> <path d="M11.5 16l1 1 2-2M11.5 24l1 1 2-2M11.5 31l1 1 2-2" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+-  firstweek: '<path d="M8 31h24l-2.4 6.2a2 2 0 0 1-1.9 1.3H12.3a2 2 0 0 1-1.9-1.3Z" fill="#E3A672"/> <rect x="6" y="28" width="28" height="4.5" rx="2.2" fill="#C98A52"/> <rect x="18.8" y="14" width="2.4" height="15" rx="1.2" fill="#2FA36B"/> <path d="M20 18C20 10 14 5 4.5 6 4 14 10.5 19 20 18Z" fill="#EC7FAE"/> <path d="M20 15C20 7.5 25.5 3 35 3.5 35.5 11 29.5 15.5 20 15Z" fill="#4BB6EC"/> <path d="M20 18C16 15 11 11 8 8.5M20 15c3.5-2.6 8-6 11.5-8.6" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round" fill="none"/>',
+-}
+-
+-export default function QuestIcon({ type, size = 44 }: { type: QuestType; size?: number }) {
+-  return <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[type] ?? ICONS.together }} />
+-}
+diff --git a/src/components/friends/art.tsx b/src/components/friends/art.tsx
+index 922921b..8816f07 100644
+--- a/src/components/friends/art.tsx
++++ b/src/components/friends/art.tsx
+@@ -2,8 +2,7 @@ import { useId, type CSSProperties } from 'react'
+ import StreakFlame from '@/components/icons/StreakFlame'
+ 
+ /**
+- * The friends pages' drawings: the duet's split flame, the quest's chest
+- * and ring, flat stat icons, and the texture behind them (a fine grain and
++ * The friends pages' drawings: the duet's split flame, flat stat icons, and the texture behind them (a fine grain and
+  * a stave of notes). Blue is you, pink is your friend, everywhere.
+  */
+ 
+@@ -65,47 +64,6 @@ export function Pips({ left, of = 2, color = YOU }: { left: number; of?: number;
+   )
+ }
+ 
+-/** A quest's chest: shut while you work toward it, open with gold once it's done. */
+-export function Chest({ open, size = 120 }: { open?: boolean; size?: number }) {
+-  const id = useId().replace(/:/g, '')
+-  const g = (n: string) => `url(#${n}${id})`
+-  return (
+-    <svg width={size} height={size} viewBox="0 0 120 120" fill="none" aria-hidden>
+-      <defs>
+-        <linearGradient id={`wood${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#C77B3B" /><stop offset="1" stopColor="#8E4E1E" /></linearGradient>
+-        <linearGradient id={`lid${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#DB9050" /><stop offset="1" stopColor="#A65E26" /></linearGradient>
+-        <linearGradient id={`gold${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFE08A" /><stop offset="1" stopColor="#E9A92E" /></linearGradient>
+-        <linearGradient id={`beam${id}`} x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#FFE9A8" /><stop offset="1" stopColor="#FFE9A8" stopOpacity="0" /></linearGradient>
+-      </defs>
+-      <ellipse cx="60" cy="108" rx="44" ry="7" fill="rgba(90,50,10,.18)" />
+-      {open && <path d="M28 52 L60 6 L92 52Z" fill={g('beam')} opacity=".9" />}
+-      <rect x="18" y="56" width="84" height="48" rx="8" fill={g('wood')} />
+-      {open
+-        ? <><path d="M18 56 C 18 36, 102 36, 102 56Z" fill="#6E3A14" /><path d="M22 30 C 24 12, 96 12, 98 30 L 98 40 L 22 40Z" fill={g('lid')} transform="rotate(-8 60 40)" /><circle cx="44" cy="52" r="6" fill={g('gold')} /><circle cx="58" cy="48" r="7" fill={g('gold')} /><circle cx="74" cy="52" r="6" fill={g('gold')} /></>
+-        : <path d="M18 56 C 18 30, 102 30, 102 56Z" fill={g('lid')} />}
+-      <rect x="18" y="56" width="84" height="7" fill={g('gold')} />
+-      <rect x="34" y="40" width="7" height="64" fill={g('gold')} opacity=".95" /><rect x="79" y="40" width="7" height="64" fill={g('gold')} opacity=".95" />
+-      {!open && <><rect x="51" y="60" width="18" height="20" rx="4" fill={g('gold')} /><circle cx="60" cy="68" r="3" fill="#8E4E1E" /><rect x="59" y="69" width="2" height="6" fill="#8E4E1E" /></>}
+-    </svg>
+-  )
+-}
+-
+-/** A quest as one ring: your part in blue, theirs in pink after it (each 0 to 1 of the whole). */
+-export function QuestRing({ mine, theirs, size = 150 }: { mine: number; theirs: number; size?: number }) {
+-  const r = 62, c = 2 * Math.PI * r
+-  const a = Math.max(0, Math.min(1, mine)) * c
+-  const b = Math.max(0, Math.min(1 - mine, theirs)) * c
+-  return (
+-    <svg width={size} height={size} viewBox="0 0 150 150" aria-hidden>
+-      <circle cx="75" cy="75" r={r} stroke="var(--clay-line)" strokeWidth="14" fill="none" />
+-      {a > 0 && <circle cx="75" cy="75" r={r} stroke={YOU} strokeWidth="14" fill="none" strokeLinecap="round" strokeDasharray={`${a} ${c}`} transform="rotate(-90 75 75)" />}
+-      {b > 0 && <circle cx="75" cy="75" r={r} stroke={THEM} strokeWidth="14" fill="none" strokeLinecap="round" strokeDasharray={`${b} ${c}`} transform={`rotate(${-90 + (a / c) * 360} 75 75)`} />}
+-    </svg>
+-  )
+-}
+-
+-/* ── flat stat icons: filled shapes in the app's colours, no outlines ── */
+-
+ export function Stopwatch({ size = 38 }: { size?: number }) {
+   return (
+     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden>
+diff --git a/src/lib/firebase/__tests__/rules.friendsattack.test.ts b/src/lib/firebase/__tests__/rules.friendsattack.test.ts
+index f5fb75a..a12712c 100644
+--- a/src/lib/firebase/__tests__/rules.friendsattack.test.ts
++++ b/src/lib/firebase/__tests__/rules.friendsattack.test.ts
+@@ -162,11 +162,10 @@ describe('already held, kept held', () => {
+     await expect(F.accept('mia', 'ana')).rejects.toThrow(/gone/)
+     await expect(F.accept('mia', '../users/ana')).rejects.toThrow(/Who/)
+   })
+-  it('a non-friend cannot nudge, quest, duet or mark', async () => {
++  it('a non-friend cannot nudge or duet', async () => {
+     await user('ana'); await user('mia')
+-    for (const f of [F.nudge, F.questOptions, F.markQuest]) await expect(f('ana', 'mia')).rejects.toThrow(/not friends/)
++    await expect(F.nudge('ana', 'mia')).rejects.toThrow(/not friends/)
+     await expect(F.setDuet('ana', 'mia', true)).rejects.toThrow(/not friends/)
+-    await expect(F.startQuest('ana', 'mia', 'together')).rejects.toThrow(/not friends/)
+   })
+   it('an under-13 cannot make themselves older', async () => {
+     await user('kid', { birthYear: 2017 })
+diff --git a/src/lib/firebase/__tests__/rules.friendsserver.test.ts b/src/lib/firebase/__tests__/rules.friendsserver.test.ts
+index 43b39f3..6493e35 100644
+--- a/src/lib/firebase/__tests__/rules.friendsserver.test.ts
++++ b/src/lib/firebase/__tests__/rules.friendsserver.test.ts
+@@ -217,40 +217,3 @@ describe('nudges', () => {
+     expect(await F.nudge('ana', 'mia', { nowMs: NOW })).toMatchObject({ sent: false, reason: 'off' })
+   })
+ })
+-
+-describe('quests', () => {
+-  const mon = Date.UTC(2026, 11, 7, 12)
+-  it('offers one easy, one medium and one hard, the same for both', async () => {
+-    await user('ana'); await user('mia')
+-    await friends('ana', 'mia')
+-    const a = await F.questOptions('ana', 'mia', { nowMs: mon })
+-    expect(a.options.map((o) => o.type)).toHaveLength(3)
+-    expect((await F.questOptions('mia', 'ana', { nowMs: mon })).options).toEqual(a.options)
+-  })
+-
+-  it('starts a quest from the list, adds up the days, and refuses one not on it', async () => {
+-    await user('ana'); await user('mia')
+-    await friends('ana', 'mia')
+-    await practised('ana', ['2026-12-07', '2026-12-08'])
+-    await practised('mia', ['2026-12-08'])
+-    const { options } = await F.questOptions('ana', 'mia', { nowMs: mon })
+-    await expect(F.startQuest('ana', 'mia', 'nope', { nowMs: mon })).rejects.toThrow(/list/)
+-    const { quest } = await F.startQuest('ana', 'mia', options[0].type, { nowMs: mon })
+-    expect(quest).toMatchObject({ type: options[0].type, start: '2026-12-07', end: '2026-12-13', done: false })
+-    await F.syncDuets('ana', { nowMs: NOW })
+-    expect((await fr('ana_mia')).quest.score).toBeDefined()
+-  })
+-
+-  it('takes swap a piece on trust and rewards both once', async () => {
+-    await user('ana'); await user('mia')
+-    await friends('ana', 'mia')
+-    await store.doc('friendships/ana_mia').update({ quest: { type: 'swap', level: 'hard', start: '2026-12-07', end: '2026-12-13', members: ['ana', 'mia'], goal: 1, done: false } })
+-    await F.markQuest('ana', 'mia', { nowMs: NOW })
+-    expect((await fr('ana_mia')).quest.done).toBe(false)
+-    await F.markQuest('mia', 'ana', { nowMs: NOW })
+-    await F.markQuest('mia', 'ana', { nowMs: NOW })
+-    const q = (await fr('ana_mia')).quest
+-    expect(q).toMatchObject({ done: true, rewarded: true })
+-    for (const u of ['ana', 'mia']) expect((await store.doc(`friendState/${u}`).get()).data()).toMatchObject({ questFreezes: 0, questBadges: { quest: 1 } })
+-  })
+-})
+diff --git a/src/lib/firebase/friends.ts b/src/lib/firebase/friends.ts
+index 032614d..2b2bd2f 100644
+--- a/src/lib/firebase/friends.ts
++++ b/src/lib/firebase/friends.ts
+@@ -5,7 +5,6 @@ import {
+ } from 'firebase/firestore'
+ import { auth, db } from './config'
+ import { apiUrl } from '@/lib/native'
+-import type { QuestType } from '@/lib/friends/quests'
+ import type { FriendCard, FriendMessage, FriendPerson, FriendPrefs, FriendRequest, Friendship, Reaction } from '@/types'
+ 
+ /**
+@@ -50,10 +49,6 @@ export const ignoreRequest = (from: string) => call('ignore', { from })
+ export const cancelRequest = (to: string) => call('cancel', { to })
+ export interface NudgeResult { sent: boolean; reason?: 'off' | 'later' | 'done' | 'already' | 'wait' | 'daily'; left?: number; next?: string }
+ export const nudgeFriend = (friend: string) => call<NudgeResult>('nudge', { friend })
+-export interface QuestOption { type: QuestType; goal?: number; goals?: Record<string, number>; for?: string }
+-export const questOptions = (friend: string) => call<{ options: QuestOption[] }>('quests', { friend }).then((r) => r.options)
+-export const startQuest = (friend: string, type: QuestType) => call('quest', { friend, type })
+-export const markQuest = (friend: string) => call('questMark', { friend })
+ export const reportFriend = (friend: string, reason: string) => call('report', { friend, reason })
+ 
+ /** Tell the other person, by push. Never in the way: a failure is ignored. */
+diff --git a/src/lib/friends/__tests__/quests.test.ts b/src/lib/friends/__tests__/quests.test.ts
+deleted file mode 100644
+index 3a09ef2..0000000
+--- a/src/lib/friends/__tests__/quests.test.ts
++++ /dev/null
+@@ -1,126 +0,0 @@
+-import { describe, expect, it } from 'vitest'
+-import {
+-  QUESTS, LEVELS, eligible, weeklyDraw, questGoals, questProgress, questShares, questOf, questRow, questText, togetherGoal, type Quest, type QuestCtx,
+-} from '../quests'
+-
+-const A = 'a', B = 'b'
+-const base: QuestCtx = { today: '2026-12-17', members: [A, B], minutes: { a: {}, b: {} }, since: '2026-10-01T00:00:00Z', duet: { on: true, count: 4, best: 4 } }
+-const quest = (type: Quest['type'], extra: Partial<Quest> = {}): Quest => ({
+-  type, level: QUESTS[type].level, start: '2026-12-14', end: '2026-12-20', members: [A, B], goal: QUESTS[type].goal, done: false, ...extra,
+-})
+-const sess = (date: string, minutes: number, more: Record<string, unknown> = {}) => ({ date, minutes, durationMinutes: minutes, category: 'Repertoire', start: Date.parse(`${date}T17:00:00Z`), ...more })
+-
+-describe('the bank', () => {
+-  it('has 20 quests, every one with a level, a kind and a title', () => {
+-    expect(Object.keys(QUESTS)).toHaveLength(20)
+-    for (const q of Object.values(QUESTS)) {
+-      expect(LEVELS).toContain(q.level)
+-      expect(['sum', 'each', 'joint', 'for']).toContain(q.kind)
+-      expect(q.title.length).toBeGreaterThan(3)
+-    }
+-  })
+-})
+-
+-describe('the weekly draw', () => {
+-  it('is one easy, one medium, one hard', () => {
+-    const d = weeklyDraw('a_b', '2026-12-14', eligible(base))
+-    expect(d.map((t) => QUESTS[t].level)).toEqual(['easy', 'medium', 'hard'])
+-  })
+-  it('is the same for both friends all week, and changes week to week', () => {
+-    const e = eligible(base)
+-    expect(weeklyDraw('a_b', '2026-12-14', e)).toEqual(weeklyDraw('a_b', '2026-12-14', e))
+-    const weeks = new Set(['2026-12-07', '2026-12-14', '2026-12-21', '2026-12-28', '2027-01-04'].map((w) => weeklyDraw('a_b', w, e).join()))
+-    expect(weeks.size).toBeGreaterThan(1)
+-  })
+-  it('leaves out quests that do not fit, and recent ones', () => {
+-    const e = eligible({ ...base, recent: ['together'] })
+-    for (const t of ['firstweek', 'relight', 'welcome', 'concert', 'together']) expect(e).not.toContain(t)
+-    expect(eligible({ ...base, since: '2026-12-10T00:00:00Z' })).toContain('firstweek')
+-    expect(eligible({ ...base, duet: { on: true, count: 0, best: 9 } })).toContain('relight')
+-    expect(eligible({ ...base, concert: true })).toContain('concert')
+-    expect(eligible({ ...base, minutes: { a: { '2026-12-02': 20 }, b: { '2026-12-16': 20 } } })).toContain('welcome')
+-  })
+-})
+-
+-describe('goals', () => {
+-  it('sets minutes together from the usual weeks, within 60 to 600', () => {
+-    expect(togetherGoal({}, {}, '2026-12-17')).toBe(60)
+-    expect(togetherGoal({ '2026-12-10': 200 }, { '2026-12-12': 200 }, '2026-12-17')).toBe(220)
+-  })
+-  it('gives each friend their own goal for ownbest and even', () => {
+-    const ctx = { ...base, minutes: { a: { '2026-12-12': 100 }, b: {} } }
+-    expect(questGoals('ownbest', ctx).goals).toEqual({ a: 101, b: 20 })
+-    expect(questGoals('welcome', { ...base, minutes: { a: {}, b: { '2026-12-16': 30 } } }).for).toBe(A)
+-  })
+-})
+-
+-describe('progress', () => {
+-  it('adds both friends’ minutes for minutes together', () => {
+-    const q = questProgress(quest('together', { goal: 60 }), { a: { minutes: { '2026-12-14': 30, '2026-12-01': 99 } }, b: { minutes: { '2026-12-15': 30 } } })
+-    expect(q.score).toMatchObject({ a: 30, b: 30 })
+-    expect(q.done).toBe(true)
+-    expect(questShares(q, A, B)).toEqual({ mine: 0.5, theirs: 0.5, total: 1 })
+-  })
+-  it('counts only days both played 10+ minutes for same-day streak', () => {
+-    const q = questProgress(quest('sameday'), { a: { minutes: { '2026-12-14': 20, '2026-12-15': 20, '2026-12-16': 5 } }, b: { minutes: { '2026-12-14': 20, '2026-12-16': 20 } } })
+-    expect(q.score?.both).toBe(1)
+-    expect(q.done).toBe(false)
+-  })
+-  it('needs both friends to reach their own goal for each-quests', () => {
+-    const p = { a: { minutes: {}, sessions: [sess('2026-12-14', 35), sess('2026-12-15', 30), sess('2026-12-16', 40)] }, b: { minutes: {}, sessions: [sess('2026-12-14', 45)] } }
+-    const q = questProgress(quest('deep'), p)
+-    expect(q.score).toMatchObject({ a: 3, b: 1 })
+-    expect(q.done).toBe(false)
+-  })
+-  it('reads time of day in each friend’s own zone for the morning club', () => {
+-    const early = (d: string) => sess(d, 20, { start: Date.parse(`${d}T07:30:00Z`) })
+-    const q = questProgress(quest('early'), { a: { sessions: [early('2026-12-14'), early('2026-12-15'), early('2026-12-16')], tz: 0 }, b: { sessions: [early('2026-12-14')], tz: 120 } })
+-    expect(q.score).toMatchObject({ a: 3, b: 0 })
+-  })
+-  it('counts practice types between both for fill the wheel', () => {
+-    const p = { a: { sessions: [sess('2026-12-14', 30, { categoryMinutes: { Scales: 10, Technique: 10, 'Sight Reading': 10 } })] }, b: { sessions: [sess('2026-12-15', 20, { category: 'Improvisation' })] } }
+-    expect(questProgress(quest('wheel'), p).score?.both).toBe(4)
+-  })
+-  it('finds sessions started within the same hour', () => {
+-    const at = (d: string, h: string) => sess(d, 20, { start: Date.parse(`${d}T${h}:00Z`) })
+-    const p = { a: { sessions: [at('2026-12-14', '17:00'), at('2026-12-15', '09:00')] }, b: { sessions: [at('2026-12-14', '17:40'), at('2026-12-15', '12:00')] } }
+-    expect(questProgress(quest('samehour'), p).score?.both).toBe(1)
+-  })
+-  it('takes swap a piece on trust', () => {
+-    const q = questProgress(quest('swap', { marked: { a: true, b: true } }), { a: {}, b: {} })
+-    expect(q.done).toBe(true)
+-  })
+-  it('ignores days outside the quest', () => {
+-    const q = questProgress(quest('little'), { a: { minutes: { '2026-12-13': 30, '2026-12-21': 30 } }, b: { minutes: {} } })
+-    expect(q.score?.a).toBe(0)
+-  })
+-})
+-
+-it('reads a quest from before the bank as minutes together', () => {
+-  const q = questOf({ members: [A, B], quest: { week: '2026-12-14', goal: 200, minutes: { a: 40 }, done: false } })
+-  expect(q).toMatchObject({ type: 'together', start: '2026-12-14', end: '2026-12-20', goal: 200, score: { a: 40 } })
+-})
+-
+-it('puts a quest in words, for either friend', () => {
+-  expect(questText('sameday', 5)).toBe('Both play on 5 of the 7 days')
+-  expect(questText('welcome', 3, 'Mia')).toBe('Mia plays on 3 days')
+-  expect(questText('welcome', 3, 'You')).toBe('You play on 3 days')
+-})
+-
+-describe('each friend’s row', () => {
+-  it('fills with their own part of an each-quest, and stops at full', () => {
+-    const q = quest('deep', { score: { a: 2, b: 5 } })
+-    expect(questRow(q, A)).toEqual({ n: 2, goal: 3, fill: 2 / 3 })
+-    expect(questRow(q, B)?.fill).toBe(1)
+-  })
+-  it('shows the shared count on both rows of a joint quest', () => {
+-    const q = quest('sameday', { score: { a: 0, b: 0, both: 2 } })
+-    expect(questRow(q, A)).toEqual({ n: 2, goal: 5, fill: 0.4 })
+-    expect(questRow(q, B)).toEqual(questRow(q, A))
+-  })
+-  it('is empty for the friend a welcome-back quest isn’t about', () => {
+-    const q = quest('welcome', { for: B, score: { a: 4, b: 1 } })
+-    expect(questRow(q, A)).toBeNull()
+-    expect(questRow(q, B)?.n).toBe(1)
+-  })
+-})
+diff --git a/src/lib/friends/quests.d.ts b/src/lib/friends/quests.d.ts
+deleted file mode 100644
+index 3da8afe..0000000
+--- a/src/lib/friends/quests.d.ts
++++ /dev/null
+@@ -1,61 +0,0 @@
+-export type QuestType =
+-  | 'together' | 'sameday' | 'samehour' | 'firstweek' | 'little' | 'weekend' | 'early' | 'ownbest' | 'even'
+-  | 'relight' | 'welcome' | 'wheel' | 'sight' | 'scales' | 'improv' | 'polish' | 'concert' | 'swap' | 'deep' | 'plan'
+-export type QuestLevel = 'easy' | 'medium' | 'hard'
+-export type QuestKind = 'sum' | 'each' | 'joint' | 'for'
+-
+-export interface QuestDef { level: QuestLevel; kind: QuestKind; unit: string; goal?: number; trust?: boolean; title: string; text: string }
+-
+-/** friendships/{pair}.quest — written only by the server. */
+-export interface Quest {
+-  type: QuestType
+-  level: QuestLevel
+-  /** First and last day, by the starter's calendar; 7 days. */
+-  start: string
+-  end: string
+-  members: [string, string]
+-  by?: string
+-  at?: string
+-  goal?: number
+-  goals?: Record<string, number>
+-  /** A 'for' quest: the friend it's for. */
+-  for?: string
+-  score?: Record<string, number>
+-  done: boolean
+-  rewarded?: boolean
+-  /** Swap a piece: who has said they learned it. */
+-  marked?: Record<string, boolean>
+-}
+-
+-export interface QuestCtx {
+-  today: string
+-  members: [string, string]
+-  minutes: Record<string, Record<string, number>>
+-  since?: string
+-  duet?: { on: boolean; count?: number; best?: number }
+-  concert?: boolean
+-  recent?: string[]
+-}
+-
+-export const QUEST_DAYS: number
+-export const QUESTS_MAX: number
+-export const QUEST_FREEZES_PER_MONTH: number
+-export const FRESH_DAYS: number
+-export const SWAP_HOURS: number
+-export const REWARD: Record<QuestLevel, { freezes: number; badge: 'quest' | 'gold' | null }>
+-export const QUESTS: Record<QuestType, QuestDef>
+-export const LEVELS: QuestLevel[]
+-export function questText(type: QuestType, goal: number, friendName?: string): string
+-export function mondayOf(day: string): string
+-export function usualWeek(minutes: Record<string, number> | undefined, today: string): number
+-export function togetherGoal(a: Record<string, number> | undefined, b: Record<string, number> | undefined, today: string): number
+-export function eligible(ctx: QuestCtx): QuestType[]
+-export function weeklyDraw(pair: string, week: string, types: QuestType[]): QuestType[]
+-export function questGoals(type: QuestType, ctx: QuestCtx): { goal?: number; goals?: Record<string, number>; for?: string }
+-export function questProgress(quest: Quest, practice: Record<string, { minutes?: Record<string, number>; sessions?: unknown[]; tz?: number }>): Quest
+-export function goalFor(quest: Quest, uid: string): number
+-export function questRow(quest: Quest, who: string): { n: number; goal: number; fill: number } | null
+-export function isDone(quest: Quest, score: Record<string, number>): boolean
+-export function questShares(quest: Quest, uid: string, friend: string): { mine: number; theirs: number; total: number }
+-export function questRunning(quest: Quest | null | undefined, today: string): boolean
+-export function questOf(f: { quest?: unknown; members: [string, string] } | null | undefined): Quest | null
+diff --git a/src/lib/friends/quests.js b/src/lib/friends/quests.js
+deleted file mode 100644
+index 89e7f3e..0000000
+--- a/src/lib/friends/quests.js
++++ /dev/null
+@@ -1,322 +0,0 @@
+-/**
+- * Friend quests — the bank, the weekly draw and how far a quest has got.
+- *
+- * Shared by the app and the server (api/_lib/friends.js, the only thing
+- * that writes a quest), like duet.js beside it: plain JavaScript, types in
+- * quests.d.ts, no imports but duet.js.
+- *
+- * A quest runs 7 days from the day it starts, each friend's days by their
+- * own calendar. Progress is counted only from timer sessions the league
+- * server has checked (creditedSessions), so it cannot be typed in. Frozen
+- * days don't count: a freeze saves a duet, not a quest day. Swap a piece
+- * is the one quest the app can't check; it is on trust, and pays a badge
+- * but no freezes.
+- *
+- * Three kinds of goal:
+- *   sum    — both friends add to one total (minutes together)
+- *   each   — each friend has their own goal (goals[uid], or goal)
+- *   joint  — one count only the two together make (days both played)
+- *   for    — only one friend's count (welcoming a friend back)
+- */
+-import { addDays, DUET_MIN } from './duet.js'
+-
+-export const QUEST_DAYS = 7
+-/** Quests one student can run at once, across all their friends. */
+-export const QUESTS_MAX = 3
+-/** Freezes quests can earn one student in a calendar month. */
+-export const QUEST_FREEZES_PER_MONTH = 4
+-/** A quest done in the last this-many days isn't drawn again. */
+-export const FRESH_DAYS = 21
+-/** Hours after starting when either friend can still swap the quest, if nobody has played. */
+-export const SWAP_HOURS = 24
+-
+-/** Freezes each, and the badge, by level. */
+-export const REWARD = {
+-  easy: { freezes: 1, badge: null },
+-  medium: { freezes: 1, badge: 'quest' },
+-  hard: { freezes: 2, badge: 'gold' },
+-}
+-
+-/**
+- * The bank. `text` is the goal as one line ({n} is the number, {friend}
+- * the friend, for a 'for' quest the one coming back).
+- */
+-export const QUESTS = {
+-  together: { level: 'medium', kind: 'sum', unit: 'min', title: 'Minutes together', text: '{n} min between you' },
+-  sameday: { level: 'medium', kind: 'joint', unit: 'days', goal: 5, title: 'Same-day streak', text: 'Both play on {n} of the 7 days' },
+-  samehour: { level: 'hard', kind: 'joint', unit: 'times', goal: 3, title: 'Same hour', text: 'Both start a session within the same hour, {n} times' },
+-  firstweek: { level: 'easy', kind: 'joint', unit: 'days', goal: 3, title: 'First week', text: 'Both play on {n} of the 7 days' },
+-  little: { level: 'medium', kind: 'each', unit: 'days', goal: 6, title: 'Little and often', text: 'Each play 10+ minutes on {n} days' },
+-  weekend: { level: 'easy', kind: 'joint', unit: 'days', goal: 2, title: 'Weekend jam', text: 'Both play on Saturday and Sunday' },
+-  early: { level: 'hard', kind: 'each', unit: 'days', goal: 3, title: 'Morning club', text: 'Each play before 9 AM on {n} days' },
+-  ownbest: { level: 'medium', kind: 'each', unit: 'min', title: 'Your own best', text: 'Each beat your own minutes from last week' },
+-  even: { level: 'easy', kind: 'each', unit: 'min', title: 'Even halves', text: 'Each play 3/4 of your usual week' },
+-  relight: { level: 'easy', kind: 'joint', unit: 'days', goal: 3, title: 'Light it again', text: 'Both play {n} days in a row' },
+-  welcome: { level: 'easy', kind: 'for', unit: 'days', goal: 3, title: 'Welcome back', text: '{friend} plays on {n} days' },
+-  wheel: { level: 'medium', kind: 'joint', unit: 'types', goal: 7, title: 'Fill the wheel', text: 'Between you, practise all {n} types' },
+-  sight: { level: 'medium', kind: 'sum', unit: 'min', goal: 60, title: 'Sight-reading sprint', text: '{n} min of sight reading between you' },
+-  scales: { level: 'medium', kind: 'each', unit: 'days', goal: 4, title: 'Scale ladder', text: 'Each do scales on {n} days' },
+-  improv: { level: 'easy', kind: 'each', unit: 'min', goal: 20, title: 'Make it up', text: 'Each improvise for {n} minutes' },
+-  polish: { level: 'hard', kind: 'each', unit: 'min', goal: 90, title: 'Polish one piece', text: 'Each put {n} min into one piece' },
+-  concert: { level: 'hard', kind: 'each', unit: 'days', goal: 5, title: 'Concert week', text: 'Each play your pieces on {n} days' },
+-  swap: { level: 'hard', kind: 'each', unit: 'done', goal: 1, trust: true, title: 'Swap a piece', text: 'Each learn 8 bars of the other’s piece' },
+-  deep: { level: 'hard', kind: 'each', unit: 'sessions', goal: 3, title: 'Deep focus', text: 'Each do {n} sessions of 30+ minutes' },
+-  plan: { level: 'medium', kind: 'each', unit: 'sessions', goal: 3, title: 'Plan it, do it', text: 'Each finish {n} sessions with every plan step ticked' },
+-}
+-
+-export const LEVELS = ['easy', 'medium', 'hard']
+-const CATEGORIES = ['Scales', 'Technique', 'Sight Reading', 'Repertoire', 'Memorization', 'Ear Training', 'Improvisation']
+-
+-/** The goal as one line, ready to show. */
+-export function questText(type, goal, friendName = 'Your friend') {
+-  const q = QUESTS[type]
+-  if (!q) return ''
+-  const text = friendName === 'You' ? q.text.replace('{friend} plays', 'You play') : q.text
+-  return text.replace('{n}', String(goal)).replace('{friend}', friendName)
+-}
+-
+-/** Monday of a day's week. */
+-export function mondayOf(day) {
+-  const dow = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7
+-  return addDays(day, -dow)
+-}
+-
+-/* ── facts about the two friends, for the draw and the goals ───────── */
+-
+-function sumDays(minutes, from, to) {
+-  let n = 0
+-  for (const [d, m] of Object.entries(minutes || {})) if (d >= from && d <= to) n += m
+-  return n
+-}
+-
+-/** A friend's usual week: their timer minutes over the last 14 days, halved. */
+-export function usualWeek(minutes, today) {
+-  return Math.round(sumDays(minutes, addDays(today, -14), addDays(today, -1)) / 2)
+-}
+-
+-/** Minutes together for a week: a bit more than the two usually play, in tens. */
+-export function togetherGoal(a, b, today) {
+-  const weekly = Math.round(((usualWeek(a, today) + usualWeek(b, today)) * 1.1) / 10) * 10
+-  return Math.max(60, Math.min(600, weekly))
+-}
+-
+-/**
+- * Which quests make sense for these two right now. `ctx`:
+- *   today, members [a, b], minutes { uid: { day: min } } (verified),
+- *   since (friendship start, ISO), duet { on, count, best },
+- *   concert (either has a performance in the next 14 days),
+- *   recent [type] (done or started in the last FRESH_DAYS days)
+- */
+-export function eligible(ctx) {
+-  const { today, members, minutes, since, duet, concert, recent = [] } = ctx
+-  const ageDays = since ? Math.floor((Date.parse(`${today}T12:00:00Z`) - Date.parse(since)) / 86_400_000) : 99
+-  const away = members.filter((u) => sumDays(minutes[u], addDays(today, -7), addDays(today, -1)) === 0
+-    && sumDays(minutes[u], addDays(today, -21), addDays(today, -8)) > 0)
+-  const ok = {
+-    firstweek: ageDays < 14,
+-    relight: Boolean(duet?.on) && (duet.count ?? 0) === 0 && (duet.best ?? 0) >= 2,
+-    welcome: away.length === 1,
+-    concert: Boolean(concert),
+-  }
+-  return Object.keys(QUESTS).filter((t) => (ok[t] ?? true) && !recent.includes(t))
+-}
+-
+-/** A number from a string, the same every time: the week's draw is the same for both friends. */
+-function seeded(s) {
+-  let h = 2166136261
+-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) }
+-  return () => {
+-    h = Math.imul(h ^ (h >>> 15), 2246822507)
+-    h = Math.imul(h ^ (h >>> 13), 3266489909)
+-    h ^= h >>> 16
+-    return (h >>> 0) / 4294967296
+-  }
+-}
+-
+-/** This week's three: one of each level, at random, the same for both friends all week. */
+-export function weeklyDraw(pair, week, types) {
+-  const rand = seeded(`${pair}:${week}`)
+-  const out = []
+-  for (const level of LEVELS) {
+-    const pool = types.filter((t) => QUESTS[t]?.level === level).sort()
+-    if (pool.length) out.push(pool[Math.floor(rand() * pool.length)])
+-  }
+-  return out
+-}
+-
+-/** A new quest's goals. `ctx` as for eligible(), and `type`. */
+-export function questGoals(type, ctx) {
+-  const q = QUESTS[type]
+-  const { today, members, minutes } = ctx
+-  if (type === 'together') return { goal: togetherGoal(minutes[members[0]], minutes[members[1]], today) }
+-  if (type === 'ownbest') {
+-    return { goals: Object.fromEntries(members.map((u) => [u, Math.max(20, sumDays(minutes[u], addDays(today, -7), addDays(today, -1)) + 1)])) }
+-  }
+-  if (type === 'even') {
+-    return { goals: Object.fromEntries(members.map((u) => [u, Math.max(20, Math.round((usualWeek(minutes[u], today) * 0.75) / 5) * 5)])) }
+-  }
+-  if (type === 'welcome') {
+-    const away = members.find((u) => sumDays(minutes[u], addDays(today, -7), addDays(today, -1)) === 0)
+-    return { goal: q.goal, for: away ?? members[0] }
+-  }
+-  return { goal: q.goal }
+-}
+-
+-/* ── progress ──────────────────────────────────────────────────────── */
+-
+-const inWindow = (d, quest) => d >= quest.start && d <= quest.end
+-
+-/** A session's minutes by practice type, scaled to what was credited. */
+-function byCategory(s) {
+-  const raw = s.categoryMinutes && Object.keys(s.categoryMinutes).length ? s.categoryMinutes : { [s.category]: s.durationMinutes ?? s.minutes }
+-  const total = Object.values(raw).reduce((n, m) => n + (Number(m) || 0), 0) || 1
+-  const k = Math.min(1, (s.minutes ?? total) / total)
+-  const out = {}
+-  for (const [c, m] of Object.entries(raw)) out[c] = (Number(m) || 0) * k
+-  return out
+-}
+-
+-function byPiece(s) {
+-  const raw = s.pieceMinutes && Object.keys(s.pieceMinutes).length ? s.pieceMinutes : s.pieceName ? { [s.pieceName]: s.durationMinutes ?? s.minutes } : {}
+-  const total = Object.values(raw).reduce((n, m) => n + (Number(m) || 0), 0) || 1
+-  const k = Math.min(1, (s.minutes ?? total) / total)
+-  const out = {}
+-  for (const [p, m] of Object.entries(raw)) out[p] = (Number(m) || 0) * k
+-  return out
+-}
+-
+-/** Days in the window a friend played DUET_MIN+ timer minutes, by their own calendar. */
+-function playedDays(p, quest) {
+-  return Object.entries(p.minutes || {}).filter(([d, m]) => inWindow(d, quest) && m >= DUET_MIN).map(([d]) => d).sort()
+-}
+-
+-/** One friend's own count, for 'each', 'sum' and 'for' quests. */
+-function own(type, p, quest, uid) {
+-  const sessions = (p.sessions || []).filter((s) => inWindow(s.date, quest))
+-  const cat = (name) => sessions.reduce((n, s) => n + (byCategory(s)[name] || 0), 0)
+-  const daysWith = (name) => new Set(sessions.filter((s) => (byCategory(s)[name] || 0) > 0).map((s) => s.date)).size
+-  switch (type) {
+-    case 'together': case 'ownbest': case 'even':
+-      return Object.entries(p.minutes || {}).reduce((n, [d, m]) => (inWindow(d, quest) ? n + m : n), 0)
+-    case 'little': case 'welcome':
+-      return playedDays(p, quest).length
+-    case 'early':
+-      return new Set(sessions.filter((s) => Number.isFinite(s.start) && new Date(s.start + (p.tz || 0) * 60_000).getUTCHours() < 9).map((s) => s.date)).size
+-    case 'sight': return Math.round(cat('Sight Reading'))
+-    case 'scales': return daysWith('Scales')
+-    case 'improv': return Math.round(cat('Improvisation'))
+-    case 'concert': return daysWith('Repertoire')
+-    case 'polish': {
+-      const pieces = {}
+-      for (const s of sessions) for (const [k, m] of Object.entries(byPiece(s))) pieces[k] = (pieces[k] || 0) + m
+-      return Math.round(Math.max(0, ...Object.values(pieces)))
+-    }
+-    case 'deep': return sessions.filter((s) => s.minutes >= 30).length
+-    case 'plan': return sessions.filter((s) => s.plan?.items?.length && s.plan.items.every((i) => i.done)).length
+-    case 'swap': return quest.marked?.[uid] ? 1 : 0
+-    default: return 0
+-  }
+-}
+-
+-/** The count only the two together make, for 'joint' quests. */
+-function joint(type, a, b, quest) {
+-  const da = playedDays(a, quest), db = new Set(playedDays(b, quest))
+-  const both = da.filter((d) => db.has(d))
+-  switch (type) {
+-    case 'sameday': case 'firstweek': return both.length
+-    case 'weekend': {
+-      const sat = both.some((d) => new Date(`${d}T12:00:00Z`).getUTCDay() === 6)
+-      const sun = both.some((d) => new Date(`${d}T12:00:00Z`).getUTCDay() === 0)
+-      return (sat ? 1 : 0) + (sun ? 1 : 0)
+-    }
+-    case 'relight': {
+-      let best = 0, run = 0, prev = ''
+-      for (const d of both) { run = prev && addDays(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d }
+-      return best
+-    }
+-    case 'samehour': {
+-      const sa = (a.sessions || []).filter((s) => inWindow(s.date, quest) && Number.isFinite(s.start))
+-      const sb = (b.sessions || []).filter((s) => inWindow(s.date, quest) && Number.isFinite(s.start))
+-      const days = new Set()
+-      for (const x of sa) if (sb.some((y) => Math.abs(x.start - y.start) <= 3_600_000)) days.add(x.date)
+-      return days.size
+-    }
+-    case 'wheel': {
+-      const seen = new Set()
+-      for (const p of [a, b]) for (const s of p.sessions || []) if (inWindow(s.date, quest)) for (const [c, m] of Object.entries(byCategory(s))) if (m > 0 && CATEGORIES.includes(c)) seen.add(c)
+-      return seen.size
+-    }
+-    default: return 0
+-  }
+-}
+-
+-/**
+- * Where a quest stands. `practice[uid]` is { minutes: { day: min },
+- * sessions: credited timer sessions, tz }. Returns the quest with fresh
+- * `score` ({ uid: n }, plus `both` for joint quests) and `done`.
+- */
+-export function questProgress(quest, practice) {
+-  const q = QUESTS[quest.type]
+-  if (!q) return quest
+-  const [a, b] = quest.members
+-  const pa = practice[a] || {}, pb = practice[b] || {}
+-  const score = { [a]: own(quest.type, pa, quest, a), [b]: own(quest.type, pb, quest, b) }
+-  if (q.kind === 'joint') score.both = joint(quest.type, pa, pb, quest)
+-  return { ...quest, score, done: Boolean(quest.done) || isDone(quest, score) }
+-}
+-
+-/** A quest's goal for one friend. */
+-export const goalFor = (quest, uid) => quest.goals?.[uid] ?? quest.goal ?? 0
+-
+-export function isDone(quest, score) {
+-  const q = QUESTS[quest.type]
+-  if (!q) return false
+-  const [a, b] = quest.members
+-  if (q.kind === 'sum') return score[a] + score[b] >= quest.goal
+-  if (q.kind === 'joint') return (score.both ?? 0) >= quest.goal
+-  if (q.kind === 'for') return (score[quest.for] ?? 0) >= quest.goal
+-  return score[a] >= goalFor(quest, a) && score[b] >= goalFor(quest, b)
+-}
+-
+-/**
+- * How far along, 0 to 1, and each friend's share of the ring: for a sum,
+- * their minutes over the goal; for each, their part of both goals; for
+- * joint and for, the one count.
+- */
+-export function questShares(quest, uid, friend) {
+-  const q = QUESTS[quest.type]
+-  const s = quest.score || {}
+-  const c = (n) => Math.max(0, Math.min(1, n))
+-  if (!q) return { mine: 0, theirs: 0, total: 0 }
+-  if (q.kind === 'sum') { const g = Math.max(1, quest.goal); const m = c((s[uid] || 0) / g); const t = c(Math.min(1 - m, (s[friend] || 0) / g)); return { mine: m, theirs: t, total: m + t } }
+-  if (q.kind === 'each') { const m = c((s[uid] || 0) / Math.max(1, goalFor(quest, uid))) / 2; const t = c((s[friend] || 0) / Math.max(1, goalFor(quest, friend))) / 2; return { mine: m, theirs: t, total: m + t } }
+-  const n = q.kind === 'joint' ? s.both || 0 : s[quest.for] || 0
+-  const total = c(n / Math.max(1, quest.goal))
+-  return { mine: total / 2, theirs: total / 2, total }
+-}
+-
+-/**
+- * One friend's row on the quest card: their count, the goal it fills
+- * toward, and how full, 0 to 1. A joint quest only has the count the two
+- * make together, so both rows show it; null when the quest isn't theirs.
+- */
+-export function questRow(quest, who) {
+-  const q = QUESTS[quest.type]
+-  if (!q || (q.kind === 'for' && quest.for !== who)) return null
+-  const n = (q.kind === 'joint' ? quest.score?.both : quest.score?.[who]) ?? 0
+-  const goal = goalFor(quest, who)
+-  return { n, goal, fill: Math.max(0, Math.min(1, n / Math.max(1, goal))) }
+-}
+-
+-/** Is a quest still running on `today` (the caller's own day)? */
+-export const questRunning = (quest, today) => Boolean(quest?.type) && today <= quest.end
+-
+-/** A friendship's quest in today's shape: one from before the bank was a week of minutes together. */
+-export function questOf(f) {
+-  const q = f?.quest
+-  if (!q) return null
+-  if (q.type) return q
+-  if (!q.week) return null
+-  const m = q.minutes || {}
+-  return { type: 'together', level: 'medium', start: q.week, end: addDays(q.week, 6), goal: q.goal, members: f.members, score: { ...m }, done: Boolean(q.done) }
+-}
+diff --git a/src/lib/notify/copy.js b/src/lib/notify/copy.js
+index ffccb08..f76fd43 100644
+--- a/src/lib/notify/copy.js
++++ b/src/lib/notify/copy.js
+@@ -169,10 +169,6 @@ export const COPY = {
+     ['A nudge from {friend} 👋', 'Practise today and start a duet streak.'],
+     ['{friend} wants to practise with you', '10 minutes today makes day 1.'],
+   ] },
+-  'friend-quest': { cat: 'friends', mood: 'Excited', to: '/student/friends', exempt: true, lines: [
+-    ['{friend} started a quest with you 🎯', '{quest}.'],
+-    ['New quest with {friend}', '{quest}. You have 7 days.'],
+-  ] },
+   'duet-milestone': { cat: 'friends', mood: 'Celebrate', to: '/student/friends', lines: [
+     ['{count} days with {friend}! 🔥', 'Your duet streak just hit {count}.'],
+     ['Duet milestone: {count} days', 'You and {friend} kept it going 🎉'],
+diff --git a/src/pages/student/DuetPage.tsx b/src/pages/student/DuetPage.tsx
+index 1830f8b..d99d3c4 100644
+--- a/src/pages/student/DuetPage.tsx
++++ b/src/pages/student/DuetPage.tsx
+@@ -3,7 +3,6 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
+ import { Bell, Check, ChevronLeft, MessageCircle, MoreHorizontal } from 'lucide-react'
+ import StreakFlame from '@/components/icons/StreakFlame'
+ import ConfirmSheet from '@/components/ui/ConfirmSheet'
+-import QuestCard from '@/components/friends/QuestCard'
+ import Modal from '@/components/ui/Modal'
+ import { BigButton, Chip, Face, alreadyNudged, dim, duetView, firstOf, ink, nudgeAgain, nudgeLeft } from '@/components/friends/bits'
+ import { FreezeArt, Grain, Pips, SplitFlame, Staff, Stopwatch, TrophyArt, WASH, card } from '@/components/friends/art'
+@@ -158,7 +157,6 @@ export default function DuetPage() {
+         ))}
+       </div>
+ 
+-      <div className="relative mt-3"><QuestCard f={f} friend={friend} /></div>
+ 
+       {said && <p className="relative mt-3 text-center text-[13px]" style={{ color: dim }}>{said}</p>}
+       {nudge.sheet}
+diff --git a/src/pages/student/FriendsPage.tsx b/src/pages/student/FriendsPage.tsx
+index bc5d2c2..19a3647 100644
+--- a/src/pages/student/FriendsPage.tsx
++++ b/src/pages/student/FriendsPage.tsx
+@@ -10,9 +10,7 @@ import InviteSheet from '@/components/friends/InviteSheet'
+ import { AddByIdSheet, AddMenu, RequestsSheet, ScanSheet, type AddWhat } from '@/components/friends/AddFriends'
+ import FeedCard from '@/components/friends/FeedCard'
+ import { Chip, Face, alreadyNudged, dim, duetView, firstOf, ink, nudgeAgain, nudgeLeft, nudgeSaid, type DuetView } from '@/components/friends/bits'
+-import { Grain, Pips, SplitFlame, YOU, THEM, card } from '@/components/friends/art'
+-import QuestIcon from '@/components/friends/QuestIcon'
+-import { questOf, questShares } from '@/lib/friends/quests'
++import { Grain, Pips, SplitFlame, card } from '@/components/friends/art'
+ import LeaguePage from '@/pages/student/LeaguePage'
+ import { useAuthStore } from '@/stores/authStore'
+ import { useFriendsStore } from '@/stores/friendsStore'
+@@ -110,9 +108,6 @@ export default function FriendsPage() {
+   const row = (v: DuetView, i: number) => {
+     const t = v.on ? TINTS[i % TINTS.length] : null
+     const name = firstOf(v.person)
+-    const q = questOf(v.f)
+-    const quest = q && !q.done && streak.today <= q.end ? q : null
+-    const share = quest ? questShares(quest, uid, v.friend) : null
+     const nudges = nudgeLeft(v.f, uid, v.friend)
+     const nudged = alreadyNudged(nudges)
+     const canNudge = v.on && v.me && !v.them
+@@ -139,15 +134,6 @@ export default function FriendsPage() {
+           {!v.on && (v.invite === 'them' ? <Chip kind="solid" onClick={() => start(v)} disabled={busy === v.friend || duets.length >= DUET_MAX} style={{ height: 32, fontSize: 13 }}>Accept duet</Chip>
+             : v.invite !== 'me' && <Chip kind="grey" onClick={() => start(v)} disabled={busy === v.friend || duets.length >= DUET_MAX} style={{ height: 32, fontSize: 13 }}>Start duet</Chip>)}
+         </div>
+-        {quest && share && (
+-          <button type="button" onClick={() => navigate(`/student/friends/${v.friend}`)} aria-label={`Quest with ${name}`} className="relative mt-3 flex w-full items-center gap-2.5 rounded-[16px] px-3 py-2" style={{ background: 'rgba(255,255,255,.55)' }}>
+-            <QuestIcon type={quest.type} size={26} />
+-            <span className="flex h-2 flex-1 overflow-hidden rounded-full" style={{ background: 'rgba(0,0,0,.08)' }}>
+-              <span style={{ width: `${share.mine * 100}%`, background: YOU }} /><span style={{ width: `${share.theirs * 100}%`, background: THEM }} />
+-            </span>
+-            <span className="text-[12.5px] font-semibold tabular-nums" style={{ color: t?.ink ?? ink }}>{Math.round(share.total * 100)}%</span>
+-          </button>
+-        )}
+         {canNudge && (
+           <button type="button" onClick={() => nudge(v)} disabled={busy === v.friend || nudged}
+             className="relative mt-3 flex h-[46px] w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold disabled:opacity-60" style={{ background: 'var(--clay-surface)', color: t?.ink ?? ink }}>
+diff --git a/src/types/index.ts b/src/types/index.ts
+index 2015c55..ca08d8d 100644
+--- a/src/types/index.ts
++++ b/src/types/index.ts
+@@ -1,4 +1,3 @@
+-import type { Quest } from '@/lib/friends/quests'
+ export type UserRole = 'student' | 'teacher'
+ 
+ export type InstrumentType =
+@@ -950,10 +949,6 @@ export interface Friendship {
+   }
+   /** Each friend's last known time zone, minutes east of UTC. */
+   tz?: Record<string, number>
+-  /** The friend quest: today's shape (lib/friends/quests), or a week of minutes from before the bank. */
+-  quest?: Quest | { week: string; goal: number; minutes: Record<string, number>; done: boolean }
+-  /** Quests done before, newest last, so the draw stays fresh. */
+-  questLog?: { type: string; start: string; done: boolean }[]
+   /** A duet asked for and not yet answered. */
+   duetInvite?: { by: string; at: string }
+   /** When each friend last nudged the other. */
