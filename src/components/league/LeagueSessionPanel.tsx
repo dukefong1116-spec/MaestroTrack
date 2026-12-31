@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { subscribeRoom, type SyncResult } from '@/lib/firebase/league'
 import { TierTrophy } from './TierArt'
@@ -23,6 +23,22 @@ export default function LeagueSessionPanel({ result, climb, uid, instrument, del
 }) {
   const [room, setRoom] = useState<LeagueRoom | null>(null)
   useEffect(() => (result.roomId ? subscribeRoom(result.roomId, setRoom) : undefined), [result.roomId])
+
+  // A full league doesn't fit the card: the rows scroll in their own box,
+  // kept on your row (again once a climb has moved it).
+  const box = useRef<HTMLDivElement>(null)
+  const loaded = !!room
+  useEffect(() => {
+    if (!loaded) return
+    const centre = () => {
+      const b = box.current, row = b?.querySelector<HTMLElement>('[data-me]')
+      if (!b || !row) return
+      const top = row.getBoundingClientRect().top - b.getBoundingClientRect().top + b.scrollTop
+      b.scrollTo({ top: top - (b.clientHeight - row.offsetHeight) / 2, behavior: 'smooth' })
+    }
+    const t = [setTimeout(centre, 60), setTimeout(centre, delay * 1000 + 2200)]
+    return () => t.forEach(clearTimeout)
+  }, [loaded, delay])
 
   const theme = themeFor(result.tier)
   const gained = Math.max(0, result.xp - (climb?.oldXp ?? result.oldXp ?? result.xp))
@@ -62,7 +78,8 @@ export default function LeagueSessionPanel({ result, climb, uid, instrument, del
           </motion.span>
         )}
       </div>
-      <div className="px-1.5 pb-2 pt-2">
+      <div ref={box} className="no-scrollbar max-h-[156px] overflow-y-auto overscroll-contain px-1.5 pb-2 pt-2"
+        style={{ maskImage: 'linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 16px), transparent 100%)', WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 16px), transparent 100%)' }}>
         {room && (
           <LeagueBoard key={climb ? 'climb' : 'still'} room={room} me={uid} climb={climb} compact instrument={instrument} startMs={delay * 1000 + 300} />
         )}

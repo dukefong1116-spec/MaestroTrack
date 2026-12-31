@@ -67,7 +67,7 @@ export default function DuetPage() {
   const roundStyle = { background: 'color-mix(in srgb, var(--clay-surface) 85%, transparent)', color: ink }
 
   return (
-    <div className="relative -mx-6 -mt-8 min-h-full overflow-hidden px-5 pb-10 pt-[calc(8px+env(safe-area-inset-top))] lg:mx-0 lg:mt-[env(safe-area-inset-top)] lg:pt-8 lg:max-w-xl lg:rounded-[var(--clay-r-lg)] lg:px-8" style={{ background: WASH }}>
+    <div className="relative -mx-6 -mt-8 mb-[calc(var(--tab-room)*-1)] min-h-[100dvh] overflow-hidden px-5 pb-[calc(40px+env(safe-area-inset-bottom))] pt-[calc(8px+env(safe-area-inset-top))] lg:mx-0 lg:mb-0 lg:min-h-0 lg:pb-10 lg:mt-[env(safe-area-inset-top)] lg:pt-8 lg:max-w-xl lg:rounded-[var(--clay-r-lg)] lg:px-8" style={{ background: WASH }}>
       <Grain o={0.05} />
       <Staff color="#7CCBF5" top="calc(60px + env(safe-area-inset-top))" o={0.35} />
       <div className="relative flex items-center justify-between gap-2">

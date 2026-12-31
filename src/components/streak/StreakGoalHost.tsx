@@ -208,12 +208,13 @@ function GoalFlow({ mode, reached, from, goal, streak, firstName, onCommit, onCl
                   )
                 })}
               </div>
-              <div className="mt-auto flex flex-col items-center pt-4">
+              <div className="mt-8 flex flex-col items-center">
                 <Bubble><b style={{ color: '#1F8FD1' }}>{lineFor(pick)}</b></Bubble>
                 <motion.div key={hopKey} animate={hopKey ? { y: [0, -14, 0] } : undefined} transition={{ duration: 0.35 }}>
                   <Femata mood="excited" tone="sunrise" size={96} />
                 </motion.div>
               </div>
+              <div className="flex-1" />
               <PrimaryButton onClick={lockIn}>LOCK IN MY GOAL</PrimaryButton>
             </motion.div>
           )}
