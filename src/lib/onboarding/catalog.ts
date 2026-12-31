@@ -142,14 +142,10 @@ export const STREAK_GOALS: { days: number; label: string }[] = [
   { days: 365, label: 'A whole year' },
 ]
 
-/** The four goals worth offering once `reached` days are behind you. */
+/** The goals worth offering once `reached` days are behind you: never more
+ *  than 50 days ahead. Past the list, the next round 50. */
 export function nextGoals(reached: number): { days: number; label: string }[] {
-  const ahead = STREAK_GOALS.filter((g) => g.days > reached)
-  if (ahead.length >= 4) return ahead.slice(0, 4)
-  // Near the top of the list: carry on past it, a year at a time.
-  const more = [1, 2, 3, 4].map((k) => {
-    const days = Math.max(365, Math.ceil(reached / 365) * 365) + 365 * (k - (reached >= 365 ? 0 : 1))
-    return { days, label: `${Math.round(days / 365)} years` }
-  })
-  return [...ahead, ...more.filter((g) => g.days > reached && !ahead.some((a) => a.days === g.days))].slice(0, 4)
+  const ahead = STREAK_GOALS.filter((g) => g.days > reached && g.days - reached <= 50)
+  if (ahead.length) return ahead.slice(0, 4)
+  return [{ days: (Math.floor(reached / 50) + 1) * 50, label: 'Keep going' }]
 }

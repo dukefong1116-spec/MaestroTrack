@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import Confetti from '@/components/celebration/Confetti'
 import { useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check } from 'lucide-react'
@@ -11,7 +10,8 @@ import { useBadgeGate, useHoldMoment, useMomentStore } from '@/stores/momentStor
 import { useAuthStore } from '@/stores/authStore'
 import { updateUserProfile } from '@/lib/firebase/teacher'
 import { nextGoals } from '@/lib/onboarding/catalog'
-import { playBadgeCharge } from '@/lib/utils/sound'
+import { roadStops } from '@/lib/streak/road'
+import FlameRoad from './FlameRoad'
 import { enableNotifications, notifyPermission } from '@/lib/notify/push'
 
 /**
@@ -20,12 +20,17 @@ import { enableNotifications, notifyPermission } from '@/lib/notify/push'
  *  - First: once a streak has started and no goal is set yet (a new
  *    student after their first session, or anyone who has never picked
  *    one): "1 day streak!", then pick a goal and lock it in.
- *  - Then, every time the goal is reached: a celebration, and the next,
- *    bigger goal to commit to.
+ *  - Each stop on the way (10 of 50): the flame road, today's stop lighting.
+ *  - Every time the goal is reached: the road completed, and the next
+ *    goal to commit to (never more than 50 days ahead).
  *
  * Counted as a moment on screen, so the tour and badge moments wait for it.
  */
-type Mode = 'first' | 'reached'
+type Mode = 'first' | 'reached' | 'stop'
+
+/** The last stop celebrated, per device: `goal:day`, so each shows once. */
+const stopKey = (uid: string) => `femata_road_stop_${uid}`
+const seenStop = (uid: string) => { try { return localStorage.getItem(stopKey(uid)) } catch { return null } }
 
 const LINES: Record<number, string> = {
   7: "A full week? Let's warm up!", 14: "14 days in a row? We've got this.", 30: 'A whole month! Habits start here.',
@@ -40,14 +45,19 @@ export default function StreakGoalHost() {
   const busy = useMomentStore((s) => s.open)
   // A badge won by the same session goes first.
   const badge = useBadgeGate((s) => s.state)
-  const [open, setOpen] = useState<null | { mode: Mode; reached: number }>(null)
+  const [open, setOpen] = useState<null | { mode: Mode; reached: number; from: number }>(null)
 
   const goal = profile?.streakGoal ?? 0
   const celebrated = profile?.streakGoalReached ?? 0
   const onToday = pathname === '/student' || pathname === '/student/'
+  // The road starts where the last goal was reached (day 1 for the first).
+  const from = Math.max(1, Math.min(celebrated, goal - 1))
+  const uid = profile?.uid ?? ''
   const due: Mode | null = profile?.role !== 'student' ? null
     : !goal ? (live.current >= 1 && live.todayLit ? 'first' : null)
-      : live.current >= goal && celebrated < goal ? 'reached' : null
+      : live.current >= goal && celebrated < goal ? 'reached'
+        : live.todayLit && live.current > from && live.current < goal && roadStops(from, goal).includes(live.current)
+          && seenStop(uid) !== `${goal}:${live.current}` ? 'stop' : null
 
   // Waits for Today, and for any other moment to finish first.
   useEffect(() => {
@@ -55,11 +65,13 @@ export default function StreakGoalHost() {
       // A breath after Today appears, and only if nothing else took the
       // screen in the meantime.
       const t = setTimeout(() => {
-        if (useMomentStore.getState().open === 0 && useBadgeGate.getState().state === 'none') setOpen({ mode: due, reached: due === 'reached' ? goal : 0 })
+        if (useMomentStore.getState().open !== 0 || useBadgeGate.getState().state !== 'none') return
+        if (due === 'stop') { try { localStorage.setItem(stopKey(uid), `${goal}:${live.current}`) } catch { /* private mode */ } }
+        setOpen({ mode: due, reached: due === 'reached' ? goal : due === 'stop' ? live.current : 0, from })
       }, 900)
       return () => clearTimeout(t)
     }
-  }, [open, due, onToday, busy, goal, badge])
+  }, [open, due, onToday, busy, goal, badge, from, uid, live.current])
 
   useHoldMoment(!!open)
   return (
@@ -68,6 +80,8 @@ export default function StreakGoalHost() {
       key={open.mode + open.reached}
       mode={open.mode}
       reached={open.reached}
+      from={open.from}
+      goal={goal}
       streak={live.current}
       firstName={(profile.displayName ?? '').trim().split(/\s+/)[0]}
       onCommit={(days) => {
@@ -83,13 +97,24 @@ export default function StreakGoalHost() {
   )
 }
 
-type Screen = 'intro' | 'pick' | 'locked'
+type Screen = 'intro' | 'pick' | 'locked' | 'stop'
 
-function GoalFlow({ mode, reached, streak, firstName, onCommit, onClose }: {
-  mode: Mode; reached: number; streak: number; firstName: string; onCommit: (days: number) => void; onClose: () => void
+function GoalFlow({ mode, reached, from, goal, streak, firstName, onCommit, onClose }: {
+  mode: Mode; reached: number; from: number; goal: number; streak: number; firstName: string; onCommit: (days: number) => void; onClose: () => void
 }) {
   const goals = useMemo(() => nextGoals(mode === 'reached' ? reached : 0), [mode, reached])
-  const [screen, setScreen] = useState<Screen>('intro')
+  const [screen, setScreen] = useState<Screen>(mode === 'stop' ? 'stop' : 'intro')
+  // Where the new goal's road starts: the goal just reached, or today.
+  const start = mode === 'reached' ? reached : Math.max(1, streak)
+
+  // A stop on the way is one screen: it closes by itself, or on a tap.
+  const close = useRef(onClose)
+  close.current = onClose
+  useEffect(() => {
+    if (screen !== 'stop') return
+    const t = setTimeout(() => close.current(), 4200)
+    return () => clearTimeout(t)
+  }, [screen])
   const [pick, setPick] = useState(goals[Math.min(1, goals.length - 1)]?.days ?? 7)
   const hop = useRef(0)
   const [hopKey, setHopKey] = useState(0)
@@ -97,11 +122,10 @@ function GoalFlow({ mode, reached, streak, firstName, onCommit, onClose }: {
   function lockIn() {
     onCommit(pick)
     setScreen('locked')
-    try { playBadgeCharge('commit') } catch { /* no audio */ }
     // The moment someone commits is the moment a reminder makes sense to
     // them: ask now (once; iOS never asks twice).
     void notifyPermission().then((p) => { if (p === 'prompt') void enableNotifications() })
-    setTimeout(onClose, 3000)
+    setTimeout(onClose, 4500)
   }
 
   return (
@@ -137,26 +161,14 @@ function GoalFlow({ mode, reached, streak, firstName, onCommit, onClose }: {
                   </Rise>
                 </>
               ) : (
-                <>
-                  <Confetti delay={0.25} />
-                  <motion.div className="mt-auto" initial={{ scale: 0.3 }} animate={{ scale: [0.3, 1.15, 1] }} transition={{ duration: 0.7 }}>
-                    <StreakFlame streak={streak} size={150} />
-                  </motion.div>
-                  <div className="mt-2 text-[22px] font-black" style={{ color: '#F2852A' }}>Goal reached!</div>
-                  <div className="text-[44px] font-black leading-tight">{reached} days</div>
-                  <p className="mt-3 max-w-[300px] text-[15px] font-bold" style={{ color: 'var(--clay-dim)' }}>
-                    You kept your promise{firstName ? `, ${firstName}` : ''}. That's a real habit.
-                  </p>
-                  <div className="mb-auto mt-8 flex flex-col items-center">
-                    <Bubble>{goals.length ? 'Ready for the next one?' : 'I knew you could do it!'}</Bubble>
-                    <motion.div animate={{ y: [0, -18, 0] }} transition={{ duration: 0.55, repeat: 2, delay: 0.5 }}>
-                      <Femata mood="celebrate" tone="sunrise" size={110} />
-                    </motion.div>
-                  </div>
-                </>
+                <div className="my-auto w-full">
+                  <FlameRoad kind="done" from={Math.max(1, Math.min(from, reached - 1))} goal={reached}
+                    title={`${reached}-day goal complete!`}
+                    line={`You did it${firstName ? `, ${firstName}` : ''}. ${reached} days in a row.`} />
+                </div>
               )}
-              <Rise delay={mode === 'first' ? 1.5 : 1.1} className="w-full">
-                <PrimaryButton onClick={() => (goals.length ? setScreen('pick') : onClose())}>{goals.length ? 'CONTINUE' : 'DONE'}</PrimaryButton>
+              <Rise delay={mode === 'first' ? 1.5 : 3} className="w-full">
+                <PrimaryButton onClick={() => (goals.length ? setScreen('pick') : onClose())}>{mode === 'first' ? 'CONTINUE' : 'SET MY NEXT GOAL'}</PrimaryButton>
               </Rise>
             </motion.div>
           )}
@@ -216,36 +228,16 @@ function GoalFlow({ mode, reached, streak, firstName, onCommit, onClose }: {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
             >
-              <div className="relative grid h-[260px] w-[260px] place-items-center">
-                {[0, 1].map((r) => (
-                  <motion.span
-                    key={r}
-                    className="absolute inset-[70px] rounded-full"
-                    style={{ border: `6px solid ${r ? '#3DB5F5' : '#F2852A'}` }}
-                    initial={{ scale: 0.5, opacity: 1 }}
-                    animate={{ scale: 2.2, opacity: 0 }}
-                    transition={{ duration: 1.1, delay: 0.8 + r * 0.25, ease: 'easeOut' }}
-                  />
-                ))}
-                <motion.div className="absolute top-2" initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.5, type: 'spring', stiffness: 260, damping: 11 }}>
-                  <StreakFlame streak={pick} size={120} />
-                </motion.div>
-                <motion.div
-                  className="relative mt-24"
-                  initial={{ y: 70, scale: 0.4, opacity: 0 }}
-                  animate={{ y: [70, 0, 0, -22, 0, -22, 0], scale: 1, opacity: 1 }}
-                  transition={{ duration: 2, times: [0, 0.35, 0.6, 0.7, 0.8, 0.9, 1], ease: 'easeOut' }}
-                >
-                  <Femata mood="celebrate" tone="sunrise" size={140} />
-                </motion.div>
-                <Confetti delay={0.7} />
-              </div>
-              <motion.h3 className="text-[28px] font-black" style={{ color: '#F2852A' }} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.3 }}>
-                {pick}-day goal set!
-              </motion.h3>
-              <motion.p className="mt-1 text-[15px] font-bold" style={{ color: 'var(--clay-dim)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6 }}>
-                See you tomorrow{firstName ? `, ${firstName}` : ''}.
-              </motion.p>
+              <FlameRoad kind="set" from={start} goal={pick} title={`${pick}-day goal set!`}
+                line={mode === 'reached' ? `${start} down, ${pick - start} to go. See you tomorrow!` : `See you tomorrow${firstName ? `, ${firstName}` : ''}.`} />
+            </motion.button>
+          )}
+
+          {screen === 'stop' && (
+            <motion.button type="button" key="stop" onClick={onClose} aria-label="Close"
+              className="flex w-full flex-1 flex-col items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <FlameRoad kind="stop" from={from} goal={goal} at={reached} title={`${reached} days in a row!`}
+                line={`${goal - reached} more to your ${goal}-day goal.`} />
             </motion.button>
           )}
         </AnimatePresence>
