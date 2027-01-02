@@ -46,19 +46,47 @@ struct FemataSnapshot: Codable {
     var week: [Bool]            // Monday … Sunday, practiced
     var todayIndex: Int         // 0 = Monday
     var streakGoal: Int
+    /// Minutes a day that keep the streak, as the student set it.
+    var streakMin: Int?
     /// The streak is held by a freeze: not lit today, but not lost.
     var frozen: Bool?
     // teacher
     var nextLessonTitle: String?
     var nextLessonStart: Date?
     var toReview: Int
-    /// Coming lessons, soonest first: the teacher's studio, or a student's own.
+    /// Lessons, soonest first: a student's own coming ones, or the
+    /// teacher's from Monday of this week on.
     var agenda: [AgendaItem]?
+    /// Monday … Sunday, minutes practiced.
+    var weekMinutes: [Int]?
+    /// Assignments waiting for the student, and when the first is due.
+    var tasksLeft: Int?
+    var taskDue: Date?
+    /// What to practice next.
+    var nextPiece: NextPiece?
+    /// The teacher's students on the app, who had practiced today, and when that was checked.
+    var students: Int?
+    var practiced: [String]?
+    var practicedAt: Date?
 
     struct AgendaItem: Codable, Hashable {
         var title: String
         var start: Date
         var minutes: Int
+        /// The title with first names only, for the Lock Screen.
+        var lockTitle: String?
+        /// The instrument.
+        var detail: String?
+        /// An event with no students: on the calendar, but not a lesson to count.
+        var event: Bool?
+
+        var end: Date { start.addingTimeInterval(Double(minutes) * 60) }
+    }
+
+    struct NextPiece: Codable, Hashable {
+        var id: String
+        var title: String
+        var composer: String?
     }
 
     static func load() -> FemataSnapshot? {
@@ -86,8 +114,16 @@ struct FemataSnapshot: Codable {
         s.todayLit = false
         s.todayMinutes = 0
         let weekday = (Calendar(identifier: .gregorian).component(.weekday, from: date) + 5) % 7 // Monday = 0
-        if weekday < s.todayIndex { s.week = Array(repeating: false, count: 7) } // a new week
+        // A new week, even when the app was last open on this weekday or an earlier one.
+        let monday = Calendar.current.startOfDay(for: date).addingTimeInterval(Double(-weekday) * 86400)
+        if weekday < s.todayIndex || day < FemataSnapshot.dayString(monday.addingTimeInterval(7200)) {
+            s.week = Array(repeating: false, count: 7)
+            s.weekMinutes = s.weekMinutes.map { _ in Array(repeating: 0, count: 7) }
+        }
         if weekday < s.week.count { s.week[weekday] = false }
+        // Who practiced was true of that day only.
+        s.practiced = nil
+        s.practicedAt = nil
         s.todayIndex = weekday
         return s
     }

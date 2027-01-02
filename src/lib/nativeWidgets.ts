@@ -19,14 +19,30 @@ export interface WidgetSnapshot {
   week: boolean[]
   todayIndex: number
   streakGoal: number
+  /** Minutes a day that keep the streak. */
+  streakMin?: number
   /** Held by a freeze: not lit today, not lost. */
   frozen?: boolean
   nextLessonTitle?: string
   /** ms since 1970 */
   nextLessonStart?: number
   toReview: number
-  /** Coming lessons for the calendar widget, soonest first. start: ms since 1970. */
-  agenda?: { title: string; start: number; minutes: number }[]
+  /**
+   * Lessons, soonest first: a student's coming ones, or a teacher's from
+   * Monday of this week on. start: ms since 1970. lockTitle: first names
+   * only, for the Lock Screen. event: on the calendar, but not a lesson.
+   */
+  agenda?: { title: string; start: number; minutes: number; lockTitle?: string; detail?: string; event?: boolean }[]
+  /** Monday … Sunday, minutes practiced. */
+  weekMinutes?: number[]
+  tasksLeft?: number
+  /** ms since 1970 */
+  taskDue?: number
+  nextPiece?: { id: string; title: string; composer?: string }
+  /** The teacher's students on the app, the first names of those who practiced today, and when we looked. */
+  students?: number
+  practiced?: string[]
+  practicedAt?: number
 }
 
 export interface LiveState {
@@ -120,13 +136,25 @@ export async function takeLiveActions(): Promise<string[]> {
   try { return (await Widgets.takePending()).actions ?? [] } catch { return [] }
 }
 
-/** femata:// links opened from a widget or the Live Activity. */
+let linkTo: ((url: string) => void) | null = null
+let waiting: string | null = null
+let listening = false
+
+/**
+ * femata:// links opened from a widget, a notification or the Live
+ * Activity. iOS hands over the link that started the app once, to the
+ * first listener, so there is one for good: a second, or one taken away
+ * as the first page comes and goes, lost it.
+ */
 export function onWidgetLink(fn: (url: string) => void): () => void {
   if (!isNativeApp) return () => {}
-  let handle: PluginListenerHandle | undefined
-  let on = true
-  void Widgets.addListener('open', (d) => fn(d.url)).then((h) => { if (on) handle = h; else void h.remove() })
-  return () => { on = false; void handle?.remove() }
+  linkTo = fn
+  if (waiting) { const url = waiting; waiting = null; fn(url) }
+  if (!listening) {
+    listening = true
+    void Widgets.addListener('open', (d) => { if (linkTo) linkTo(d.url); else waiting = d.url })
+  }
+  return () => { if (linkTo === fn) linkTo = null }
 }
 
 /** Where a femata:// link goes in the app. */

@@ -344,8 +344,9 @@ export default function SessionPage() {
     const uid = profile?.uid ?? user?.uid
     // Edits made on the prep page are kept even if this session is discarded.
     if (r.keep && uid) void saveNextPlan(uid, r.keep).catch(() => {})
-    // No piece picked yet: the clock starts on the first piece the plan names.
-    const planned = r.steps.find((x) => x.source === 'piece' && x.ref && pieces.some((p) => p.id === x.ref))?.ref
+    // No piece picked yet: the clock starts on the one a widget asked for,
+    // or the first piece the plan names.
+    const planned = pieces.find((p) => p.id === params.get('piece'))?.id ?? r.steps.find((x) => x.source === 'piece' && x.ref && pieces.some((p) => p.id === x.ref))?.ref
     if (!pieceIdsRef.current.length && planned) { pieceIdsRef.current = [planned]; setPieceIds([planned]) }
     usePieceTimer.getState().begin(pieceIdsRef.current, 0)
     useCategoryTimer.getState().begin(category, 0)

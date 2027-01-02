@@ -37,8 +37,19 @@ public class FemataWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
         // `-widgetDemo` writes sample widget numbers — for checking the
         // native look in the simulator only.
         let args = ProcessInfo.processInfo.arguments
+        // Add `-teacher` for the teacher's.
         if args.contains("-widgetDemo") {
-            let demo: [String: Any] = ["role": "student", "day": FemataSnapshot.dayString(), "name": "Kai", "streak": 12, "todayLit": false, "todayMinutes": 0, "goalMinutes": 30, "week": [true, true, true, true, true, true, false], "todayIndex": 6, "streakGoal": 14, "toReview": 0]
+            let now = Date(), cal = Calendar.current, index = (cal.component(.weekday, from: now) + 5) % 7
+            func at(_ day: Int, _ h: Int, _ m: Int) -> Double { (cal.date(bySettingHour: h, minute: m, second: 0, of: now.addingTimeInterval(Double(day) * 86400)) ?? now).timeIntervalSince1970 * 1000 }
+            func lesson(_ name: String, _ detail: String, _ start: Double, _ minutes: Int) -> [String: Any] { ["title": name, "lockTitle": name.split(separator: " ").first.map(String.init) ?? name, "detail": detail, "start": start, "minutes": minutes] }
+            var demo: [String: Any] = ["role": "student", "day": FemataSnapshot.dayString(), "name": "Kai", "streak": 12, "todayLit": false, "todayMinutes": 12, "goalMinutes": 30, "week": [true, true, true, true, true, true, false], "todayIndex": index, "streakGoal": 14, "streakMin": 20, "toReview": 0, "weekMinutes": [28, 35, 20, 41, 12, 0, 0], "tasksLeft": 2, "taskDue": at(2, 12, 0), "nextPiece": ["id": "demo", "title": "Clair de Lune", "composer": "Debussy"],
+                "agenda": [["title": "Ms. Rivera", "start": at(1, 16, 30), "minutes": 45], ["title": "Ms. Rivera", "start": at(8, 16, 30), "minutes": 45]]]
+            if args.contains("-teacher") {
+                let soon = (now.timeIntervalSince1970 / 900).rounded(.up) * 900 * 1000
+                demo["role"] = "teacher"; demo["toReview"] = 3; demo["students"] = 12; demo["practicedAt"] = now.timeIntervalSince1970 * 1000
+                demo["practiced"] = ["Mia", "Leo", "Emma", "Noah", "Ava", "Sam", "Ines", "Theo"]
+                demo["agenda"] = (-index..<0).map { lesson("Leo Park", "Violin", at($0, 15, 0), 45) } + [lesson("Emma Chen", "Piano", soon, 45), lesson("Noah Patel", "Violin", soon + 2_700_000, 30), lesson("Ava Brooks", "Piano", soon + 5_400_000, 60), lesson("Sam Ortiz", "Cello", at(1, 10, 0), 45)]
+            }
             if let data = try? JSONSerialization.data(withJSONObject: demo) {
                 FemataShared.defaults?.set(data, forKey: FemataShared.snapshotKey)
                 WidgetCenter.shared.reloadAllTimelines()

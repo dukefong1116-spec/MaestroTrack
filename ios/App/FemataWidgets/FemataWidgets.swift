@@ -5,19 +5,18 @@ import AppIntents
 
 // Femata's Home Screen and Lock Screen widgets, and the practice session's
 // Live Activity (Lock Screen + Dynamic Island). The app writes the numbers
-// (FemataShared / FemataSnapshot); everything here only reads them.
-
-private let sky = Color(red: 0.239, green: 0.710, blue: 0.961)
-private let skyDeep = Color(red: 0.122, green: 0.561, blue: 0.820)
-private let flameOrange = Color(red: 0.949, green: 0.522, blue: 0.165)
-private let ice = Color(red: 0.44, green: 0.65, blue: 0.86)
-private let ink = Color(red: 0.055, green: 0.086, blue: 0.149)
+// (FemataShared / FemataSnapshot); everything here only reads them. How they
+// look is in Scenes.swift, and the sky behind them in SkyNow.swift.
 
 @main
 struct FemataWidgetBundle: WidgetBundle {
     var body: some Widget {
         StreakWidget()
+        LessonWidget()
+        TasksWidget()
         TodayWidget()
+        NextWidget()
+        WeekWidget()
         CalendarWidget()
         PracticeLiveActivity()
     }
@@ -37,100 +36,77 @@ struct FemataProvider: TimelineProvider {
         completion(FemataEntry(date: Date(), snapshot: FemataSnapshot.load()?.asOf(Date()) ?? .sample))
     }
 
-    /// Now, and again just after midnight, when "today" starts over.
+    /// A new sky every minute for the next hour and a half, each a hair from
+    /// the last: widgets cannot redraw every second, but the sun moves less
+    /// than a point a minute and iOS glides between them, so it never seems
+    /// to jump. Then every ten minutes, in case iOS is late asking for more.
     func getTimeline(in context: Context, completion: @escaping (Timeline<FemataEntry>) -> Void) {
-        let now = Date()
-        let saved = FemataSnapshot.load()
-        var entries = [FemataEntry(date: now, snapshot: saved?.asOf(now))]
-        let cal = Calendar.current
-        if let midnight = cal.nextDate(after: now, matching: DateComponents(hour: 0, minute: 0, second: 5), matchingPolicy: .nextTime) {
-            entries.append(FemataEntry(date: midnight, snapshot: saved?.asOf(midnight)))
-            // And at 7pm, when an unlit day starts to matter.
-            if let evening = cal.date(bySettingHour: 19, minute: 0, second: 0, of: now), evening > now {
-                entries.insert(FemataEntry(date: evening, snapshot: saved?.asOf(evening)), at: 1)
-            }
-        }
-        completion(Timeline(entries: entries, policy: .atEnd))
+        let now = Date(), saved = FemataSnapshot.load()
+        let minute = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 60).rounded(.down) * 60)
+        var dates = [now] + (1...90).map { minute.addingTimeInterval(Double($0) * 60) }
+        // The Lock Screen has no sky: only what changes its words.
+        let plain = [.accessoryCircular, .accessoryRectangular, .accessoryInline].contains(context.family)
+        if plain { dates = [now] + (1...6).map { minute.addingTimeInterval(Double($0) * 900) } }
+        dates += (1...48).map { dates.last!.addingTimeInterval(Double($0) * 600) }
+        // To the second: midnight, when today starts over, and each lesson's start and end.
+        let until = dates.last!
+        var exact = (saved?.agenda ?? []).flatMap { [$0.start, $0.end] }
+        if let midnight = Calendar.current.nextDate(after: now, matching: DateComponents(hour: 0, minute: 0, second: 1), matchingPolicy: .nextTime) { exact.append(midnight) }
+        dates += exact.filter { $0 > now && $0 < until }
+        completion(Timeline(entries: Array(Set(dates)).sorted().map { FemataEntry(date: $0, snapshot: saved?.asOf($0)) }, policy: .after(minute.addingTimeInterval(90 * 60))))
     }
 }
 
 extension FemataSnapshot {
-    static let sample = FemataSnapshot(role: "student", day: FemataSnapshot.dayString(), name: "Kai", streak: 12, todayLit: false, todayMinutes: 0, goalMinutes: 30, week: [true, true, true, true, true, true, false], todayIndex: 6, streakGoal: 14, nextLessonTitle: nil, nextLessonStart: nil, toReview: 0)
+    static var sample: FemataSnapshot {
+        let six = Calendar.current.date(bySettingHour: 18, minute: 0, second: 0, of: Date()) ?? Date()
+        return FemataSnapshot(role: "student", day: dayString(), name: "Kai", streak: 12, todayLit: false, todayMinutes: 12, goalMinutes: 30, week: [true, true, true, true, true, true, false], todayIndex: 4, streakGoal: 14, streakMin: 20, frozen: nil, nextLessonTitle: nil, nextLessonStart: nil, toReview: 0,
+            agenda: [AgendaItem(title: "Ms. Rivera", start: six.addingTimeInterval(86400), minutes: 45)],
+            weekMinutes: [28, 35, 20, 41, 12, 0, 0], tasksLeft: 2, taskDue: six.addingTimeInterval(3 * 86400), nextPiece: NextPiece(id: "", title: "Clair de Lune", composer: "Debussy"))
+    }
 
+    var isTeacher: Bool { role == "teacher" }
     var minutesLeft: Int { max(0, goalMinutes - todayMinutes) }
-    /// Femata's face for the day so far.
+    var goalDone: Bool { todayLit && todayMinutes >= goalMinutes }
+    /// The streak is held by a freeze: not lit today, but not lost.
     var isFrozen: Bool { frozen == true && !todayLit }
-    var flame: String { todayLit ? "FlameLit" : isFrozen ? "FlameFrozen" : "FlameDim" }
-    func mood(at date: Date) -> String {
-        if isFrozen { return "FemataCool" }
-        if todayLit { return todayMinutes >= goalMinutes && goalMinutes > 0 ? "FemataCelebrate" : "FemataProud" }
-        let hour = Calendar.current.component(.hour, from: date)
-        return hour >= 19 ? "FemataThinking" : "FemataSleepy"
+    /// What is left today to keep the streak.
+    var streakLeft: String {
+        let left = (streakMin ?? 10) - todayMinutes
+        return left > 0 ? "\(left) min to go" : "Practice today"
     }
-    var line: String {
-        if isFrozen { return "Frozen. Practice to thaw it" }
-        if todayLit { return todayMinutes >= goalMinutes ? "Goal done. See you tomorrow!" : "Today's lit!" }
-        return streak > 0 ? "\(min(minutesLeft, 10) == 0 ? 10 : min(minutesLeft, 10)) min keeps it going" : "Start a streak today"
-    }
+
+    /// Lessons not over yet, and the next to begin.
+    func ahead(_ now: Date) -> [AgendaItem] { (agenda ?? []).filter { $0.end > now } }
+    func next(_ now: Date) -> AgendaItem? { (agenda ?? []).first { $0.start > now } }
+    /// The teacher's lessons (events left out) on one day.
+    func lessons(on day: Date) -> [AgendaItem] { (agenda ?? []).filter { $0.event != true && Calendar.current.isDate($0.start, inSameDayAs: day) } }
 }
 
-// MARK: - Pieces
+// MARK: - Words for dates
 
-struct FlameNumber: View {
-    let flame: String
-    let number: Int
-    var size: CGFloat = 26
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Image(flame).resizable().scaledToFit().frame(width: size * 0.8, height: size * 0.8).alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 2 }
-            Text("\(number)").font(.system(size: size, weight: .black, design: .rounded)).monospacedDigit()
-        }
+/// "3:45": the time as this phone writes it, without AM or PM.
+private func clock(_ d: Date) -> String { d.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()) }
+private func daysAway(_ d: Date, from now: Date) -> Int {
+    let cal = Calendar.current
+    return cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: d)).day ?? 0
+}
+private func dayName(_ d: Date, from now: Date) -> String {
+    switch daysAway(d, from: now) {
+    case 0: return "Today"
+    case 1: return "Tomorrow"
+    case 2...6: return d.formatted(.dateTime.weekday(.wide))
+    default: return d.formatted(.dateTime.month(.abbreviated).day())
     }
 }
-
-struct GoalRing: View {
-    let minutes: Int
-    let goal: Int
-    var dark = false
-    var body: some View {
-        let progress = goal > 0 ? min(1, Double(minutes) / Double(goal)) : 0
-        ZStack {
-            Circle().stroke(dark ? Color.white.opacity(0.15) : Color.black.opacity(0.07), lineWidth: 7)
-            Circle().trim(from: 0, to: progress).stroke(sky, style: StrokeStyle(lineWidth: 7, lineCap: .round)).rotationEffect(.degrees(-90))
-            VStack(spacing: 1) {
-                Text("\(minutes)").font(.system(size: 19, weight: .black, design: .rounded)).monospacedDigit()
-                Text("/ \(goal) min").font(.system(size: 9, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
-            }
-            .padding(10) // keeps the words inside the ring
-        }
-        .frame(width: 80, height: 80)
+private func lessonLabel(_ d: Date, from now: Date) -> String {
+    switch daysAway(d, from: now) {
+    case 0: return "Next lesson"
+    case 1: return "Lesson tomorrow"
+    default: return "Lesson \(dayName(d, from: now))"
     }
 }
-
-struct WeekDots: View {
-    let week: [Bool]
-    let todayIndex: Int
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(0..<7, id: \.self) { i in
-                Circle()
-                    .fill(i < week.count && week[i] ? flameOrange : Color.gray.opacity(0.22))
-                    .frame(width: 13, height: 13)
-                    .overlay(Circle().stroke(i == todayIndex ? sky : .clear, lineWidth: 2).padding(-2))
-            }
-        }
-    }
-}
-
-struct OpenFemata: View {
-    let text: String
-    var body: some View {
-        VStack(spacing: 6) {
-            Image("FemataHappy").resizable().scaledToFit().frame(width: 60)
-            Text(text).font(.system(size: 12, weight: .bold, design: .rounded)).multilineTextAlignment(.center).foregroundStyle(.secondary)
-        }
-    }
-}
+private func count(_ n: Int, _ one: String, _ many: String) -> String { "\(n) \(n == 1 ? one : many)" }
 
 // MARK: - Who is signed in decides what shows
 //
@@ -140,20 +116,40 @@ struct OpenFemata: View {
 // app rewrites the snapshot and reloads every timeline); signing out
 // clears them.
 
-private func homeURL(_ s: FemataSnapshot?) -> URL? {
-    URL(string: s?.role == "teacher" ? "femata://teacher" : "femata://student")
+private func page(_ path: String) -> URL? {
+    var c = URLComponents()
+    c.scheme = "femata"; c.host = "go"; c.queryItems = [URLQueryItem(name: "to", value: path)]
+    return c.url
+}
+private func homeURL(_ s: FemataSnapshot?) -> URL? { URL(string: s?.isTeacher == true ? "femata://teacher" : "femata://student") }
+private func lessonURL(_ s: FemataSnapshot?) -> URL? { s?.isTeacher == true ? URL(string: "femata://calendar") : page("/student/studio") }
+
+/// Nobody signed in, or the app not opened since there was something new to show.
+struct OpenFemata: View {
+    let date: Date
+    var medium = false
+    var words = "to get started"
+    var body: some View {
+        if medium { MediumScene(place: .lavender, date: date, face: "FemataHappy", title: "Open Femata", below: words, hillText: "Femata") }
+        else {
+            Scene(place: .lavender, board: .small, date: date, face: "FemataHappy", hill: 46) { _ in
+                VStack(alignment: .leading, spacing: 0) { line("Open", 22, .bold, max: 90); line("Femata", 22, .bold, max: 90) }.offset(x: 16, y: 13)
+            } ground: { _ in line(words, 13, max: 126).offset(x: 16, y: 129) }
+        }
+    }
 }
 
-// MARK: - Small + Lock Screen
+// MARK: - Streak (small + Lock Screen). Teachers: the next lesson
 
 struct StreakWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "FemataStreak", provider: FemataProvider()) { entry in
-            StreakView(entry: entry).containerBackground(.fill.tertiary, for: .widget).widgetURL(homeURL(entry.snapshot))
+            StreakView(entry: entry).widgetURL(entry.snapshot?.isTeacher == true ? URL(string: "femata://calendar") : homeURL(entry.snapshot))
         }
-        .configurationDisplayName("Femata")
-        .description("Your streak — or, if you teach, your next lesson.")
+        .configurationDisplayName("Streak")
+        .description("Your streak, or your next lesson if you teach.")
         .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+        .contentMarginsDisabled()
     }
 }
 
@@ -162,200 +158,290 @@ struct StreakView: View {
     let entry: FemataEntry
 
     var body: some View {
-        if let s = entry.snapshot, s.role == "teacher" {
-            TeacherView(entry: entry)
-        } else if let s = entry.snapshot, s.role == "student" {
-            switch family {
-            case .accessoryCircular:
-                ZStack {
-                    AccessoryWidgetBackground()
-                    VStack(spacing: 0) {
-                        Image(s.flame).resizable().scaledToFit().frame(width: 20, height: 20)
-                        Text("\(s.streak)").font(.system(size: 15, weight: .black, design: .rounded))
-                    }
-                }
-            case .accessoryRectangular:
-                HStack(spacing: 6) {
-                    Image(s.mood(at: entry.date)).resizable().scaledToFit().frame(width: 30)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(s.streak)-day streak").font(.system(size: 13, weight: .heavy, design: .rounded))
-                        Text(s.todayLit ? "Today's lit" : s.isFrozen ? "Frozen · practice to thaw" : "\(s.todayMinutes) of \(s.goalMinutes) min today").font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(.secondary)
-                        ProgressView(value: Double(min(s.todayMinutes, max(1, s.goalMinutes))), total: Double(max(1, s.goalMinutes)))
-                    }
-                }
-            case .accessoryInline:
-                Text(s.todayLit ? "🔥 \(s.streak) · today's lit" : s.isFrozen ? "🧊 \(s.streak) · frozen" : "🔥 \(s.streak) · \(s.line)")
-            default:
-                ZStack(alignment: .bottomTrailing) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        FlameNumber(flame: s.flame, number: s.streak, size: 30)
-                        Text("day streak").font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
-                        Text(s.line)
-                            .font(.system(size: 12.5, weight: .black, design: .rounded))
-                            .foregroundStyle(s.todayLit ? flameOrange : s.isFrozen ? ice : .primary)
-                            .frame(maxWidth: 82, alignment: .leading)
-                            .padding(.top, 2)
-                        Spacer(minLength: 0)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    Image(s.mood(at: entry.date)).resizable().scaledToFit().frame(width: 74).offset(x: 8, y: 8)
-                }
-            }
+        if family == .systemSmall {
+            if let s = entry.snapshot {
+                if s.isTeacher { LessonView(entry: entry) } else { streak(s) }
+            } else { OpenFemata(date: entry.date) }
         } else {
-            SignedOut(family: family)
+            LockView(family: family, entry: entry).containerBackground(.clear, for: .widget)
         }
+    }
+
+    @ViewBuilder private func streak(_ s: FemataSnapshot) -> some View {
+        if s.isFrozen { SmallScene(place: .snow, date: entry.date, face: "FemataCool", number: "\(s.streak)", label: "day streak", ground: "Streak frozen") }
+        else if s.todayLit { SmallScene(place: .noon, date: entry.date, face: "FemataProud", number: "\(s.streak)", label: "day streak", ground: "Done today") }
+        else if s.todayMinutes > 0 { SmallScene(place: .morning, date: entry.date, face: "FemataHappy", number: "\(s.streak)", label: "day streak", ground: s.streakLeft) }
+        else { SmallScene(place: .lavender, date: entry.date, face: "FemataSleepy", number: "\(s.streak)", label: "day streak", ground: s.streak > 0 ? s.streakLeft : "Start one today") }
     }
 }
 
-/// Nobody signed in (or the app not opened yet).
-struct SignedOut: View {
+/// iOS draws these in one color over the wallpaper. Anyone can see a locked
+/// phone, so students are first names only here.
+struct LockView: View {
     let family: WidgetFamily
+    let entry: FemataEntry
+
     var body: some View {
+        if let s = entry.snapshot {
+            if s.isTeacher { teacher(s) } else { student(s) }
+        } else {
+            switch family {
+            case .accessoryCircular: ZStack { AccessoryWidgetBackground(); Image(systemName: "music.note") }
+            default: Text("Open Femata")
+            }
+        }
+    }
+
+    @ViewBuilder private func student(_ s: FemataSnapshot) -> some View {
+        let left = s.isFrozen ? "Frozen, practice to thaw" : s.goalDone ? "Goal done today" : s.goalMinutes > 0 ? "\(s.minutesLeft) min to go today" : "\(s.todayMinutes) min today"
+        let part = s.goalMinutes > 0 ? min(1, Double(s.todayMinutes) / Double(s.goalMinutes)) : (s.todayLit ? 1 : 0)
         switch family {
-        case .accessoryCircular: ZStack { AccessoryWidgetBackground(); Image(systemName: "music.note") }
-        case .accessoryRectangular: Text("Open Femata").font(.system(size: 13, weight: .heavy, design: .rounded))
-        case .accessoryInline: Text("Open Femata")
-        default: OpenFemata(text: "Open Femata to get started")
+        case .accessoryCircular:
+            Gauge(value: part) { Image(systemName: s.isFrozen ? "snowflake" : "flame.fill") } currentValueLabel: { Text("\(s.streak)").fontWeight(.semibold) }
+                .gaugeStyle(.accessoryCircular)
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 2) {
+                Label("\(s.streak) day streak", systemImage: s.isFrozen ? "snowflake" : "flame.fill").font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                Text(left).font(.system(size: 14)).opacity(0.8).lineLimit(1).minimumScaleFactor(0.8)
+                ProgressView(value: part).padding(.top, 2)
+            }.frame(maxWidth: .infinity, alignment: .leading)
+        default:
+            Label("\(s.streak) days, \(left.prefix(1).lowercased() + left.dropFirst())", systemImage: s.isFrozen ? "snowflake" : "flame.fill")
+        }
+    }
+
+    @ViewBuilder private func teacher(_ s: FemataSnapshot) -> some View {
+        let next = s.next(entry.date), who = next.map { $0.lockTitle ?? "Lesson" }
+        switch family {
+        case .accessoryCircular:
+            ZStack {
+                AccessoryWidgetBackground()
+                VStack(spacing: 0) { Image(systemName: "waveform").font(.system(size: 15, weight: .semibold)); Text("\(s.toReview)").font(.system(size: 22, weight: .semibold)).minimumScaleFactor(0.6) }.padding(6)
+            }
+            .accessibilityLabel(count(s.toReview, "recording to review", "recordings to review"))
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 1) {
+                Label(next.map { lessonLabel($0.start, from: entry.date) } ?? "Next lesson", systemImage: "calendar").font(.system(size: 14)).opacity(0.8).lineLimit(1).minimumScaleFactor(0.8)
+                Text(next?.start.formatted(date: .omitted, time: .shortened) ?? "Nothing booked").font(.system(size: 20, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                if let who { Text(who).font(.system(size: 15, weight: .medium)).lineLimit(1) }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+        default:
+            Label(next.map { "\(daysAway($0.start, from: entry.date) == 0 ? "" : dayName($0.start, from: entry.date) + " ")\(clock($0.start)) \(who ?? "")" } ?? "Nothing booked", systemImage: "calendar")
         }
     }
 }
 
-// MARK: - Medium
+// MARK: - Next lesson (small)
+
+struct LessonWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "FemataLesson", provider: FemataProvider()) { entry in
+            LessonView(entry: entry).widgetURL(lessonURL(entry.snapshot))
+        }
+        .configurationDisplayName("Next lesson")
+        .description("When your next lesson is, and who with.")
+        .supportedFamilies([.systemSmall])
+        .contentMarginsDisabled()
+    }
+}
+
+struct LessonView: View {
+    let entry: FemataEntry
+    var body: some View {
+        if let s = entry.snapshot {
+            if let n = s.next(entry.date) {
+                SmallScene(place: .meadow, date: entry.date, face: "FemataHappy", label: lessonLabel(n.start, from: entry.date), time: clock(n.start), ground: n.title)
+            } else {
+                SmallScene(place: .lavender, date: entry.date, face: "FemataSleepy", label: "Next lesson", time: "None", ground: "Enjoy your day")
+            }
+        } else { OpenFemata(date: entry.date) }
+    }
+}
+
+// MARK: - Assignments (small). Teachers: to review
+
+struct TasksWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "FemataTasks", provider: FemataProvider()) { entry in
+            TasksView(entry: entry).widgetURL(entry.snapshot?.isTeacher == true ? URL(string: "femata://review") : page("/student/studio/assignments"))
+        }
+        .configurationDisplayName("Assignments")
+        .description("Assignments to do, or recordings to review if you teach.")
+        .supportedFamilies([.systemSmall])
+        .contentMarginsDisabled()
+    }
+}
+
+struct TasksView: View {
+    let entry: FemataEntry
+    private func due(_ d: Date?) -> String {
+        guard let d else { return "No due date" }
+        switch daysAway(d, from: entry.date) {
+        case ..<0: return "Overdue"
+        case 0: return "Due today"
+        case 1: return "Due tomorrow"
+        default: return "Due \(dayName(d, from: entry.date))"
+        }
+    }
+    var body: some View {
+        if let s = entry.snapshot {
+            let n = s.isTeacher ? s.toReview : s.tasksLeft ?? 0
+            SmallScene(place: n == 0 ? .noon : .rose, date: entry.date, face: n == 0 ? "FemataCool" : s.isTeacher ? "FemataHappy" : "FemataWink", number: "\(n)", label: s.isTeacher ? "to review" : "to do",
+                       ground: n == 0 ? "All caught up" : s.isTeacher ? (n == 1 ? "Recording" : "Recordings") : due(s.taskDue))
+        } else { OpenFemata(date: entry.date) }
+    }
+}
+
+// MARK: - Today (medium)
 
 struct TodayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "FemataToday", provider: FemataProvider()) { entry in
-            TodayView(entry: entry).containerBackground(.fill.tertiary, for: .widget).widgetURL(homeURL(entry.snapshot))
+            TodayView(entry: entry).widgetURL(entry.snapshot?.isTeacher == true ? URL(string: "femata://calendar") : homeURL(entry.snapshot))
         }
         .configurationDisplayName("Today")
-        .description("Your week and today's goal — or, if you teach, your next lesson and what's waiting.")
+        .description("Today's goal, or today's lessons if you teach.")
         .supportedFamilies([.systemMedium])
+        .contentMarginsDisabled()
     }
 }
 
 struct TodayView: View {
     let entry: FemataEntry
     var body: some View {
-        if let s = entry.snapshot, s.role == "teacher" {
-            TeacherView(entry: entry)
-        } else if let s = entry.snapshot, s.role == "student" {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("TODAY").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
-                    Text(s.todayLit ? (s.todayMinutes >= s.goalMinutes ? "Goal done. See you tomorrow!" : "Nice work today!") : s.isFrozen ? "Your streak is frozen. Practice to thaw it!" : "Ready to practice?")
-                        .font(.system(size: 16, weight: .black, design: .rounded)).lineLimit(2)
-                    WeekDots(week: s.week, todayIndex: s.todayIndex)
-                    HStack(spacing: 8) {
-                        if s.todayLit && s.streakGoal > s.streak {
-                            Image("FemataCelebrate").resizable().scaledToFit().frame(width: 34)
-                            Text("\(s.streakGoal)-day goal: \(s.streakGoal - s.streak) to go").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
-                        } else {
-                            Link(destination: URL(string: "femata://session")!) {
-                                Label("Start", systemImage: "play.fill")
-                                    .font(.system(size: 12, weight: .black, design: .rounded))
-                                    .padding(.horizontal, 11).padding(.vertical, 6)
-                                    .background(sky, in: Capsule())
-                                    .foregroundStyle(.white)
-                            }
-                            Image(s.todayLit ? "FemataProud" : s.isFrozen ? "FemataCool" : "FemataWink").resizable().scaledToFit().frame(width: 34)
-                        }
-                    }
-                }
-                Spacer(minLength: 0)
-                GoalRing(minutes: s.todayMinutes, goal: s.goalMinutes)
-            }
+        if let s = entry.snapshot {
+            if s.isTeacher { teacher(s) } else { student(s) }
+        } else { OpenFemata(date: entry.date, medium: true) }
+    }
+
+    @ViewBuilder private func student(_ s: FemataSnapshot) -> some View {
+        let sub = s.goalMinutes > 0 ? "\(s.todayMinutes) of \(s.goalMinutes) min today" : "\(s.todayMinutes) min today"
+        if s.goalDone {
+            MediumScene(place: .noon, date: entry.date, face: "FemataProud", title: "Goal done", below: sub, hillText: "See you tomorrow")
+        } else if s.isFrozen {
+            start(.snow, "FemataCool", "Streak frozen", "Practice to thaw it", "Start")
+        } else if s.todayMinutes > 0 {
+            start(.morning, "FemataHappy", "\(s.minutesLeft) min to go", sub, "Keep going")
         } else {
-            OpenFemata(text: "Open Femata to see your day")
+            start(.lavender, "FemataSleepy", "Ready to practice?", sub, "Start")
+        }
+    }
+    private func start(_ place: Place, _ face: String, _ title: String, _ sub: String, _ button: String) -> some View {
+        MediumScene(place: place, date: entry.date, face: face, title: title, below: sub) { c in
+            Link(destination: URL(string: "femata://session")!) { PlayLabel(text: button, color: c) }.offset(x: 18, y: 113)
+        }
+    }
+
+    @ViewBuilder private func teacher(_ s: FemataSnapshot) -> some View {
+        let now = entry.date, all = s.lessons(on: now), done = all.filter { $0.end <= now }.count
+        let next = all.first { $0.start > now }, later = (s.agenda ?? []).first { $0.event != true && daysAway($0.start, from: now) > 0 }
+        let after = later.map { daysAway($0.start, from: now) == 1 ? "Tomorrow starts at \(clock($0.start))" : "Next lesson \(dayName($0.start, from: now))" } ?? "Nothing booked yet"
+        if all.isEmpty {
+            MediumScene(place: .lavender, date: now, face: "FemataSleepy", title: "No lessons today", below: "Enjoy your day", hillText: after)
+        } else if done == all.count {
+            MediumScene(place: .lavender, date: now, face: "FemataProud", title: "All done today", below: "You taught \(count(done, "lesson", "lessons"))", hillText: after)
+        } else {
+            let on = all.first { $0.start <= now && $0.end > now }
+            let sub = next.map { done == 0 && on == nil ? "First one at \(clock($0.start))" : done == 0 ? "Next at \(clock($0.start))" : "\(done) done, next at \(clock($0.start))" } ?? (all.count == 1 ? "On now" : "\(done) done, last one now")
+            MediumScene(place: done == 0 ? .sea : .morning, date: now, face: "FemataHappy", title: "\(count(all.count, "lesson", "lessons")) today", below: sub, hillText: (next ?? on)?.title ?? "")
         }
     }
 }
 
-// MARK: - Teacher's views (inside the widgets above)
+// MARK: - Practice next (medium). Teachers: who practiced today
 
-struct TeacherView: View {
-    @Environment(\.widgetFamily) var family
+struct NextWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "FemataNext", provider: FemataProvider()) { entry in
+            NextView(entry: entry).widgetURL(url(entry.snapshot))
+        }
+        .configurationDisplayName("Practice next")
+        .description("A piece to practice next, or who practiced today if you teach.")
+        .supportedFamilies([.systemMedium])
+        .contentMarginsDisabled()
+    }
+    private func url(_ s: FemataSnapshot?) -> URL? {
+        guard let s else { return homeURL(nil) }
+        if s.isTeacher { return page("/teacher/students") }
+        return page(s.nextPiece.map { "/student/session?piece=\($0.id)" } ?? "/student/library")
+    }
+}
+
+struct NextView: View {
     let entry: FemataEntry
-
-    private var next: (start: Date, title: String)? {
-        guard let s = entry.snapshot, let start = s.nextLessonStart, start > entry.date else { return nil }
-        return (start, s.nextLessonTitle ?? "")
-    }
-
-    var lesson: some View {
-        Link(destination: URL(string: "femata://calendar")!) {
-            ZStack(alignment: .bottomTrailing) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("NEXT LESSON").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
-                    if let n = next {
-                        Text(n.start, style: .time).font(.system(size: 24, weight: .black, design: .rounded))
-                        Text(n.title).font(.system(size: 13, weight: .black, design: .rounded)).lineLimit(1)
-                        Text(n.start, style: .relative).font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
-                    } else {
-                        Text("Nothing booked").font(.system(size: 15, weight: .black, design: .rounded)).padding(.top, 4)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                Image("FemataFocused").resizable().scaledToFit().frame(width: 52).offset(x: 6, y: 6)
-            }
-        }
-    }
-
-    var review: some View {
-        Link(destination: URL(string: "femata://review")!) {
-            ZStack(alignment: .bottomTrailing) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("TO REVIEW").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
-                    Text("\(entry.snapshot?.toReview ?? 0)").font(.system(size: 34, weight: .black, design: .rounded)).foregroundStyle(skyDeep)
-                    Text((entry.snapshot?.toReview ?? 0) == 1 ? "recording waiting" : "recordings waiting").font(.system(size: 12, weight: .black, design: .rounded))
-                    Spacer(minLength: 0)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                Image((entry.snapshot?.toReview ?? 0) > 0 ? "FemataThinking" : "FemataCool").resizable().scaledToFit().frame(width: 52).offset(x: 6, y: 6)
-            }
-        }
-    }
-
     var body: some View {
-        switch family {
-        case .accessoryCircular:
-            ZStack {
-                AccessoryWidgetBackground()
-                VStack(spacing: 0) {
-                    Image(systemName: "checklist").font(.system(size: 13, weight: .bold))
-                    Text("\(entry.snapshot?.toReview ?? 0)").font(.system(size: 15, weight: .black, design: .rounded))
-                }
+        if let s = entry.snapshot {
+            if s.isTeacher { teacher(s) } else if let p = s.nextPiece {
+                MediumScene(place: .rose, date: entry.date, face: "FemataWink", above: "Practice next", title: p.title, below: p.composer) { c in PlayLabel(text: "Play", color: c).offset(x: 18, y: 113) }
+            } else {
+                MediumScene(place: .rose, date: entry.date, face: "FemataWink", above: "Practice next", title: "Add a piece", below: "It will show up here", hillText: "Open your Library")
             }
-        case .accessoryRectangular:
-            VStack(alignment: .leading, spacing: 1) {
-                Text("NEXT LESSON").font(.system(size: 10, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
-                if let n = next {
-                    Text(n.start, style: .time).font(.system(size: 15, weight: .black, design: .rounded))
-                    Text(n.title).font(.system(size: 12, weight: .semibold, design: .rounded)).lineLimit(1)
-                } else {
-                    Text("Nothing booked").font(.system(size: 13, weight: .heavy, design: .rounded))
-                }
-            }
-        case .accessoryInline:
-            if let n = next { Text("🎵 \(n.title) · \(n.start, style: .time)") } else { Text("🎵 Nothing booked") }
-        case .systemMedium:
-            HStack(spacing: 14) { lesson; Divider(); review }
-        default:
-            lesson
+        } else { OpenFemata(date: entry.date, medium: true) }
+    }
+
+    @ViewBuilder private func teacher(_ s: FemataSnapshot) -> some View {
+        if (s.students ?? 0) == 0, s.practicedAt != nil {
+            MediumScene(place: .noon, date: entry.date, face: "FemataHappy", title: "No students yet", below: "Invite them to Femata", hillText: "Open your studio")
+        } else if let who = s.practiced, let at = s.practicedAt {
+            // True when the app last looked, and it says so.
+            MediumScene(place: .noon, date: entry.date, face: who.isEmpty ? "FemataHappy" : "FemataExcited", title: "\(who.count) of \(s.students ?? who.count)", titleSize: 34, below: "practiced, as of \(clock(at))", hillText: names(who))
+        } else {
+            MediumScene(place: .noon, date: entry.date, face: "FemataHappy", title: "Who practiced?", below: "Open Femata to see today", hillText: "Your students")
+        }
+    }
+    private func names(_ n: [String]) -> String {
+        switch n.count {
+        case 0: return "Nobody yet today"
+        case 1: return n[0]
+        case 2: return "\(n[0]) and \(n[1])"
+        case 3: return "\(n[0]), \(n[1]) and \(n[2])"
+        default: return "\(n[0]), \(n[1]) and \(n.count - 2) more"
         }
     }
 }
 
-// MARK: - Calendar (medium + large): the lessons coming up
+// MARK: - This week (medium)
+
+struct WeekWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "FemataWeek", provider: FemataProvider()) { entry in
+            WeekView(entry: entry).widgetURL(entry.snapshot?.isTeacher == true ? URL(string: "femata://calendar") : page("/student/practice/progress"))
+        }
+        .configurationDisplayName("This week")
+        .description("Minutes practiced each day, or lessons each day if you teach.")
+        .supportedFamilies([.systemMedium])
+        .contentMarginsDisabled()
+    }
+}
+
+struct WeekView: View {
+    let entry: FemataEntry
+    var body: some View {
+        if let s = entry.snapshot {
+            let cal = Calendar.current, today = (cal.component(.weekday, from: entry.date) + 5) % 7
+            if s.isTeacher {
+                let n = (0..<7).map { i in cal.date(byAdding: .day, value: i - today, to: entry.date).map { s.lessons(on: $0).count } ?? 0 }
+                let all = n.reduce(0, +)
+                WeekScene(date: entry.date, total: all, unit: all == 1 ? "lesson" : "lessons", values: n, today: today, fadePast: true)
+            } else {
+                let n = s.weekMinutes ?? [], all = n.reduce(0, +)
+                WeekScene(date: entry.date, total: all, unit: all == 1 ? "minute" : "minutes", values: n, today: today)
+            }
+        } else { OpenFemata(date: entry.date, medium: true) }
+    }
+}
+
+// MARK: - Lessons (medium + large): the ones coming up
 
 struct CalendarWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "FemataCalendar", provider: FemataProvider()) { entry in
-            AgendaView(entry: entry).containerBackground(.fill.tertiary, for: .widget).widgetURL(URL(string: entry.snapshot?.role == "teacher" ? "femata://calendar" : "femata://student"))
+            AgendaView(entry: entry).widgetURL(lessonURL(entry.snapshot))
         }
         .configurationDisplayName("Lessons")
-        .description("The lessons coming up — your studio's, or your own.")
+        .description("The lessons coming up, your studio's or your own.")
         .supportedFamilies([.systemMedium, .systemLarge])
+        .contentMarginsDisabled()
     }
 }
 
@@ -363,52 +449,35 @@ struct AgendaView: View {
     @Environment(\.widgetFamily) var family
     let entry: FemataEntry
 
-    private var items: [FemataSnapshot.AgendaItem] {
-        // Lessons still on (or not yet over) when this entry shows.
-        (entry.snapshot?.agenda ?? []).filter { $0.start.addingTimeInterval(Double($0.minutes) * 60) > entry.date }
-    }
-
-    private func dayLabel(_ d: Date) -> String {
-        let cal = Calendar.current
-        if cal.isDate(d, inSameDayAs: entry.date) { return "Today" }
-        if let t = cal.date(byAdding: .day, value: 1, to: entry.date), cal.isDate(d, inSameDayAs: t) { return "Tomorrow" }
-        let f = DateFormatter(); f.dateFormat = "EEE d MMM"
-        return f.string(from: d)
-    }
-
     var body: some View {
-        if entry.snapshot == nil {
-            OpenFemata(text: "Open Femata to see your lessons")
-        } else {
-            let shown = Array(items.prefix(family == .systemLarge ? 6 : 2))
-            VStack(alignment: .leading, spacing: family == .systemLarge ? 8 : 6) {
-                HStack(alignment: .center) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(entry.date, format: .dateTime.weekday(.wide)).font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(skyDeep).textCase(.uppercase)
-                        Text(entry.date, format: .dateTime.day()).font(.system(size: 28, weight: .black, design: .rounded))
-                    }
-                    Spacer(minLength: 0)
-                    Image(shown.isEmpty ? "FemataCool" : "FemataHappy").resizable().scaledToFit().frame(width: 40)
-                }
-                if shown.isEmpty {
-                    Text("No lessons in the next two weeks").font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
-                    Spacer(minLength: 0)
-                } else {
-                    ForEach(shown, id: \.self) { item in
-                        HStack(spacing: 8) {
-                            RoundedRectangle(cornerRadius: 2).fill(sky).frame(width: 4, height: 30)
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(item.title).font(.system(size: 13, weight: .black, design: .rounded)).lineLimit(1)
-                                Text("\(dayLabel(item.start)) · \(item.minutes) min").font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(.secondary)
-                            }
-                            Spacer(minLength: 0)
-                            Text(item.start, style: .time).font(.system(size: 13, weight: .heavy, design: .rounded)).monospacedDigit()
-                        }
-                    }
-                    Spacer(minLength: 0)
-                }
+        if family == .systemMedium { medium } else { large }
+    }
+
+    @ViewBuilder private var medium: some View {
+        if let s = entry.snapshot {
+            let n = s.next(entry.date)
+            let hill = s.isTeacher ? (s.toReview == 0 ? "Nothing to review" : "\(count(s.toReview, "recording", "recordings")) to review") : n.map { "\($0.minutes) min" } ?? "Enjoy your day"
+            if let n {
+                MediumScene(place: .meadow, date: entry.date, face: "FemataHappy", above: lessonLabel(n.start, from: entry.date), title: clock(n.start), titleSize: 34, below: n.title, hillText: hill)
+            } else {
+                MediumScene(place: .lavender, date: entry.date, face: "FemataSleepy", above: "Next lesson", title: "None", titleSize: 34, hillText: hill)
             }
+        } else { OpenFemata(date: entry.date, medium: true) }
+    }
+
+    private var large: some View {
+        let now = entry.date, s = entry.snapshot, items = s?.ahead(now) ?? []
+        let today = items.filter { daysAway($0.start, from: now) == 0 }
+        // A teacher's day while there is some of it left; otherwise whatever is next.
+        let day = s?.isTeacher == true && !today.isEmpty
+        let rows = (day ? today : items).prefix(4).map { i in
+            ListScene.Row(title: i.title, detail: day ? [i.detail, "\(i.minutes) min"].compactMap { $0 }.joined(separator: ", ") : "\(dayName(i.start, from: now)), \(i.minutes) min", time: clock(i.start))
         }
+        let full = now.formatted(.dateTime.weekday(.wide).month(.wide).day())
+        return ListScene(date: now, above: s == nil ? "Femata" : full,
+                         title: s == nil ? "Open Femata" : day ? "\(count(today.count, "lesson", "lessons")) left" : items.isEmpty ? "No lessons" : "Coming up",
+                         face: items.isEmpty && s != nil ? "FemataCool" : "FemataHappy", rows: Array(rows),
+                         empty: s == nil ? "Your lessons will show here" : "Nothing in the next two weeks")
     }
 }
 
@@ -418,7 +487,7 @@ struct PracticeLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: PracticeActivityAttributes.self) { context in
             LiveLockScreen(state: context.state)
-                .activityBackgroundTint(ink.opacity(0.85))
+                .activityBackgroundTint(RGB(0x17143F).color)
                 .activitySystemActionForegroundColor(.white)
                 .widgetURL(URL(string: "femata://session"))
         } dynamicIsland: { context in
@@ -430,17 +499,17 @@ struct PracticeLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.trailing) {
                     Clock(state: s, size: 24).frame(width: 96, alignment: .trailing).padding(.trailing, 4)
                 }
-                DynamicIslandExpandedRegion(.center) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(s.category.isEmpty ? "Practicing" : s.category).font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
-                        Text(s.piece.isEmpty ? "Practice" : s.piece).font(.system(size: 15, weight: .black, design: .rounded)).lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 8) {
+                    VStack(spacing: 10) {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(s.doneMinutes != nil ? "Saved. Nice work!" : s.category.isEmpty ? "Practicing" : s.category).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
+                                Text(s.piece.isEmpty ? "Practice" : s.piece).font(.system(size: 16, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            if s.doneMinutes == nil { Controls(state: s, size: 38) }
+                        }
                         GoalBar(state: s)
-                        Controls(state: s)
                     }
                     .padding(.horizontal, 4)
                 }
@@ -452,13 +521,13 @@ struct PracticeLiveActivity: Widget {
                 Image(face(s)).resizable().scaledToFit().frame(width: 20)
             }
             .widgetURL(URL(string: "femata://session"))
-            .keylineTint(sky)
+            .keylineTint(RGB(0x3DB5F5).color)
         }
     }
 }
 
 private func face(_ s: PracticeActivityAttributes.ContentState) -> String {
-    if s.doneMinutes != nil { return "FemataCelebrate" }
+    if s.doneMinutes != nil { return "FemataProud" }
     return s.pausedElapsed != nil ? "FemataSleepy" : "FemataFocused"
 }
 
@@ -471,25 +540,26 @@ private func clockText(_ seconds: Double) -> String {
 struct Clock: View {
     let state: PracticeActivityAttributes.ContentState
     let size: CGFloat
+    var leading = false
     var body: some View {
         Group {
             if let done = state.doneMinutes {
-                Text("+\(done) min").foregroundStyle(Color(red: 1, green: 0.79, blue: 0.24))
+                Text("+\(done) min").foregroundStyle(Color(red: 1, green: 0.95, blue: 0.80))
             } else if let paused = state.pausedElapsed {
-                Text(clockText(paused)).foregroundStyle(Color(red: 1, green: 0.79, blue: 0.24))
+                Text(clockText(paused)).foregroundStyle(Color(red: 1, green: 0.95, blue: 0.80))
             } else {
                 // Up to 9:59:59: "mm:ss" under an hour (showsHours false),
                 // then "h:mm:ss" — never wider than 7 characters. An hour's
                 // range stopped the clock at 59:59.
                 Text(timerInterval: state.startedAt...state.startedAt.addingTimeInterval(10 * 3600 - 1), countsDown: false, showsHours: false)
-                    .foregroundStyle(sky)
+                    .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
         }
-        .font(.system(size: size, weight: .black, design: .rounded))
+        .font(.system(size: size, weight: .semibold))
         .monospacedDigit()
-        .multilineTextAlignment(.trailing)
+        .multilineTextAlignment(leading ? .leading : .trailing)
     }
 }
 
@@ -512,65 +582,56 @@ struct GoalBar: View {
                 }
             }
         }
-        .tint(sky)
+        .tint(.white)
     }
 }
 
+/// Pause or carry on, and finish.
 struct Controls: View {
     let state: PracticeActivityAttributes.ContentState
+    var size: CGFloat = 44
     var body: some View {
-        HStack(spacing: 8) {
-            if state.doneMinutes == nil {
-                if state.pausedElapsed != nil {
-                    Button(intent: ResumePracticeIntent()) {
-                        Label("Resume", systemImage: "play.fill").lineLimit(1).fixedSize()
-                    }
-                    .tint(sky)
-                } else {
-                    Button(intent: PausePracticeIntent()) {
-                        Label("Pause", systemImage: "pause.fill").lineLimit(1).fixedSize()
-                    }
-                    .tint(.white.opacity(0.25))
-                }
-                Link(destination: URL(string: "femata://session?finish=1")!) {
-                    Label("Finish", systemImage: "checkmark")
-                        .lineLimit(1)
-                        .fixedSize()
-                        .padding(.horizontal, 14).padding(.vertical, 7)
-                        .background(sky, in: Capsule())
-                        .foregroundStyle(ink)
-                }
-                .buttonStyle(.plain)
+        HStack(spacing: 10) {
+            if state.pausedElapsed != nil {
+                Button(intent: ResumePracticeIntent()) { round("play.fill", .white, .white.opacity(0.2)) }.accessibilityLabel("Resume")
             } else {
-                Text("Saved. Nice work!").font(.system(size: 13, weight: .heavy, design: .rounded))
+                Button(intent: PausePracticeIntent()) { round("pause.fill", .white, .white.opacity(0.2)) }.accessibilityLabel("Pause")
             }
-            Spacer(minLength: 0)
-            Text("\(state.goalMinutes > 0 ? "\(state.goalMinutes) min goal" : "")").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
+            Link(destination: URL(string: "femata://session?finish=1")!) { round("checkmark", RGB(0x33297D).color, .white) }.accessibilityLabel("Finish")
         }
-        .font(.system(size: 13, weight: .black, design: .rounded))
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
+        .buttonStyle(.plain)
+    }
+    private func round(_ icon: String, _ color: Color, _ back: Color) -> some View {
+        Circle().fill(back).frame(width: size, height: size).overlay { Image(systemName: icon).font(.system(size: size * 0.4, weight: .bold)).foregroundStyle(color) }
     }
 }
 
 struct LiveLockScreen: View {
     let state: PracticeActivityAttributes.ContentState
+    private var label: String {
+        if state.doneMinutes != nil { return "Session saved" }
+        if state.pausedElapsed != nil { return "Paused" }
+        return [state.piece, state.category].first { !$0.isEmpty } ?? "Practicing"
+    }
     var body: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                Image(face(state)).resizable().scaledToFit().frame(width: 54)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(state.doneMinutes != nil ? "Session saved" : (state.pausedElapsed != nil ? "Paused" : "Practicing\(state.category.isEmpty ? "" : " · \(state.category)")"))
-                        .font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundStyle(.white.opacity(0.65))
-                    Text(state.piece.isEmpty ? "Practice" : state.piece).font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(.white).lineLimit(1)
+        VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                FemataFace(name: face(state)).frame(width: 64)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(label).font(.system(size: 14, weight: .medium)).opacity(0.8).lineLimit(1)
+                    Clock(state: state, size: 31, leading: true).frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Spacer(minLength: 0)
-                Clock(state: state, size: 28)
+                if state.doneMinutes == nil { Controls(state: state) }
             }
             GoalBar(state: state)
-            Controls(state: state)
         }
-        .padding(14)
+        .padding(.horizontal, 18).padding(.vertical, 14)
         .foregroundStyle(.white)
+        .background {
+            GeometryReader { g in
+                LinearGradient(colors: [RGB(0x17143F).color, RGB(0x46388F).color], startPoint: .top, endPoint: .bottom)
+                Ellipse().fill(RGB(0x110E31).color).frame(width: g.size.width * 1.9, height: g.size.width * 0.6).position(x: g.size.width * 0.68, y: g.size.height * 0.56 + g.size.width * 0.3)
+            }
+        }
     }
 }

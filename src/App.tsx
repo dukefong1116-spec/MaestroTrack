@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { onWidgetLink, routeForLink } from '@/lib/nativeWidgets'
 import { useLiveActivity } from '@/hooks/useLiveActivity'
 import { useStudentWidgets, useTeacherWidgets } from '@/hooks/useWidgetSync'
@@ -319,14 +319,31 @@ function Under13Door({ children }: { children: React.ReactNode }) {
   return useChild() && WITH_OTHERS.test(pathname) ? <Navigate to="/student" replace /> : children
 }
 
+/**
+ * A widget, a notification or the Live Activity opened the app at one of
+ * its pages. When that is also what started the app, the link waits for
+ * the sign-in, and for the front door to have sent them home: going
+ * sooner, it would send them home over it.
+ */
+function useWidgetLinks() {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const { user, loading, provisional } = useAuth()
+  const [to, setTo] = useState<string | null>(null)
+  useEffect(() => onWidgetLink((url) => setTo(routeForLink(url))), [])
+
+  const atTheDoor = /^\/(start|login)?$/.test(pathname)
+  const signedOut = !user && !loading && !provisional
+  useEffect(() => {
+    if (!to || (!signedOut && (!user || atTheDoor))) return
+    setTo(null)
+    if (!signedOut) navigate(to)
+  }, [to, signedOut, user, atTheDoor, navigate])
+}
+
 function AppRoutes() {
   useAuthInit()
-  // A widget or the Live Activity opened the app at one of its pages.
-  const navigate = useNavigate()
-  useEffect(() => onWidgetLink((url) => {
-    const to = routeForLink(url)
-    if (to) navigate(to)
-  }), [navigate])
+  useWidgetLinks()
 
   return (
     <Routes>

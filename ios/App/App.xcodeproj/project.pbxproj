@@ -21,6 +21,8 @@
 		F3A700000000000000000005 /* FemataWidgetsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A700000000000000000002 /* FemataWidgetsPlugin.swift */; };
 		F3A700000000000000000006 /* FemataShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A700000000000000000001 /* FemataShared.swift */; };
 		F3A700000000000000000008 /* FemataWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A700000000000000000007 /* FemataWidgets.swift */; };
+		F3A7000000000000000000B1 /* Scenes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A7000000000000000000B0 /* Scenes.swift */; };
+		F3A7000000000000000000A1 /* SkyNow.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A7000000000000000000A0 /* SkyNow.swift */; };
 		F3A70000000000000000000B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F3A70000000000000000000A /* Assets.xcassets */; };
 		F3A70000000000000000001B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F3A70000000000000000001A /* PrivacyInfo.xcprivacy */; };
 		F3A70000000000000000001D /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F3A70000000000000000001C /* PrivacyInfo.xcprivacy */; };
@@ -68,6 +70,8 @@
 		F3A700000000000000000002 /* FemataWidgetsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FemataWidgetsPlugin.swift; sourceTree = "<group>"; };
 		F3A700000000000000000003 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		F3A700000000000000000007 /* FemataWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FemataWidgets.swift; sourceTree = "<group>"; };
+		F3A7000000000000000000B0 /* Scenes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Scenes.swift; sourceTree = "<group>"; };
+		F3A7000000000000000000A0 /* SkyNow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyNow.swift; sourceTree = "<group>"; };
 		F3A700000000000000000009 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F3A70000000000000000000A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F3A70000000000000000001A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -139,6 +143,8 @@
 			isa = PBXGroup;
 			children = (
 				F3A700000000000000000007 /* FemataWidgets.swift */,
+				F3A7000000000000000000B0 /* Scenes.swift */,
+				F3A7000000000000000000A0 /* SkyNow.swift */,
 				F3A70000000000000000000A /* Assets.xcassets */,
 				F3A70000000000000000001C /* PrivacyInfo.xcprivacy */,
 				F3A700000000000000000009 /* Info.plist */,
@@ -275,6 +281,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				F3A700000000000000000008 /* FemataWidgets.swift in Sources */,
+				F3A7000000000000000000B1 /* Scenes.swift in Sources */,
+				F3A7000000000000000000A1 /* SkyNow.swift in Sources */,
 				F3A700000000000000000006 /* FemataShared.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
